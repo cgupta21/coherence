@@ -36,6 +36,8 @@ import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 
 export const ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:3000";
+console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
+console.log("[config] ORIGIN:", ORIGIN);
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 // ---------- Rate limiting (in-memory, per process) ----------
