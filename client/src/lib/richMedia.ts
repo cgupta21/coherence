@@ -1,0 +1,110 @@
+import { Node } from "@tiptap/core";
+import { formatBytes, resolveSrc } from "./media";
+
+/**
+ * Media blocks for the rich-text editor. Files themselves live on the server (media table);
+ * the document only stores { src: "/api/media/<id>", name, size } — so documents stay small and sync fast.
+ */
+const common = {
+  group: "block" as const,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { src: { default: "" }, name: { default: "" }, size: { default: 0 }, alt: { default: "" } };
+  },
+};
+
+export const MediaImage = Node.create({
+  name: "image",
+  ...common,
+  draggable: true,
+  parseHTML: () => [{ tag: "img[src]" }],
+  renderHTML: ({ node }) => [
+    "img",
+    {
+      class: "coh-media-img",
+      src: resolveSrc(String(node.attrs.src)),
+      alt: String(node.attrs.alt || node.attrs.name || ""),
+      loading: "lazy",
+    },
+  ],
+});
+
+function playerView(tag: "video" | "audio", cls: string) {
+  return ({ node: initial }: { node: { attrs: Record<string, unknown>; type: unknown } }) => {
+    const dom = document.createElement("div");
+    dom.className = `coh-media-block ${cls}`;
+    dom.contentEditable = "false";
+    const el = document.createElement(tag);
+    el.controls = true;
+    el.preload = "metadata";
+    el.src = resolveSrc(String(initial.attrs.src));
+    dom.appendChild(el);
+    return {
+      dom,
+      // clicks on the player's own controls must not be handled as editor selections
+      stopEvent: () => true,
+      ignoreMutation: () => true,
+      update: (n: { attrs: Record<string, unknown>; type: unknown }) => {
+        if (n.type !== initial.type) return false;
+        const next = resolveSrc(String(n.attrs.src));
+        if (el.src !== next && !el.src.endsWith(String(n.attrs.src))) el.src = next;
+        return true;
+      },
+    };
+  };
+}
+
+export const MediaVideo = Node.create({
+  name: "video",
+  ...common,
+  parseHTML: () => [{ tag: "video[src]" }],
+  renderHTML: ({ node }) => ["video", { controls: "true", src: resolveSrc(String(node.attrs.src)) }],
+  addNodeView() {
+    return playerView("video", "coh-video") as never;
+  },
+});
+
+export const MediaAudio = Node.create({
+  name: "audio",
+  ...common,
+  parseHTML: () => [{ tag: "audio[src]" }],
+  renderHTML: ({ node }) => ["audio", { controls: "true", src: resolveSrc(String(node.attrs.src)) }],
+  addNodeView() {
+    return playerView("audio", "coh-audio") as never;
+  },
+});
+
+/** Any other file (PDF, ZIP, Word, …): a download card. */
+export const MediaAttachment = Node.create({
+  name: "attachment",
+  ...common,
+  parseHTML: () => [{ tag: "a[data-attachment]" }],
+  renderHTML: ({ node }) => [
+    "a",
+    { "data-attachment": "true", class: "coh-attachment", href: resolveSrc(String(node.attrs.src)), target: "_blank", rel: "noopener" },
+    `📎 ${node.attrs.name || "file"}${node.attrs.size ? ` · ${formatBytes(Number(node.attrs.size))}` : ""}`,
+  ],
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement("div");
+      dom.className = "coh-media-block";
+      dom.contentEditable = "false";
+      const a = document.createElement("a");
+      a.className = "coh-attachment";
+      a.href = resolveSrc(String(node.attrs.src));
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.download = String(node.attrs.name || "file");
+      const name = document.createElement("strong");
+      name.textContent = `📎 ${node.attrs.name || "file"}`;
+      const size = document.createElement("span");
+      size.textContent = node.attrs.size ? formatBytes(Number(node.attrs.size)) : "";
+      a.append(name, size);
+      dom.appendChild(a);
+      return { dom, stopEvent: () => true, ignoreMutation: () => true };
+    };
+  },
+});
+
+export const mediaExtensions = [MediaImage, MediaVideo, MediaAudio, MediaAttachment];

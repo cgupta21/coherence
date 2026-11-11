@@ -1,0 +1,105 @@
+/**
+ * End-to-end check of the browser SyncProvider against the real server.
+ * Run from /client:  npm run test:sync   (needs `bun` on PATH; starts its own server + temp DB)
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import * as Y from "yjs";
+import { SyncProvider } from "../src/lib/sync/SyncProvider";
+
+const PORT = 4602;
+const BASE = `http://localhost:${PORT}`;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn: () => boolean, label: string, ms = 5000) => {
+  const t = Date.now();
+  while (!fn()) {
+    if (Date.now() - t > ms) throw new Error(`timeout: ${label}`);
+    await sleep(20);
+  }
+};
+const post = async (path: string, body: unknown, token?: string): Promise<Record<string, any>> => {
+  const res = await fetch(BASE + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json()) as Record<string, any>;
+  if (json.token !== undefined) throw new Error("API must not return the session token in the response body");
+  // the session JWT is delivered only in the HttpOnly cookie; read it from there
+  const cookie = res.headers.getSetCookie().find((h) => h.startsWith("coherence_token="));
+  return cookie ? { ...json, token: cookie.split(";")[0].slice("coherence_token=".length) } : json;
+};
+
+async function main() {
+  const serverCwd = fileURLToPath(new URL("../../server", import.meta.url));
+  const server = spawn("bun", ["src/index.ts"], {
+    cwd: serverCwd,
+    env: { ...process.env, PORT: String(PORT), DATABASE_URL: "", PGLITE_DATA_DIR: ":memory:", JWT_SECRET: randomBytes(32).toString("hex") },
+    stdio: "inherit",
+  });
+  try {
+    for (let i = 0; i < 50; i++) {
+      try {
+        if ((await fetch(`${BASE}/health`)).ok) break;
+      } catch {}
+      await sleep(100);
+    }
+    const a = (await post("/api/auth/signup", { name: "Ann", email: "ann@t.dev", password: "password123" })).token;
+    const b = (await post("/api/auth/signup", { name: "Bob", email: "bob@t.dev", password: "password123" })).token;
+    const doc = (await post("/api/docs", { title: "T", category: "doc", workspace: "" }, a)).doc;
+    await post(`/api/docs/${doc.id}/collaborators`, { email: "bob@t.dev", role: "editor" }, a);
+
+    const mk = (token: string, name: string) => {
+      const d = new Y.Doc();
+      const p = new SyncProvider(d, {
+        getUrl: () => `ws://localhost:${PORT}/ws?doc=${doc.id}`,
+        // credentials travel in a header, never in the URL
+        createSocket: (url) => new (WebSocket as any)(url, { headers: { Authorization: `Bearer ${token}` } }),
+      });
+      p.awareness.setLocalStateField("user", { id: name, name, color: "#fff" });
+      p.connect();
+      return { d, p, t: d.getText("content") };
+    };
+    const A = mk(a, "Ann");
+    const B = mk(b, "Bob");
+    await until(() => A.p.status === "synced" && B.p.status === "synced", "both synced");
+    await until(() => A.p.awareness.getStates().size === 2, "presence visible");
+    console.log("✓ connect + presence");
+
+    A.t.insert(0, "Hello");
+    await until(() => B.t.toString() === "Hello", "live edit reaches B");
+    console.log("✓ real-time edit");
+
+    B.p.setForcedOffline(true);
+    assert.equal(B.p.status, "offline");
+    B.t.insert(5, " from Bob offline");
+    assert.equal(B.p.pendingLocal, true);
+    A.t.insert(0, ">> ");
+    await until(() => A.p.awareness.getStates().size === 1, "Bob's presence disappears for Ann");
+    assert.equal(B.t.toString(), "Hello from Bob offline"); // Bob keeps working offline
+    console.log("✓ offline editing + presence cleanup");
+
+    B.p.setForcedOffline(false);
+    await until(() => B.p.status === "synced", "Bob re-synced");
+    await until(() => A.t.toString() === B.t.toString(), "texts converge");
+    assert.ok(A.t.toString().includes(">> "));
+    assert.ok(A.t.toString().includes("from Bob offline"));
+    assert.equal(B.p.pendingLocal, false);
+    console.log("✓ reconnect merge:", JSON.stringify(A.t.toString()));
+
+    A.p.destroy();
+    B.p.destroy();
+    console.log("\nALL PROVIDER CHECKS PASSED");
+  } finally {
+    server.kill();
+  }
+}
+main().then(
+  () => process.exit(0),
+  (e) => {
+    console.error("FAILED:", e);
+    process.exit(1);
+  }
+);

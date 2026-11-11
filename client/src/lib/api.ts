@@ -1,0 +1,190 @@
+import { API_URL } from "./config";
+import type { DocCategory } from "@/types/workspace";
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+/** Network failure (server unreachable / offline) as opposed to an HTTP error. */
+export class NetworkError extends Error {}
+
+export const tokenStore = {
+  get: () => null, // Tokens are HttpOnly cookies; not accessible from JS
+  set: () => {},   // Token is set by server via Set-Cookie header
+  clear: () => {}, // Token is cleared by server via Set-Cookie header
+};
+
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => {
+  onUnauthorized = fn;
+};
+
+/**
+ * While the session is only an offline identity restored from this device, nothing may be sent
+ * to the server except the calls that establish or end a real session. The local profile is never
+ * proof of authorisation; the server must validate the actual cookie first.
+ */
+let remoteBlocked = false;
+export const setRemoteBlocked = (blocked: boolean) => {
+  remoteBlocked = blocked;
+};
+const SESSION_PATHS = new Set(["/api/auth/login", "/api/auth/signup", "/api/auth/logout"]);
+/** Only session establishment/teardown and the read-only "who am I" check may bypass the block. */
+const isSessionCall = (path: string, method: string) => {
+  const p = path.split("?")[0];
+  return p === "/api/me" ? method === "GET" : SESSION_PATHS.has(p);
+};
+
+export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  if (remoteBlocked && !isSessionCall(path, method)) {
+    throw new NetworkError("Offline - your session has not been verified with the server yet");
+  }
+  let res: Response;
+  try {
+    res = await fetch(API_URL + path, {
+      method,
+      credentials: "include", // Send HttpOnly cookies cross-origin
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new NetworkError("Cannot reach the Coherence server");
+  }
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = (await res.json()) as Record<string, unknown>;
+  } catch {
+    /* empty body */
+  }
+  if (!res.ok) {
+    if (res.status === 401) onUnauthorized?.();
+    const errorMsg = (typeof data?.error === "string" ? data.error : null) ?? `Request failed (${res.status})`;
+    throw new ApiError(res.status, errorMsg);
+  }
+  return data as T;
+}
+
+// ---------- types ----------
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  bio: string;
+  organization: string;
+  location: string;
+  avatar?: string | null;
+  provider?: string;
+}
+export type Role = "owner" | "editor" | "viewer";
+export interface ApiDoc {
+  id: string;
+  title: string;
+  category: DocCategory;
+  workspace: string;
+  tags: string[];
+  coverImage?: string;
+  content: string;
+  wordCount: number;
+  updatedAt: number;
+  deletedAt: number | null;
+  starred: boolean;
+  role: Role;
+  ownerName: string;
+}
+export interface Collaborator {
+  userId: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+export interface SnapshotInfo {
+  id: string;
+  name: string;
+  createdAt: number;
+  createdBy: string;
+  size: number;
+}
+export interface ActivityEntry {
+  text: string;
+  at: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  docId: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: number;
+  editedAt?: number;
+  deletedAt?: number;
+}
+
+export interface ChatHistoryResponse {
+  messages: ChatMessage[];
+  hasMore: boolean;
+  unreadCount: number;
+}
+
+// ---------- endpoints ----------
+export const api = {
+  signup: (b: { name: string; email: string; password: string; workspaceName?: string }) =>
+    request<{ user: User }>("/api/auth/signup", "POST", b),
+  login: (b: { email: string; password: string }) =>
+    request<{ user: User }>("/api/auth/login", "POST", b),
+  me: () => request<{ user: User }>("/api/me"),
+  updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>
+    request<{ user: User }>("/api/me", "PATCH", b),
+
+  workspaces: () => request<{ workspaces: { id: string; name: string; color: string }[] }>("/api/workspaces"),
+  createWorkspace: (name: string) =>
+    request<{ workspace: { id: string; name: string; color: string } }>("/api/workspaces", "POST", { name }),
+
+  docs: (trash = false) => request<{ docs: ApiDoc[] }>(`/api/docs${trash ? "?trash=1" : ""}`),
+  createDoc: (b: { id?: string; title?: string; category: DocCategory; workspace: string }) =>
+    request<{ doc: ApiDoc }>("/api/docs", "POST", b),
+  patchDoc: (id: string, b: { starred?: boolean; workspace?: string; category?: string }) =>
+    request<{ doc: ApiDoc }>(`/api/docs/${id}`, "PATCH", b),
+  getDoc: (id: string) => request<{ doc: ApiDoc }>(`/api/docs/${id}`),
+  trashDoc: (id: string) => request<{ ok: true }>(`/api/docs/${id}`, "DELETE"),
+  restoreDoc: (id: string) => request<{ doc: ApiDoc }>(`/api/docs/${id}/restore`, "POST", {}),
+  purgeDoc: (id: string) => request<{ ok: true }>(`/api/docs/${id}/permanent`, "DELETE"),
+
+  collaborators: (id: string) => request<{ collaborators: Collaborator[] }>(`/api/docs/${id}/collaborators`),
+  invite: (id: string, email: string, role: "viewer" | "editor") =>
+    request<{ ok: true }>(`/api/docs/${id}/collaborators`, "POST", { email, role }),
+  removeCollaborator: (id: string, userId: string) =>
+    request<{ ok: true }>(`/api/docs/${id}/collaborators/${userId}`, "DELETE"),
+
+  snapshots: (id: string) => request<{ snapshots: SnapshotInfo[] }>(`/api/docs/${id}/snapshots`),
+  createSnapshot: (id: string, name: string) =>
+    request<{ ok: true }>(`/api/docs/${id}/snapshots`, "POST", { name }),
+  restoreSnapshot: (id: string, sid: string) =>
+    request<{ ok: true }>(`/api/docs/${id}/snapshots/${sid}/restore`, "POST", {}),
+
+  activity: (id: string) => request<{ activity: ActivityEntry[] }>(`/api/docs/${id}/activity`),
+
+  getChat: (docId: string, opts?: { before?: string; after?: string; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (opts?.before) params.set("before", opts.before);
+    if (opts?.after) params.set("after", opts.after);
+    if (opts?.limit) params.set("limit", String(opts.limit));
+    const qs = params.toString();
+    return request<ChatHistoryResponse>(`/api/docs/${docId}/chat${qs ? `?${qs}` : ""}`);
+  },
+  sendChat: (docId: string, text: string, id?: string) =>
+    request<{ message: ChatMessage }>(`/api/docs/${docId}/chat`, "POST", { text, id }),
+  editChat: (docId: string, messageId: string, text: string) =>
+    request<{ message: ChatMessage }>(`/api/docs/${docId}/chat/${messageId}`, "PATCH", { text }),
+  deleteChat: (docId: string, messageId: string) =>
+    request<{ success: true; messageId: string }>(`/api/docs/${docId}/chat/${messageId}`, "DELETE"),
+  markChatRead: (docId: string) =>
+    request<{ success: true; unreadCount: 0 }>(`/api/docs/${docId}/chat/read`, "POST", {}),
+  getChatUnread: (docId: string) =>
+    request<{ unreadCount: number }>(`/api/docs/${docId}/chat/unread`),
+
+  logout: () => request<{ success: true }>("/api/auth/logout", "POST"),
+};

@@ -1,0 +1,595 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as Y from "yjs";
+import {
+  ChevronDown,
+  ChevronRight,
+  File as FileIcon,
+  FileAudio,
+  FileImage,
+  FileText,
+  FileVideo,
+  Eye,
+  FilePlus2,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  FolderUp,
+  Pencil,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import type { EditorView } from "@codemirror/view";
+import type { SyncProvider } from "@/lib/sync/SyncProvider";
+import { SyncProvider as SyncProviderClass } from "@/lib/sync/SyncProvider";
+import type { Peer } from "@/lib/sync/useCollabDoc";
+import {
+  LANG_LABEL,
+  LIMITS,
+  LOCAL,
+  baseName,
+  buildTree,
+  createFile,
+  createFolder,
+  deletePath,
+  getAssets,
+  getFiles,
+  getFolders,
+  importFiles,
+  isSkippedDir,
+  langFromPath,
+  parentOf,
+  renamePath,
+  summarizeFiles,
+  type TreeNode,
+  type UploadEntry,
+} from "@/lib/code/files";
+import { CodeEditor } from "./CodeEditor";
+import { AssetViewer } from "./AssetViewer";
+import { kindOf, uploadMany } from "@/lib/media";
+
+interface Props {
+  docId: string;
+  ydoc: Y.Doc;
+  provider: SyncProvider;
+  canEdit: boolean;
+  isLight: boolean;
+  peers: Peer[];
+  banner?: React.ReactNode;
+  onContent: (text: string, count: number, touch: boolean) => void;
+  toast: (m: string) => void;
+}
+
+type Draft = { kind: "file" | "folder"; parent: string } | { kind: "rename"; path: string } | null;
+
+/** Read a dropped folder/file tree (skipping node_modules etc. *before* walking into them). */
+async function readDropped(items: DataTransferItemList): Promise<UploadEntry[]> {
+  const out: UploadEntry[] = [];
+  const walk = async (entry: FileSystemEntry, prefix: string) => {
+    if (out.length > 5000) return;
+    if (entry.isFile) {
+      const file = await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej));
+      out.push({ path: prefix + entry.name, file });
+    } else if (entry.isDirectory) {
+      if (isSkippedDir(entry.name)) return;
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      for (;;) {
+        const batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child, `${prefix}${entry.name}/`);
+      }
+    }
+  };
+  const entries = Array.from(items)
+    .map((i) => i.webkitGetAsEntry?.())
+    .filter((e): e is FileSystemEntry => !!e);
+  for (const e of entries) await walk(e, "");
+  return out;
+}
+
+export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit, isLight, peers, banner, onContent, toast }) => {
+  const [version, setVersion] = useState(0);
+  const [tabs, setTabs] = useState<string[]>([]);
+  const [active, setActive] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [draft, setDraft] = useState<Draft>(null);
+  const [draftValue, setDraftValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const editorViewRef = useRef<EditorView | null>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const filesInput = useRef<HTMLInputElement>(null);
+  const contentRef = useRef(onContent);
+  useEffect(() => {
+    contentRef.current = onContent;
+  });
+
+  const files = useMemo(() => getFiles(ydoc), [ydoc]);
+  const folders = useMemo(() => getFolders(ydoc), [ydoc]);
+  const assets = useMemo(() => getAssets(ydoc), [ydoc]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [previewText, setPreviewText] = useState("");
+
+  // re-render the explorer when files/folders appear, disappear or move; report a summary for the list view
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let touch = false;
+    const report = () => {
+      const s = summarizeFiles(ydoc);
+      contentRef.current(s.text, s.count, touch);
+      touch = false;
+    };
+    const onFiles = (events: Y.YEvent<Y.AbstractType<unknown>>[], tr: Y.Transaction) => {
+      if (events.some((e) => e.target === files || e.target === folders || e.target === assets)) setVersion((v) => v + 1);
+      if (tr.origin === LOCAL || tr.origin instanceof SyncProviderClass) touch = true;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(report, 400);
+    };
+    files.observeDeep(onFiles);
+    folders.observeDeep(onFiles);
+    assets.observeDeep(onFiles);
+    setVersion((v) => v + 1);
+    return () => {
+      files.unobserveDeep(onFiles);
+      folders.unobserveDeep(onFiles);
+      assets.unobserveDeep(onFiles);
+      if (timer) clearTimeout(timer);
+    };
+  }, [ydoc, files, folders, assets]);
+
+  const filePaths = useMemo(() => [...files.keys()], [files, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const assetPaths = useMemo(() => [...assets.keys()], [assets, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const folderPaths = useMemo(() => [...folders.keys()], [folders, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tree = useMemo(() => buildTree([...filePaths, ...assetPaths], folderPaths), [filePaths, assetPaths, folderPaths]);
+
+  // close tabs whose file was deleted/renamed (by anyone); open README or the first file initially
+  useEffect(() => {
+    const exists = new Set([...filePaths, ...assetPaths]);
+    setTabs((t) => (t.every((p) => exists.has(p)) ? t : t.filter((p) => exists.has(p))));
+    setActive((a) => {
+      if (a && exists.has(a)) return a;
+      const next = filePaths.includes("README.md") ? "README.md" : [...filePaths].sort()[0] ?? null;
+      return next;
+    });
+  }, [filePaths, assetPaths]);
+  useEffect(() => {
+    if (active) setTabs((t) => (t.includes(active) ? t : [...t, active]));
+  }, [active]);
+
+  // tell friends which file I'm in
+  useEffect(() => {
+    provider.awareness.setLocalStateField("file", active);
+  }, [provider, active]);
+
+  const peersByFile = useMemo(() => {
+    const m = new Map<string, Peer[]>();
+    peers.forEach((p) => p.file && m.set(p.file, [...(m.get(p.file) ?? []), p]));
+    return m;
+  }, [peers]);
+
+  const activeText = active ? files.get(active) ?? null : null;
+  const activeAsset = active ? assets.get(active) ?? null : null;
+  const canPreview = !!active && /\.(svg|html?)$/i.test(active) && !!activeText;
+
+  // live text for the SVG/HTML preview pane
+  useEffect(() => {
+    if (!activeText || !preview) return;
+    const sync = () => setPreviewText(activeText.toString());
+    sync();
+    activeText.observe(sync);
+    return () => activeText.unobserve(sync);
+  }, [activeText, preview]);
+
+  // ---------- actions ----------
+  const openFile = (path: string) => setActive(path);
+  const closeTab = (path: string) => {
+    const next = tabs.filter((p) => p !== path);
+    setTabs(next);
+    if (active === path) setActive(next[next.length - 1] ?? null);
+  };
+
+  const startDraft = (d: Draft) => {
+    if (!canEdit) return toast("You have view-only access to this workspace");
+    setDraft(d);
+    if (d?.kind === "rename") setDraftValue(baseName(d.path));
+    else setDraftValue("");
+  };
+
+  const commitDraft = () => {
+    if (!draft) return;
+    const name = draftValue.trim();
+    if (!name) return setDraft(null);
+    let error: string | null = null;
+    if (draft.kind === "rename") {
+      const target = parentOf(draft.path) ? `${parentOf(draft.path)}/${name}` : name;
+      error = renamePath(ydoc, draft.path, target);
+      if (!error && active && (active === draft.path || active.startsWith(draft.path + "/"))) {
+        setActive(target + active.slice(draft.path.length)); // stale tab is dropped by the effect above
+      }
+    } else {
+      const full = draft.parent ? `${draft.parent}/${name}` : name;
+      error = draft.kind === "file" ? createFile(ydoc, full) : createFolder(ydoc, full);
+      if (!error && draft.kind === "file") setActive(full);
+    }
+    if (error) toast(error);
+    else setDraft(null);
+  };
+
+  const remove = (node: TreeNode) => {
+    if (!canEdit) return toast("You have view-only access to this workspace");
+    const what = node.type === "folder" ? `the folder “${node.name}” and everything in it` : `“${node.name}”`;
+    if (window.confirm(`Delete ${what}? Your friends will see it disappear too.`)) deletePath(ydoc, node.path);
+  };
+
+  const runImport = useCallback(
+    async (entries: UploadEntry[]) => {
+      if (!canEdit) return toast("You have view-only access to this workspace");
+      if (!entries.length) return toast("No files found");
+      setBusy(true);
+      try {
+        const r = await importFiles(ydoc, entries, async (items) => {
+          setProgress({ done: 0, total: items.length });
+          const out = await uploadMany(docId, items, (done) => setProgress({ done, total: items.length }));
+          setProgress(null);
+          return out;
+        });
+        const parts = [`Imported ${r.added} file${r.added === 1 ? "" : "s"}`];
+        if (r.assetsAdded) parts.push(`${r.assetsAdded} picture/media file${r.assetsAdded === 1 ? "" : "s"}`);
+        if (r.updated) parts.push(`updated ${r.updated}`);
+        if (r.skipped.length) {
+          const why = [...new Set(r.skipped.map((s) => s.reason))].slice(0, 3).join(", ");
+          parts.push(`skipped ${r.skipped.length} (${why})`);
+        }
+        toast(parts.join(" · "));
+        const first = entries.map((e) => e.path).find((p) => getFiles(ydoc).has(p) && /readme|main|index/i.test(baseName(p)));
+        if (first) setActive(first);
+      } finally {
+        setBusy(false);
+        setProgress(null);
+      }
+    },
+    [ydoc, docId, canEdit, toast]
+  );
+
+  const onPickFolder = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const list = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    runImport(list.map((f) => ({ path: f.webkitRelativePath || f.name, file: f })));
+  };
+  const onPickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const list = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    runImport(list.map((f) => ({ path: f.name, file: f })));
+  };
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!e.dataTransfer.items?.length) return;
+    runImport(await readDropped(e.dataTransfer.items));
+  };
+
+  // ---------- rendering ----------
+  const muted = isLight ? "text-[#6B685F]" : "text-[#98958A]";
+  const panel = isLight ? "bg-[#F4F1EA] border-[rgba(0,0,0,0.08)]" : "bg-[#161715] border-[rgba(241,235,221,0.06)]";
+  const hover = isLight ? "hover:bg-black/5" : "hover:bg-white/5";
+  const iconBtn = `p-1.5 rounded-md ${muted} ${hover} hover:text-[#B86B3C] transition-colors disabled:opacity-40`;
+
+  const draftInput = (
+    <input
+      autoFocus
+      value={draftValue}
+      onChange={(e) => setDraftValue(e.target.value)}
+      onBlur={commitDraft}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commitDraft();
+        if (e.key === "Escape") setDraft(null);
+      }}
+      placeholder={draft?.kind === "folder" ? "folder name" : "file name (e.g. main.c)"}
+      className={`w-full rounded border px-2 py-1 text-[12px] outline-none focus:ring-1 focus:ring-[#B86B3C] ${
+        isLight ? "border-[rgba(0,0,0,0.15)] bg-white" : "border-[rgba(241,235,221,0.15)] bg-[#101110]"
+      }`}
+    />
+  );
+
+  const renderNode = (node: TreeNode, depth: number): React.ReactNode => {
+    const pad = { paddingLeft: 8 + depth * 14 };
+    if (draft?.kind === "rename" && draft.path === node.path) {
+      return (
+        <div key={node.path} style={pad} className="py-0.5 pr-2">
+          {draftInput}
+        </div>
+      );
+    }
+    if (node.type === "folder") {
+      const open = !collapsed.has(node.path);
+      return (
+        <div key={node.path}>
+          <div
+            data-path={node.path}
+            data-kind="folder"
+            style={pad}
+            className={`group flex items-center gap-1 py-1 pr-1.5 cursor-pointer rounded-md ${hover}`}
+            onClick={() =>
+              setCollapsed((c) => {
+                const n = new Set(c);
+                if (n.has(node.path)) n.delete(node.path);
+                else n.add(node.path);
+                return n;
+              })
+            }
+          >
+            {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+            {open ? <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#D8C7A5]" /> : <Folder className="h-3.5 w-3.5 shrink-0 text-[#D8C7A5]" />}
+            <span className="truncate text-[12.5px] flex-1">{node.name}</span>
+            {canEdit && (
+              <span className="hidden group-hover:flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                <button className={iconBtn} title="New file here" onClick={() => startDraft({ kind: "file", parent: node.path })}>
+                  <FilePlus2 className="h-3 w-3" />
+                </button>
+                <button className={iconBtn} title="Rename" onClick={() => startDraft({ kind: "rename", path: node.path })}>
+                  <Pencil className="h-3 w-3" />
+                </button>
+                <button className={iconBtn} title="Delete folder" onClick={() => remove(node)}>
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+          </div>
+          {open && (
+            <>
+              {draft && draft.kind !== "rename" && draft.parent === node.path && (
+                <div style={{ paddingLeft: 8 + (depth + 1) * 14 }} className="py-0.5 pr-2">
+                  {draftInput}
+                </div>
+              )}
+              {node.children.map((c) => renderNode(c, depth + 1))}
+            </>
+          )}
+        </div>
+      );
+    }
+    const here = peersByFile.get(node.path) ?? [];
+    return (
+      <div
+        key={node.path}
+        data-path={node.path}
+        data-kind="file"
+        style={pad}
+        onClick={() => openFile(node.path)}
+        className={`group flex items-center gap-1.5 py-1 pr-1.5 cursor-pointer rounded-md ${
+          active === node.path ? "bg-[#B86B3C]/15 text-[#B86B3C]" : hover
+        }`}
+      >
+        {(() => {
+          const a = assets.get(node.path);
+          const cls = "h-3.5 w-3.5 shrink-0 ml-[18px]";
+          if (!a) return <FileIcon className={cls} />;
+          const k = kindOf(a.mime, a.name);
+          return k === "image" ? <FileImage className={cls} /> : k === "video" ? <FileVideo className={cls} /> : k === "audio" ? <FileAudio className={cls} /> : k === "pdf" ? <FileText className={cls} /> : <FileIcon className={cls} />;
+        })()}
+        <span className="truncate text-[12.5px] flex-1">{node.name}</span>
+        {here.slice(0, 3).map((p) => (
+          <span key={p.clientId} title={`${p.name} is here`} className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+        ))}
+        {canEdit && (
+          <span className="hidden group-hover:flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+            <button className={iconBtn} title="Rename" onClick={() => startDraft({ kind: "rename", path: node.path })}>
+              <Pencil className="h-3 w-3" />
+            </button>
+            <button className={iconBtn} title="Delete file" onClick={() => remove(node)}>
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className="flex-1 flex min-h-0 min-w-0 relative"
+      onDragOver={(e) => {
+        if (canEdit) {
+          e.preventDefault();
+          setDragging(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragging(false);
+      }}
+      onDrop={onDrop}
+    >
+      {/* hidden pickers */}
+      <input
+        ref={folderInput}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={onPickFolder}
+        // @ts-expect-error non-standard but supported by every major browser
+        webkitdirectory=""
+      />
+      <input ref={filesInput} type="file" multiple className="hidden" onChange={onPickFiles} />
+
+      {/* Explorer */}
+      <aside className={`w-[210px] xl:w-[240px] shrink-0 border-r flex flex-col min-h-0 ${panel}`}>
+        <div className="flex items-center justify-between px-3 h-[40px] shrink-0">
+          <span className={`text-[11px] font-semibold tracking-wider uppercase sora ${muted}`}>Explorer</span>
+          <div className="flex items-center">
+            <button className={iconBtn} title="New file" disabled={!canEdit} onClick={() => startDraft({ kind: "file", parent: "" })}>
+              <FilePlus2 className="h-3.5 w-3.5" />
+            </button>
+            <button className={iconBtn} title="New folder" disabled={!canEdit} onClick={() => startDraft({ kind: "folder", parent: "" })}>
+              <FolderPlus className="h-3.5 w-3.5" />
+            </button>
+            <button className={iconBtn} title="Upload a folder" disabled={!canEdit || busy} onClick={() => folderInput.current?.click()}>
+              <FolderUp className="h-3.5 w-3.5" />
+            </button>
+            <button className={iconBtn} title="Upload files" disabled={!canEdit || busy} onClick={() => filesInput.current?.click()}>
+              <Upload className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-1.5 pb-3 select-none">
+          {draft && draft.kind !== "rename" && draft.parent === "" && <div className="px-1.5 py-0.5">{draftInput}</div>}
+          {tree.length === 0 && !draft ? (
+            <div className={`px-3 py-8 text-center text-[12px] leading-relaxed ${muted}`}>
+              <FolderUp className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              Empty workspace.
+              <br />
+              Drop a project folder here, or use the buttons above.
+            </div>
+          ) : (
+            tree.map((n) => renderNode(n, 0))
+          )}
+        </div>
+
+        <div className={`px-3 py-2 text-[10.5px] leading-snug border-t ${muted} ${isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"}`}>
+          {progress && (
+            <div className="mb-1 text-[#B86B3C] font-medium" aria-live="polite">
+              Uploading {progress.done}/{progress.total}…
+            </div>
+          )}
+          {filePaths.length + assetPaths.length} file{filePaths.length + assetPaths.length === 1 ? "" : "s"} · up to {LIMITS.maxFiles} files, {LIMITS.maxFileBytes / 1024} KB per text file; pictures, video and PDFs up to 25 MB each. node_modules and .git are skipped.
+        </div>
+      </aside>
+
+      {/* Editor area */}
+      <section className="flex-1 flex flex-col min-w-0 min-h-0">
+        {banner}
+        <div
+          role="tablist"
+          onWheel={(e) => {
+            if (e.deltaY !== 0) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+          className={`flex items-end overflow-x-auto toolbar-scroll shrink-0 h-[36px] border-b ${panel}`}
+        >
+          {tabs.map((p) => (
+            <div
+              key={p}
+              role="tab"
+              aria-selected={p === active}
+              onClick={() => setActive(p)}
+              className={`group flex items-center gap-2 px-3 h-full cursor-pointer text-[12px] whitespace-nowrap border-r ${
+                isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"
+              } ${
+                p === active
+                  ? isLight
+                    ? "bg-white text-[#1E1F1D] border-t-2 border-t-[#B86B3C]"
+                    : "bg-[#121311] text-[#F1EBDD] border-t-2 border-t-[#B86B3C]"
+                  : `${muted} ${hover}`
+              }`}
+              title={p}
+            >
+              <span>{baseName(p)}</span>
+              <button
+                aria-label={`Close ${baseName(p)}`}
+                className="opacity-50 hover:opacity-100"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeTab(p);
+                }}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className={`flex-1 min-h-0 ${isLight ? "bg-white" : "bg-[#121311]"}`}>
+          {active && activeAsset ? (
+            <AssetViewer key={active} path={active} asset={activeAsset} isLight={isLight} />
+          ) : active && activeText ? (
+            <div className="h-full flex min-h-0">
+              <div className={preview && canPreview ? "w-1/2 min-w-0 h-full" : "w-full h-full"}>
+                <CodeEditor
+                  key={active}
+                  ytext={activeText}
+                  awareness={provider.awareness}
+                  path={active}
+                  canEdit={canEdit}
+                  isLight={isLight}
+                  onCursor={(line, col) => setCursor({ line, col })}
+                  onView={(v) => {
+                    editorViewRef.current = v;
+                  }}
+                />
+              </div>
+              {preview && canPreview && (
+                <div
+                  className={`w-1/2 min-w-0 h-full border-l overflow-auto grid place-items-center ${isLight ? "border-black/10 bg-[#F4F1EA]" : "border-white/10 bg-[#0D0E0D]"}`}
+                  aria-label="Preview"
+                >
+                  {/\.svg$/i.test(active) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      alt="SVG preview"
+                      src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewText)}`}
+                      style={{ maxWidth: "90%", maxHeight: "90%", background: "repeating-conic-gradient(#8883 0% 25%, transparent 0% 50%) 50% / 20px 20px" }}
+                    />
+                  ) : (
+                    <iframe title="HTML preview (static)" sandbox="" srcDoc={previewText} className="h-full w-full bg-white border-0" />
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className={`h-full grid place-items-center text-center px-6 ${muted}`}>
+              <div>
+                <FolderUp className="h-10 w-10 mx-auto mb-3 opacity-40" />
+                <p className="sora text-[15px] font-semibold">No file open</p>
+                <p className="text-[12.5px] mt-1 max-w-[320px]">
+                  Pick a file from the explorer, create one, or drop your project folder anywhere on this screen.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div
+          className={`h-[26px] shrink-0 px-3 flex items-center justify-between text-[11px] border-t ${panel} ${muted}`}
+        >
+          <span className="flex items-center gap-3">
+            <span>{active ? (activeAsset ? "Binary file" : LANG_LABEL[langFromPath(active)]) : "—"}</span>
+            {canPreview && (
+              <button
+                onClick={() => setPreview((v) => !v)}
+                aria-pressed={preview}
+                className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${preview ? "bg-[#B86B3C]/20 text-[#B86B3C]" : "hover:text-[#B86B3C]"}`}
+                title="Show a live preview next to the code (static — scripts don't run)"
+              >
+                <Eye className="h-3 w-3" />
+                Preview
+              </button>
+            )}
+          </span>
+          <span className="flex items-center gap-3">
+            {active && peersByFile.get(active)?.length ? (
+              <span>{peersByFile.get(active)!.map((p) => p.name.split(" ")[0]).join(", ")} here too</span>
+            ) : null}
+            {active && !activeAsset && (
+              <span>
+                Ln {cursor.line}, Col {cursor.col}
+              </span>
+            )}
+          </span>
+        </div>
+      </section>
+
+      {dragging && canEdit && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-[#B86B3C]/15 border-2 border-dashed border-[#B86B3C] pointer-events-none">
+          <div className="rounded-xl bg-[#101110]/90 px-5 py-3 text-[#F1EBDD] sora text-[14px] font-semibold">
+            Drop your folder or files to add them
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

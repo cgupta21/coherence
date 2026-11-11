@@ -1,0 +1,91 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { Toast } from "@/components/common/Toast";
+import { NoiseOverlay } from "@/components/common/NoiseOverlay";
+import { Navbar } from "@/components/navigation/Navbar";
+import { HeroSection } from "@/components/hero/HeroSection";
+import { AppMockup } from "@/components/mockup/AppMockup";
+import { FeaturesGrid } from "@/components/features/FeaturesGrid";
+import { HowItWorksSection } from "@/components/how-it-works/HowItWorksSection";
+import { AboutSection } from "@/components/about/AboutSection";
+import { LandscapeSection } from "@/components/landscape/LandscapeSection";
+import { Footer } from "@/components/navigation/Footer";
+
+export default function Home() {
+  const [activeNav, setActiveNav] = useState<string>("Home");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 2200);
+  }, []);
+
+  const handleNavSelect = useCallback(
+    (item: string) => {
+      setActiveNav(item);
+      const targetIdMap: Record<string, string> = {
+        Home: "hero",
+        Features: "features",
+        "How it Works": "how-it-works",
+        About: "about",
+      };
+
+      const targetId = targetIdMap[item];
+      if (targetId) {
+        const element = document.getElementById(targetId);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth" });
+        }
+      }
+      showToast(`${item} section`);
+    },
+    [showToast]
+  );
+
+  return (
+    <div className="min-h-screen w-full bg-[#101110] text-[#F1EBDD] relative overflow-x-hidden selection:bg-[#B86B3C]/30 flex flex-col justify-between">
+      {/* Toast Notification */}
+      <Toast message={toastMessage} />
+
+      {/* Ambient Radial Gradient & Subtle Noise Texture */}
+      <NoiseOverlay />
+
+      {/* Main Navigation Header */}
+      <Navbar
+        activeNav={activeNav}
+        onNavSelect={handleNavSelect}
+      />
+
+      {/* Main Content Area */}
+      <main className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 flex-1">
+        {/* Hero Section & Interactive App Mockup Showcase */}
+        <section
+          id="hero"
+          aria-label="Hero"
+          className="grid grid-cols-1 lg:grid-cols-[38%_62%] xl:grid-cols-[36%_64%] gap-8 lg:gap-12 pt-8 sm:pt-10 lg:pt-14 pb-16 lg:pb-24 items-center"
+        >
+          <HeroSection onActionClick={showToast} />
+          <AppMockup />
+        </section>
+
+        {/* Feature Highlights Grid */}
+        <FeaturesGrid />
+
+        {/* How It Works Workflow Section */}
+        <HowItWorksSection />
+
+        {/* About Sovereign Local-First Section */}
+        <AboutSection />
+      </main>
+
+      {/* Panoramic Mountain Landscape with Warm Glow */}
+      <LandscapeSection />
+
+      {/* Footer Navigation and Brand Signature */}
+      <Footer onActionClick={showToast} />
+    </div>
+  );
+}

@@ -1,0 +1,251 @@
+/** Drives the real rich-text editor (Tiptap) toolbar and media uploads like a user would. */
+import assert from "node:assert/strict";
+import * as Y from "yjs";
+import type { Editor } from "@tiptap/react";
+import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { RichEditor } from "../src/components/workspace/RichEditor";
+import { jsonToMarkdown, parseBlocks, type RichNode } from "../src/lib/export";
+import { fragmentText } from "../src/lib/richText";
+import { act, check, click, finish, installFetch, mount, must, mustLabel, pickFiles, settle, win, byLabel, q, qa } from "./ui";
+
+let editor: Editor | null = null;
+function setup(canEdit = true) {
+  const ydoc = new Y.Doc();
+  const provider = new SyncProvider(ydoc, { getUrl: () => "ws://127.0.0.1:1/ws" });
+  const toasts: string[] = [];
+  const reports: [string, number][] = [];
+  const el = (
+    <RichEditor
+      ydoc={ydoc} provider={provider} user={{ id: "u1", name: "Chandan", color: "#B86B3C" }} canEdit={canEdit} isLight={false}
+      onContent={(t, n) => reports.push([t, n])} onEditor={(e) => (editor = e)} markEditing={() => {}} docId="doc1" toast={(m) => toasts.push(m)}
+    />
+  );
+  return { ydoc, el, toasts, reports };
+}
+const ed = () => editor!;
+/** type a paragraph and select all of its text (like dragging the mouse over it) */
+const write = async (text: string) => {
+  await act(async () => {
+    ed().chain().focus().insertContent(text).run();
+  });
+  await act(async () => {
+    ed().commands.setTextSelection({ from: 1, to: ed().state.doc.content.size - 1 });
+  });
+};
+const json = () => ed().getJSON() as RichNode;
+const types = () => (json().content ?? []).map((n) => n.type);
+const press = async (label: string) => click(mustLabel(document.body as unknown as HTMLElement, label));
+const pressed = (label: string) => mustLabel(document.body as unknown as HTMLElement, label).getAttribute("aria-pressed");
+const F = (name: string, bytes: number[], type: string) => new File([new Uint8Array(bytes)], name, { type });
+let seq = 1;
+const mediaServer = () =>
+  installFetch((c) => (c.method === "POST" ? { media: { id: `m${seq++}`, name: "x", mime: "x", size: 4, url: "/api/media/x" } } : {}));
+
+async function main() {
+  await check("renders an editable editor; typed text reaches the shared document and the page", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    assert.ok(ed(), "editor created");
+    assert.equal(ed().isEditable, true);
+    await write("Hello rich world");
+    await settle(100);
+    assert.equal(fragmentText(s.ydoc.getXmlFragment("default")), "Hello rich world");
+    const last = s.reports[s.reports.length - 1];
+    assert.ok(last && /Hello rich world/.test(last[0]) && last[1] === 3, JSON.stringify(last));
+    await m.unmount();
+  });
+
+  await check("Bold, Italic, Underline, Strikethrough, Inline code toggle on and off", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("format me");
+    for (const [label, mark] of [["Bold (Ctrl+B)", "bold"], ["Italic (Ctrl+I)", "italic"], ["Underline (Ctrl+U)", "underline"], ["Strikethrough", "strike"], ["Inline code", "code"]] as const) {
+      await press(label);
+      assert.equal(ed().isActive(mark), true, `${mark} on`);
+      assert.equal(pressed(label), "true", `${label} shows pressed`);
+      await act(async () => void ed().commands.setTextSelection({ from: 1, to: ed().state.doc.content.size - 1 }));
+      await press(label);
+      assert.equal(ed().isActive(mark), false, `${mark} off`);
+    }
+    await m.unmount();
+  });
+
+  await check("formatting really lands in the shared document (friends see bold)", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("shared");
+    await press("Bold (Ctrl+B)");
+    await settle(50);
+    const para = s.ydoc.getXmlFragment("default").get(0) as Y.XmlElement;
+    const text = para.get(0) as Y.XmlText;
+    assert.ok(text.toDelta().some((d: { attributes?: Record<string, unknown> }) => d.attributes && "bold" in d.attributes), JSON.stringify(text.toDelta()));
+    await m.unmount();
+  });
+
+  await check("Heading 1 / Heading 2 / back to paragraph", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("Title");
+    await press("Heading 1");
+    assert.deepEqual([types()[0], json().content![0].attrs?.level], ["heading", 1]);
+    await press("Heading 2");
+    assert.equal(json().content![0].attrs?.level, 2);
+    await press("Heading 2");
+    assert.equal(types()[0], "paragraph");
+    await m.unmount();
+  });
+
+  await check("Bullet list, Numbered list, Task list, Block quote", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("item");
+    await press("Bullet list");
+    assert.equal(types()[0], "bulletList");
+    await press("Bullet list");
+    await press("Numbered list");
+    assert.equal(types()[0], "orderedList");
+    await press("Numbered list");
+    await press("Task list");
+    assert.equal(types()[0], "taskList");
+    await press("Task list");
+    await press("Block quote");
+    assert.equal(types()[0], "blockquote");
+    await m.unmount();
+  });
+
+  await check("Align left / center / right", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("aligned");
+    await press("Align center");
+    assert.equal(json().content![0].attrs?.textAlign, "center");
+    await press("Align right");
+    assert.equal(json().content![0].attrs?.textAlign, "right");
+    await press("Align left");
+    assert.equal(json().content![0].attrs?.textAlign, "left");
+    await m.unmount();
+  });
+
+  await check("Undo and Redo", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("one");
+    await settle(700); // (typing within half a second counts as one undo step)
+    await act(async () => void ed().chain().focus().setTextSelection(ed().state.doc.content.size - 1).run());
+    await act(async () => void ed().commands.insertContent(" two"));
+    await press("Undo (Ctrl+Z)");
+    assert.equal(ed().getText(), "one");
+    await press("Redo (Ctrl+Y)");
+    assert.equal(ed().getText(), "one two");
+    await m.unmount();
+  });
+
+  await check("insert image, video, audio and any file from the toolbar", async () => {
+    const calls = mediaServer();
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    const input = must<HTMLInputElement>(m.container, 'input[type="file"]');
+    await click(mustLabel(m.container, "Insert image"));
+    assert.equal(input.accept, "image/*");
+    await pickFiles(input, [F("photo.png", [137, 80, 78, 71], "image/png")]);
+    await click(mustLabel(m.container, "Insert video"));
+    assert.equal(input.accept, "video/*");
+    await pickFiles(input, [F("clip.mp4", [0, 0, 0, 1], "video/mp4")]);
+    await click(mustLabel(m.container, "Insert audio"));
+    await pickFiles(input, [F("song.mp3", [1, 2], "audio/mpeg")]);
+    await click(mustLabel(m.container, "Attach any file (PDF, ZIP, Word…)"));
+    await pickFiles(input, [F("report.pdf", [37, 80, 68, 70], "application/pdf"), F("data.zip", [80, 75], "application/zip")]);
+    await settle(100);
+    const nodes = (json().content ?? []).filter((n) => ["image", "video", "audio", "attachment"].includes(n.type));
+    assert.deepEqual(nodes.map((n) => n.type), ["image", "video", "audio", "attachment", "attachment"]);
+    assert.match(String(nodes[0].attrs?.src), /^\/api\/media\/m\d+$/);
+    assert.equal(nodes[3].attrs?.name, "report.pdf");
+    assert.equal(calls.filter((c) => c.method === "POST").length, 5);
+    // they are drawn as real players / cards
+    assert.ok(q(m.container, "img.coh-media-img"), "image drawn");
+    assert.ok(q(m.container, ".coh-video video[controls]"), "video player drawn");
+    assert.ok(q(m.container, ".coh-audio audio[controls]"), "audio player drawn");
+    assert.equal(qa(m.container, "a.coh-attachment").length, 2, "file cards drawn");
+    // and they are stored in the *shared* document, so friends get them too
+    assert.match(JSON.stringify(s.ydoc.getXmlFragment("default").toJSON()), /\/api\/media\/m\d+/);
+    await m.unmount();
+  });
+
+  await check("files dropped on the page are uploaded and inserted", async () => {
+    mediaServer();
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    // jsdom has no layout, so tell ProseMirror where the drop landed (a real browser works this out itself)
+    (ed().view as unknown as { posAtCoords: () => unknown }).posAtCoords = () => ({ pos: 1, inside: -1 });
+    const ev = new win.Event("drop", { bubbles: true, cancelable: true });
+    (ev as unknown as { dataTransfer: unknown }).dataTransfer = { files: [F("dropped.png", [1, 2, 3], "image/png")], types: ["Files"], getData: () => "" };
+    await act(async () => void ed().view.dom.dispatchEvent(ev));
+    await settle(100);
+    assert.ok(types().includes("image"), types().join());
+    await m.unmount();
+  });
+
+  await check("pasted pictures (screenshots) are uploaded and inserted", async () => {
+    mediaServer();
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    const ev = new win.Event("paste", { bubbles: true, cancelable: true });
+    (ev as unknown as { clipboardData: unknown }).clipboardData = { files: [F("shot.png", [9, 9], "image/png")], types: ["Files"], getData: () => "" };
+    await act(async () => void ed().view.dom.dispatchEvent(ev));
+    await settle(100);
+    assert.ok(types().includes("image"), types().join());
+    await m.unmount();
+  });
+
+  await check("uploads that fail tell the user and leave the text alone", async () => {
+    installFetch(() => ({ __status: 413, error: "Files can be up to 25 MB" }));
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await pickFiles(must(m.container, 'input[type="file"]'), [F("big.png", [1], "image/png")]);
+    assert.ok(s.toasts.some((t) => /25 MB/.test(t)), s.toasts.join("|"));
+    assert.ok(!types().includes("image"));
+    await m.unmount();
+  });
+
+  await check("media survive an export to Markdown (and parse back into blocks)", async () => {
+    mediaServer();
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await pickFiles(must(m.container, 'input[type="file"]'), [F("photo.png", [137, 80], "image/png"), F("a.pdf", [37], "application/pdf")]);
+    await settle(100);
+    const md = jsonToMarkdown(json());
+    assert.match(md, /!\[photo\.png\]\(\/api\/media\/m\d+\)/);
+    assert.match(md, /\[Attachment: a\.pdf\]\(\/api\/media\/m\d+\)/);
+    const blocks = parseBlocks(md);
+    assert.ok(blocks.some((b) => b.t === "img" && b.alt === "photo.png"));
+    await m.unmount();
+  });
+
+  await check("view-only users can read but not edit or upload", async () => {
+    const s = setup(false);
+    const m = await mount(s.el);
+    await settle(50);
+    assert.equal(ed().isEditable, false);
+    for (const l of ["Bold (Ctrl+B)", "Heading 1", "Insert image", "Attach any file (PDF, ZIP, Word…)", "Align center"]) assert.equal(mustLabel<HTMLButtonElement>(m.container, l).disabled, true, l);
+    assert.equal(byLabel(m.container, "Undo (Ctrl+Z)") !== null, true);
+    await m.unmount();
+  });
+
+  finish("rich-text editor (UI)");
+}
+main().catch((e) => {
+  console.error("CRASHED:", e);
+  process.exit(1);
+});

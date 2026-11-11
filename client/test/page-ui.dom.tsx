@@ -1,0 +1,223 @@
+/** The whole /app page with a fake server: sections, search, creating every kind, panels, focus mode. */
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { win } from "./ui";
+
+// ---- environment the page expects from Next.js and the browser
+(win as unknown as { matchMedia: unknown }).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+(globalThis as { matchMedia: unknown }).matchMedia = (win as unknown as { matchMedia: unknown }).matchMedia;
+class FakeSocket {
+  readyState = 3;
+  binaryType = "";
+  onclose: ((e: { code: number }) => void) | null = null;
+  onopen = null;
+  onmessage = null;
+  onerror = null;
+  constructor() {
+    setTimeout(() => this.onclose?.({ code: 1006 }), 5);
+  }
+  close() {}
+  send() {}
+  static OPEN = 1;
+}
+(globalThis as { WebSocket: unknown }).WebSocket = FakeSocket;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const navPath = require.resolve("next/navigation");
+(require.cache as Record<string, unknown>)[navPath] = { id: navPath, filename: navPath, loaded: true, exports: { useRouter: () => ({ replace() {}, push() {} }), usePathname: () => "/app" } };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const langPath = require.resolve("../src/lib/code/languages");
+(require.cache as Record<string, unknown>)[langPath] = { id: langPath, filename: langPath, loaded: true, exports: { loadLanguage: async () => null } };
+
+import { check, click, document, finish, installFetch, mount, must, mustLabel, pointer, q, qa, setValue, settle, byLabel, act } from "./ui";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const Page = require("../src/app/app/page").default;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { ThemeProvider } = require("../src/context/ThemeContext");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { AuthProvider } = require("../src/context/AuthContext");
+
+const user = { id: "u1", name: "Chandan K", email: "c@x.dev", bio: "", organization: "", location: "" };
+const mk = (id: string, category: string, title: string, extra: Record<string, unknown> = {}) => ({
+  id, title, category, workspace: "Work", tags: [], content: `body of ${title}`, wordCount: 3, updatedAt: Date.now() - 60_000, deletedAt: null as number | null, starred: false, role: "owner", ownerName: "Chandan K", ...extra,
+});
+let docs = [mk("a1aaaaaa", "doc", "Meeting notes"), mk("b2bbbbbb", "code", "Compiler project"), mk("c3cccccc", "slides", "Pitch deck"), mk("d4dddddd", "sheet", "Budget 2026"), mk("e5eeeeee", "note", "Idea")];
+let trash: typeof docs = [];
+const calls = installFetch((c) => {
+  const url = c.url.replace("http://localhost:4000", "");
+  if (url === "/api/me") return { user };
+  if (url === "/api/workspaces") return { workspaces: [{ id: "w1", name: "Work", color: "#B86B3C" }] };
+  if (url === "/api/docs?trash=1") return { docs: trash };
+  if (url === "/api/docs" && c.method === "GET") return { docs };
+  if (url === "/api/docs" && c.method === "POST") {
+    const b = JSON.parse(String(c.body));
+    const created = mk(b.id, b.category, b.title, { workspace: b.workspace });
+    docs = [created, ...docs];
+    return { doc: created };
+  }
+  if (/^\/api\/docs\/[^/]+$/.test(url) && c.method === "DELETE") {
+    const id = url.split("/").pop();
+    const d = docs.find((x) => x.id === id)!;
+    docs = docs.filter((x) => x.id !== id);
+    trash = [{ ...d, deletedAt: Date.now() }, ...trash];
+    return { ok: true };
+  }
+  if (/\/restore$/.test(url)) {
+    const id = url.split("/")[3];
+    const d = trash.find((x) => x.id === id)!;
+    trash = trash.filter((x) => x.id !== id);
+    docs = [{ ...d, deletedAt: null }, ...docs];
+    return { doc: d };
+  }
+  if (c.method === "PATCH") return { doc: docs[0] };
+  if (url.endsWith("/activity")) return { activity: [] };
+  if (url.endsWith("/collaborators")) return { collaborators: [{ userId: "u1", name: "Chandan K", email: "c@x.dev", role: "owner" }] };
+  return {};
+});
+
+const titles = (c: HTMLElement) => qa(c, "[data-doc-title], h3.truncate, .truncate").map((e) => e.textContent).filter((t) => /Meeting|Compiler|Pitch|Budget|Idea|Untitled/.test(t ?? ""));
+const sidebarBtn = (c: HTMLElement, label: string) => qa(c, "button").find((b) => b.textContent?.includes(label))!;
+const listShows = (c: HTMLElement, text: string) => (c.textContent ?? "").includes(text);
+const newKind = async (c: HTMLElement, label: string) => {
+  const trigger = qa(c, '[aria-haspopup="menu"]').find((b) => b.textContent?.includes("New"))!;
+  await click(trigger);
+  await click(qa(c, '[role="menuitem"]').find((i) => i.textContent?.includes(label))!);
+  for (let i = 0; i < 40; i++) {
+    await settle(50);
+    if (q(c, '[role="grid"], .ProseMirror, [data-slide], aside input, [aria-label="Spreadsheet grid"]') || (c.textContent ?? "").includes("Explorer") || (c.textContent ?? "").includes("No slides yet")) break;
+  }
+};
+
+async function main() {
+  localStorage.setItem("coherence_token", "tok");
+  const m = await mount(
+    <ThemeProvider>
+      <AuthProvider>
+        <Page />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+  await settle(400);
+  const c = m.container;
+
+  await check("loads the signed-in user's documents of every kind", async () => {
+    for (const t of ["Meeting notes", "Compiler project", "Pitch deck", "Budget 2026", "Idea"]) assert.ok(listShows(c, t), `lists “${t}”`);
+    assert.ok(listShows(c, "Chandan K") && listShows(c, "c@x.dev"), "user card");
+    assert.ok(calls.some((x) => x.url.endsWith("/api/docs") && x.method === "GET"));
+  });
+
+  await check("sections filter by kind: Code, Presentations, Spreadsheets, Quick Notes", async () => {
+    await click(sidebarBtn(c, "Code Workspaces"));
+    assert.ok(listShows(c, "Compiler project") && !listShows(c, "Pitch deck") && !listShows(c, "Budget 2026"));
+    await click(sidebarBtn(c, "Presentations"));
+    assert.ok(listShows(c, "Pitch deck") && !listShows(c, "Compiler project"));
+    await click(sidebarBtn(c, "Spreadsheets"));
+    assert.ok(listShows(c, "Budget 2026") && !listShows(c, "Pitch deck"));
+    await click(sidebarBtn(c, "Quick Notes"));
+    assert.ok(listShows(c, "Idea") && !listShows(c, "Budget 2026"));
+    await click(sidebarBtn(c, "All Documents"));
+    assert.ok(listShows(c, "Meeting notes") && listShows(c, "Budget 2026"));
+  });
+
+  await check("search looks inside titles and content", async () => {
+    const box = must<HTMLInputElement>(c, 'input[placeholder^="Search"]');
+    await setValue(box, "Compiler");
+    assert.ok(listShows(c, "Compiler project") && !listShows(c, "Meeting notes"));
+    await setValue(box, "body of Pitch");
+    assert.ok(listShows(c, "Pitch deck") && !listShows(c, "Compiler project"), "content is searched too");
+    await setValue(box, "");
+    assert.ok(listShows(c, "Meeting notes"));
+  });
+
+  await check("the document list can be hidden and shown again (more room for the editor)", async () => {
+    const list = () => must(c, '[role="separator"]').previousElementSibling as HTMLElement;
+    assert.ok(byLabel(c, "Hide document list"));
+    await click(mustLabel(c, "Hide document list"));
+    assert.ok(byLabel(c, "Show document list"), "a thin rail with a button to bring it back");
+    assert.equal(q(c, '[role="separator"]'), null, "no resize handle while hidden");
+    await click(mustLabel(c, "Show document list"));
+    assert.ok(list(), "list is back");
+  });
+
+  await check("drag the divider to resize the list; the width is remembered; double-click resets", async () => {
+    const handle = () => must(c, '[role="separator"]');
+    const width = () => (handle().previousElementSibling as HTMLElement).style.width;
+    assert.equal(width(), "300px");
+    await pointer(handle(), "pointerdown", { clientX: 400 });
+    await act(async () => void win.dispatchEvent(Object.assign(new win.MouseEvent("pointermove", { clientX: 500 }), {})));
+    assert.equal(width(), "400px", "wider by the distance dragged");
+    await act(async () => void win.dispatchEvent(new win.MouseEvent("pointermove", { clientX: 9000 })));
+    assert.equal(width(), "560px", "never wider than 560");
+    await act(async () => void win.dispatchEvent(new win.MouseEvent("pointermove", { clientX: -9000 })));
+    assert.equal(width(), "200px", "never narrower than 200");
+    await act(async () => void win.dispatchEvent(new win.MouseEvent("pointerup")));
+    await settle(400);
+    assert.equal(localStorage.getItem("coherence_list_width"), "200");
+    await act(async () => void handle().dispatchEvent(new win.MouseEvent("dblclick", { bubbles: true })));
+    assert.equal(width(), "300px", "double-click resets");
+  });
+
+  await check("New → each kind opens the right editor right away", async () => {
+    await newKind(c, "Spreadsheet");
+    assert.ok(calls.some((x) => x.method === "POST" && x.url.endsWith("/api/docs") && JSON.parse(String(x.body)).category === "sheet"), "server told about the new spreadsheet");
+    assert.ok(q(c, '[role="grid"]'), "spreadsheet grid is shown");
+    await newKind(c, "Code workspace");
+    assert.ok(listShows(c, "Explorer") && listShows(c, "Empty workspace"), "code explorer");
+    await newKind(c, "Presentation");
+    assert.ok(listShows(c, "No slides yet") || q(c, "[data-slide]"), "slide editor");
+    await newKind(c, "Document");
+    assert.ok(q(c, ".ProseMirror"), "rich-text editor");
+    assert.ok(listShows(c, "Untitled Document") && listShows(c, "Untitled Spreadsheet") && listShows(c, "Untitled Presentation") && listShows(c, "Untitled Code Workspace"));
+  });
+
+  await check("Focus mode hides sidebar, list and right panel — and Exit focus brings them back", async () => {
+    assert.ok(byLabel(c, "Hide document list"));
+    await click(mustLabel(c, "Enter focus mode"));
+    assert.ok(byLabel(c, "Show document list"), "list collapsed");
+    assert.ok(byLabel(c, "Exit focus") || byLabel(c, "Leave focus mode"));
+    await click(mustLabel(c, "Leave focus mode"));
+    assert.ok(byLabel(c, "Hide document list"), "list restored");
+    // if the list was hidden before focus mode, it stays hidden afterwards
+    await click(mustLabel(c, "Hide document list"));
+    await click(mustLabel(c, "Enter focus mode"));
+    await click(mustLabel(c, "Leave focus mode"));
+    assert.ok(byLabel(c, "Show document list"), "previous layout is restored exactly");
+    await click(mustLabel(c, "Show document list"));
+  });
+
+  await check("star, delete to Trash, see it there, restore it", async () => {
+    await click(sidebarBtn(c, "All Documents"));
+    await click(qa(c, 'button[title="Add to starred"]')[0]);
+    await settle(50);
+    assert.ok(calls.some((x) => x.method === "PATCH" && /starred/.test(String(x.body))), "star saved");
+    await click(qa(c, 'button[title="Delete document"]').find((b) => b.closest("[class*='cursor-pointer']")?.textContent?.includes("Idea"))!);
+    await settle(80);
+    assert.ok(calls.some((x) => x.method === "DELETE"), "delete sent");
+    await click(sidebarBtn(c, "Trash"));
+    await settle(50);
+    assert.ok(listShows(c, "Idea"), "it is in the Trash");
+    await click(must(c, 'button[title="Restore"]'));
+    await settle(80);
+    await click(sidebarBtn(c, "All Documents"));
+    assert.ok(listShows(c, "Idea"), "restored into the list again");
+  });
+
+  await check("a new workspace can be created", async () => {
+    (win as unknown as { prompt: () => string }).prompt = () => "Side project";
+    installFetch((cc) => {
+      const url = cc.url.replace("http://localhost:4000", "");
+      if (url === "/api/workspaces" && cc.method === "POST") return { workspace: { id: "w2", name: "Side project", color: "#7A8B6F" } };
+      return { docs, user, workspaces: [], doc: docs[0], collaborators: [], activity: [] };
+    });
+    await click(mustLabel(c, "Create Workspace"));
+    await settle(80);
+    assert.ok(listShows(c, "Side project"));
+  });
+
+  void titles;
+  void document;
+  finish("the app page (UI)");
+}
+main().catch((e) => {
+  console.error("CRASHED:", e);
+  process.exit(1);
+});

@@ -1,0 +1,655 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { WorkspaceSidebar } from "@/components/workspace/WorkspaceSidebar";
+import { DocumentBrowser } from "@/components/workspace/DocumentBrowser";
+import { DocumentEditor } from "@/components/workspace/DocumentEditor";
+import { DocumentMetaPanel } from "@/components/workspace/DocumentMetaPanel";
+import { Toast } from "@/components/common/Toast";
+import { DocCategory, DocumentItem, WorkspaceFolder } from "@/types/workspace";
+import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError, NetworkError, api, type ActivityEntry, type ApiDoc, type Collaborator } from "@/lib/api";
+import { docCache, pendingCreates, wsCache, type LocalDoc } from "@/lib/offlineStore";
+import { relativeTime } from "@/lib/time";
+import { useCollabDoc } from "@/lib/sync/useCollabDoc";
+
+type WsInfo = { id: string; name: string; color: string };
+
+const toItem = (d: LocalDoc, now: number): DocumentItem => ({
+  id: d.id,
+  title: d.title,
+  category: d.category,
+  workspace: d.workspace,
+  lastEdited: relativeTime(d.updatedAt, now),
+  updatedAt: d.updatedAt,
+  content: d.content,
+  wordCount: d.wordCount,
+  starred: d.starred,
+  coverImage: d.coverImage,
+  tags: d.tags,
+  role: d.role,
+  ownerName: d.ownerName,
+  deletedAt: d.deletedAt,
+  pendingCreate: d.pendingCreate,
+});
+
+/**
+ * Keyed by the signed-in user's id: if the server later reports a DIFFERENT account than the one
+ * restored from this device, all in-memory workspace state is thrown away instead of being mixed.
+ */
+export default function WorkspaceAppPage() {
+  const { user } = useAuth();
+  return <WorkspaceApp key={user?.id ?? "anonymous"} />;
+}
+
+function WorkspaceApp() {
+  const router = useRouter();
+  const { resolvedTheme } = useTheme();
+  const { user, ready, validated } = useAuth();
+  const isLight = resolvedTheme === "light";
+
+  const [docs, setDocs] = useState<LocalDoc[]>([]);
+  const [trashDocs, setTrashDocs] = useState<LocalDoc[]>([]);
+  const [wsList, setWsList] = useState<WsInfo[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [currentTab, setCurrentTab] = useState<string>("all");
+  const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
+  const [selectedDocId, setSelectedDocId] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [forcedOffline, setForcedOffline] = useState<boolean>(false);
+  const [browserOnline, setBrowserOnline] = useState<boolean>(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [collabCollapsed, setCollabCollapsed] = useState<boolean>(false);
+  const [listCollapsed, setListCollapsed] = useState<boolean>(false);
+  const [listWidth, setListWidth] = useState<number>(300);
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const beforeFocus = useRef({ sidebar: false, list: false, collab: false });
+  const [clock, setClock] = useState(0);
+  const [activityServer, setActivityServer] = useState<ActivityEntry[]>([]);
+  const [localEvents, setLocalEvents] = useState<ActivityEntry[]>([]);
+  const [members, setMembers] = useState<Collaborator[]>([]);
+  const [rightPanelTab, setRightPanelTab] = useState<"collab" | "chat">("collab");
+  const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
+
+  // A profile restored from this device is not a validated session: behave as offline (no remote
+  // calls, no WebSocket) until the server confirms the real session.
+  const sessionOffline = !validated;
+  const isOnline = browserOnline && !forcedOffline && !sessionOffline;
+  const inTrash = currentTab === "trash";
+
+  // remember how wide the user made the list
+  useEffect(() => {
+    const saved = Number(localStorage.getItem("coherence_list_width"));
+    if (saved >= 200 && saved <= 560) setListWidth(saved);
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => localStorage.setItem("coherence_list_width", String(listWidth)), 300);
+    return () => clearTimeout(t);
+  }, [listWidth]);
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = listWidth;
+    const move = (ev: PointerEvent) => setListWidth(Math.min(560, Math.max(200, startW + ev.clientX - startX)));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+    };
+    document.body.style.cursor = "col-resize";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const toggleFocus = () => {
+    if (!focusMode) {
+      beforeFocus.current = { sidebar: sidebarCollapsed, list: listCollapsed, collab: collabCollapsed };
+      setSidebarCollapsed(true);
+      setListCollapsed(true);
+      setCollabCollapsed(true);
+    } else {
+      setSidebarCollapsed(beforeFocus.current.sidebar);
+      setListCollapsed(beforeFocus.current.list);
+      setCollabCollapsed(beforeFocus.current.collab);
+    }
+    setFocusMode(!focusMode);
+  };
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2500);
+  }, []);
+
+  // ---- session guard ----
+  useEffect(() => {
+    if (ready && !user) router.replace("/login");
+  }, [ready, user, router]);
+
+  // ---- browser connectivity + relative-time ticker ----
+  useEffect(() => {
+    setBrowserOnline(navigator.onLine);
+    setClock(Date.now());
+    const on = () => setBrowserOnline(true);
+    const off = () => setBrowserOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    const t = setInterval(() => setClock(Date.now()), 30_000);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+      clearInterval(t);
+    };
+  }, []);
+
+  const openDocRef = useRef<string | null>(null);
+
+  // ---- offline-created documents -> server ----
+  const flushPending = useCallback(async () => {
+    if (!user) return;
+    const queue = pendingCreates.load(user.id);
+    if (!queue.length) return;
+    const remaining = [...queue];
+    for (const item of queue) {
+      try {
+        await api.createDoc(item);
+        remaining.splice(remaining.findIndex((q) => q.id === item.id), 1);
+        pendingCreates.save(user.id, remaining);
+        setDocs((prev) => prev.map((d) => (d.id === item.id ? { ...d, pendingCreate: false } : d)));
+      } catch (e) {
+        if (e instanceof NetworkError) return; // still offline — keep the queue
+        remaining.splice(remaining.findIndex((q) => q.id === item.id), 1); // permanent failure: drop it
+        pendingCreates.save(user.id, remaining);
+        setDocs((prev) => prev.filter((d) => d.id !== item.id));
+        showToast(e instanceof Error ? e.message : "Could not create a document");
+      }
+    }
+  }, [user, showToast]);
+
+  // ---- load + refresh the document list ----
+  const load = useCallback(async () => {
+    if (!user) return;
+    try {
+      await flushPending();
+      const [d, t, w] = await Promise.all([api.docs(), api.docs(true), api.workspaces()]);
+      const pending = pendingCreates.load(user.id).map((p) => p.id);
+      setDocs((prev) => {
+        const local = new Map(prev.map((x) => [x.id, x]));
+        const merged: LocalDoc[] = d.docs.map((sd: ApiDoc) => {
+          const mine = local.get(sd.id);
+          // the open document is driven by the CRDT — don't let a list refresh flicker it
+          if (mine && sd.id === openDocRef.current) {
+            return { ...sd, title: mine.title, tags: mine.tags, content: mine.content, wordCount: mine.wordCount, updatedAt: Math.max(mine.updatedAt, sd.updatedAt) };
+          }
+          return sd;
+        });
+        prev.forEach((p) => {
+          if (p.pendingCreate && pending.includes(p.id) && !merged.some((m) => m.id === p.id)) merged.push(p);
+        });
+        return merged;
+      });
+      setTrashDocs(t.docs);
+      setWsList(w.workspaces);
+      wsCache.save(user.id, w.workspaces);
+    } catch (e) {
+      if (e instanceof NetworkError) {
+        // offline start: fall back to what this device already has
+        setDocs((prev) => (prev.length ? prev : docCache.load(user.id)));
+        setWsList((prev) => (prev.length ? prev : wsCache.load(user.id)));
+      } else if (!(e instanceof ApiError && e.status === 401)) {
+        showToast(e instanceof Error ? e.message : "Could not load your documents");
+      }
+    } finally {
+      setLoaded(true);
+    }
+  }, [user, flushPending, showToast]);
+
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
+
+  // initial load (falls back to the on-device cache when offline), then refresh when
+  // connectivity returns, on tab focus and every 30 s
+  const loadedRef = useRef(false);
+  useEffect(() => {
+    loadedRef.current = loaded;
+  });
+  useEffect(() => {
+    if (!user) return;
+    if (isOnline || !loadedRef.current) loadRef.current();
+    if (!isOnline) return;
+    const t = setInterval(() => loadRef.current(), 30_000);
+    const onFocus = () => loadRef.current();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [user, isOnline]);
+
+  // cache for the next offline start (debounced)
+  useEffect(() => {
+    if (!user || !loaded) return;
+    const t = setTimeout(() => docCache.save(user.id, docs), 600);
+    return () => clearTimeout(t);
+  }, [docs, user, loaded]);
+
+  // ---- derived lists ----
+  const documents: DocumentItem[] = useMemo(
+    () => docs.map((d) => toItem(d, clock)).sort((a, b) => b.updatedAt - a.updatedAt),
+    [docs, clock]
+  );
+  const trashItems: DocumentItem[] = useMemo(
+    () => trashDocs.map((d) => toItem(d, clock)),
+    [trashDocs, clock]
+  );
+
+  const workspaces: WorkspaceFolder[] = useMemo(
+    () =>
+      wsList.map((w) => ({
+        ...w,
+        count: docs.filter((d) => d.workspace === w.name).length,
+      })),
+    [wsList, docs]
+  );
+
+  const filteredDocuments = useMemo(() => {
+    const source = inTrash ? trashItems : documents;
+    return source.filter((doc) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hit =
+          doc.title.toLowerCase().includes(q) ||
+          doc.content.toLowerCase().includes(q) ||
+          (doc.tags || []).some((t) => t.toLowerCase().includes(q));
+        if (!hit) return false;
+      }
+      if (inTrash) return true;
+      if (selectedWorkspace) return doc.workspace === selectedWorkspace;
+      if (currentTab === "notes") return doc.category === "note";
+      if (currentTab === "code") return doc.category === "code";
+      if (currentTab === "slides") return doc.category === "slides";
+      if (currentTab === "sheets") return doc.category === "sheet";
+      if (currentTab === "starred") return !!doc.starred;
+      if (currentTab === "shared") return doc.role !== "owner";
+      return true;
+    });
+  }, [documents, trashItems, inTrash, searchQuery, selectedWorkspace, currentTab]);
+
+  const activeDocument = useMemo(() => {
+    if (inTrash) return null;
+    return (
+      documents.find((d) => d.id === selectedDocId) ||
+      (filteredDocuments.length > 0 ? filteredDocuments[0] : null)
+    );
+  }, [documents, selectedDocId, filteredDocuments, inTrash]);
+
+  const activeId = activeDocument?.id ?? null;
+  useEffect(() => {
+    openDocRef.current = activeId;
+  });
+
+  // ---- real-time document (Yjs + IndexedDB + WebSocket) ----
+  const collab = useCollabDoc({
+    docId: activeId,
+    user,
+    enabled: !!activeDocument && !activeDocument.pendingCreate,
+    forcedOffline: forcedOffline || sessionOffline,
+    seed: activeDocument?.pendingCreate
+      ? { title: activeDocument.title, tags: activeDocument.tags }
+      : null,
+    onDenied: () => {
+      showToast("You no longer have access to this document");
+      setDocs((prev) => prev.filter((d) => d.id !== activeId));
+    },
+  });
+
+  // activity + member list for the open document
+  const refreshSide = useCallback(async () => {
+    if (!activeId || !isOnline || activeDocument?.pendingCreate) {
+      return;
+    }
+    try {
+      const [a, c] = await Promise.all([api.activity(activeId), api.collaborators(activeId)]);
+      setActivityServer(a.activity);
+      setMembers(c.collaborators);
+    } catch {
+      /* offline or no access: keep what we have */
+    }
+  }, [activeId, isOnline, activeDocument?.pendingCreate]);
+
+  useEffect(() => {
+    setActivityServer([]);
+    setMembers([]);
+    refreshSide();
+    const t = setInterval(refreshSide, 20_000);
+    return () => clearInterval(t);
+  }, [refreshSide]);
+
+  // log connectivity changes in the sync timeline + refresh once synced
+  const prevStatus = useRef(collab.status);
+  useEffect(() => {
+    const prev = prevStatus.current;
+    prevStatus.current = collab.status;
+    if (prev === collab.status || !collab.docId) return;
+    if (collab.status === "offline" && prev !== "offline") {
+      setLocalEvents((e) => [{ text: "You went offline", at: Date.now() }, ...e].slice(0, 5));
+    } else if (collab.status === "synced" && prev !== "synced") {
+      if (prev === "syncing") setLocalEvents((e) => [{ text: "You synced changes", at: Date.now() }, ...e].slice(0, 5));
+      refreshSide();
+    }
+  }, [collab.status, collab.docId, refreshSide]);
+
+  const activity = useMemo(
+    () =>
+      [...localEvents, ...activityServer]
+        .sort((a, b) => b.at - a.at)
+        .slice(0, 8)
+        .map((a) => ({ who: a.text, time: relativeTime(a.at, clock) })),
+    [localEvents, activityServer, clock]
+  );
+
+  const activeDocId = activeDocument?.id;
+  useEffect(() => {
+    if (!activeDocId) {
+      setUnreadChatCount(0);
+      return;
+    }
+    api
+      .getChatUnread(activeDocId)
+      .then((r) => setUnreadChatCount(r.unreadCount))
+      .catch(() => {});
+  }, [activeDocId]);
+
+  useEffect(() => {
+    if (!collab.provider || !user) return;
+    return collab.provider.onChat((ev) => {
+      if (ev.type === "message" && ev.message?.userId !== user.id) {
+        setUnreadChatCount((prev) => (rightPanelTab === "chat" && !collabCollapsed ? 0 : prev + 1));
+      }
+    });
+  }, [collab.provider, user, rightPanelTab, collabCollapsed]);
+
+  // ---- actions ----
+  const handleCreateDocument = (category: DocCategory = "doc") => {
+    if (!user) return;
+    if (inTrash) setCurrentTab("all");
+    const id = crypto.randomUUID();
+    const workspace = selectedWorkspace || wsList[0]?.name || "";
+    const NEW = {
+      doc: { title: "Untitled Document", tag: "Draft", label: "document" },
+      note: { title: "Untitled Quick Note", tag: "QuickNote", label: "note" },
+      code: { title: "Untitled Code Workspace", tag: "Code", label: "code workspace" },
+      slides: { title: "Untitled Presentation", tag: "Slides", label: "presentation" },
+      sheet: { title: "Untitled Spreadsheet", tag: "Sheet", label: "spreadsheet" },
+    }[category];
+    const title = NEW.title;
+    const newDoc: LocalDoc = {
+      id,
+      title,
+      category,
+      workspace,
+      tags: [NEW.tag],
+      content: "",
+      wordCount: 0,
+      updatedAt: Date.now(),
+      deletedAt: null,
+      starred: false,
+      role: "owner",
+      ownerName: user.name,
+      pendingCreate: true,
+    };
+    // queue first (survives a refresh), then try to reach the server right away
+    pendingCreates.save(user.id, [...pendingCreates.load(user.id), { id, title, category, workspace }]);
+    setDocs((prev) => [newDoc, ...prev]);
+    setSelectedDocId(id);
+    showToast(`Created new ${NEW.label}`);
+    if (isOnline) flushPending();
+  };
+
+  /** Fields coming from the editor (local typing or remote CRDT changes). */
+  const handleUpdateDocument = useCallback(
+    (fields: Partial<DocumentItem>, opts?: { touch?: boolean }) => {
+      const id = activeId;
+      if (!id) return;
+      const { lastEdited: _ignored, ...rest } = fields;
+      void _ignored;
+      const touch = opts?.touch !== false;
+      setDocs((prev) =>
+        prev.map((d) =>
+          d.id === id ? ({ ...d, ...rest, updatedAt: touch ? Date.now() : d.updatedAt } as LocalDoc) : d
+        )
+      );
+    },
+    [activeId]
+  );
+
+  const needOnline = (what: string) => {
+    if (isOnline) return true;
+    showToast(`You're offline — ${what} needs a connection`);
+    return false;
+  };
+
+  const handleToggleStar = async (docId: string) => {
+    const doc = docs.find((d) => d.id === docId);
+    if (!doc || !needOnline("starring")) return;
+    if (doc.pendingCreate) return showToast("Still syncing this new document — try again in a moment");
+    const next = !doc.starred;
+    setDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, starred: next } : d)));
+    try {
+      await api.patchDoc(docId, { starred: next });
+      showToast(next ? "Added to Starred" : "Removed from Starred");
+    } catch (e) {
+      setDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, starred: !next } : d)));
+      showToast(e instanceof Error ? e.message : "Could not update");
+    }
+  };
+
+  const handleDeleteDocument = async (docId: string) => {
+    const doc = docs.find((d) => d.id === docId);
+    if (!doc) return;
+    if (doc.role !== "owner") return showToast("Only the owner can delete a document");
+    if (doc.pendingCreate) {
+      // never reached the server: just forget it
+      if (user) pendingCreates.save(user.id, pendingCreates.load(user.id).filter((p) => p.id !== docId));
+      setDocs((prev) => prev.filter((d) => d.id !== docId));
+      return showToast("Document deleted");
+    }
+    if (!needOnline("deleting")) return;
+    try {
+      await api.trashDoc(docId);
+      setDocs((prev) => prev.filter((d) => d.id !== docId));
+      setTrashDocs((prev) => [{ ...doc, deletedAt: Date.now() }, ...prev]);
+      if (selectedDocId === docId) setSelectedDocId("");
+      showToast("Moved to Trash");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not delete");
+    }
+  };
+
+  const handleRestoreDocument = async (docId: string) => {
+    if (!needOnline("restoring")) return;
+    try {
+      const { doc } = await api.restoreDoc(docId);
+      setTrashDocs((prev) => prev.filter((d) => d.id !== docId));
+      setDocs((prev) => [doc, ...prev]);
+      showToast("Document restored");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not restore");
+    }
+  };
+
+  const handlePurgeDocument = async (docId: string) => {
+    if (!needOnline("deleting")) return;
+    if (!window.confirm("Delete this document forever? This cannot be undone.")) return;
+    try {
+      await api.purgeDoc(docId);
+      setTrashDocs((prev) => prev.filter((d) => d.id !== docId));
+      showToast("Document permanently deleted");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not delete");
+    }
+  };
+
+  const handleNewWorkspace = async () => {
+    if (!needOnline("creating a workspace")) return;
+    const name = window.prompt("Workspace name");
+    if (!name?.trim()) return;
+    try {
+      const { workspace } = await api.createWorkspace(name.trim());
+      setWsList((prev) => [...prev, workspace]);
+      setSelectedWorkspace(workspace.name);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Could not create the workspace");
+    }
+  };
+
+  const handleToggleOnline = () => {
+    const next = !forcedOffline;
+    setForcedOffline(next);
+    showToast(next ? "Switched to Offline mode — edits are saved on this device" : "Back online — syncing…");
+  };
+
+  const activeFilterTitle = useMemo(() => {
+    if (inTrash) return "Trash";
+    if (selectedWorkspace) return selectedWorkspace;
+    if (currentTab === "notes") return "Quick Notes";
+    if (currentTab === "code") return "Code Workspaces";
+    if (currentTab === "slides") return "Presentations";
+    if (currentTab === "sheets") return "Spreadsheets";
+    if (currentTab === "starred") return "Starred Documents";
+    if (currentTab === "shared") return "Shared with me";
+    if (currentTab === "recent") return "Recent Documents";
+    return "All Documents";
+  }, [selectedWorkspace, currentTab, inTrash]);
+
+  if (!ready || !user) {
+    return <div className={`h-screen w-screen ${isLight ? "bg-[#FAF8F5]" : "bg-[#101110]"}`} />;
+  }
+
+  return (
+    <div
+      className={`h-screen w-screen overflow-hidden flex flex-col select-none transition-colors duration-200 ${
+        isLight ? "bg-[#FAF8F5] text-[#1E1F1D]" : "bg-[#101110] text-[#F1EBDD]"
+      }`}
+    >
+      <Toast message={toastMessage} />
+
+      {sessionOffline && (
+        <div
+          role="status"
+          data-testid="offline-session-banner"
+          className={`shrink-0 px-4 py-1.5 text-center text-[12px] font-medium ${
+            isLight ? "bg-amber-100 text-amber-900" : "bg-amber-900/40 text-amber-200"
+          }`}
+        >
+          Offline - showing documents saved on this device. Your session will be verified when the server is reachable.
+        </div>
+      )}
+
+      <div className="flex-1 flex overflow-hidden">
+        <WorkspaceSidebar
+          currentTab={currentTab}
+          onTabChange={setCurrentTab}
+          workspaces={workspaces}
+          selectedWorkspace={selectedWorkspace}
+          onSelectWorkspace={setSelectedWorkspace}
+          onNewDoc={handleCreateDocument}
+          onNewWorkspace={handleNewWorkspace}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          isOnline={isOnline}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          isLight={isLight}
+          userName={user.name}
+          userEmail={user.email}
+          userAvatar={user.avatar}
+        />
+
+        <DocumentBrowser
+          documents={filteredDocuments}
+          selectedDocId={activeDocument?.id || ""}
+          onSelectDoc={setSelectedDocId}
+          onNewDoc={handleCreateDocument}
+          onToggleStar={handleToggleStar}
+          onDeleteDoc={handleDeleteDocument}
+          activeFilterTitle={activeFilterTitle}
+          isLight={isLight}
+          trashMode={inTrash}
+          onRestoreDoc={handleRestoreDocument}
+          onPurgeDoc={handlePurgeDocument}
+          loading={!loaded}
+          collapsed={listCollapsed}
+          onToggleCollapse={() => setListCollapsed(!listCollapsed)}
+          width={listWidth}
+        />
+        {!listCollapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize document list"
+            onPointerDown={startResize}
+            onDoubleClick={() => setListWidth(300)}
+            title="Drag to resize · double-click to reset"
+            className="w-[5px] -ml-[3px] -mr-[2px] z-10 shrink-0 cursor-col-resize hover:bg-[#B86B3C]/40 active:bg-[#B86B3C]/60 transition-colors"
+          />
+        )}
+
+        <DocumentEditor
+          document={activeDocument}
+          onUpdateDocument={handleUpdateDocument}
+          onTriggerToast={showToast}
+          isOnline={isOnline}
+          isLight={isLight}
+          collabCollapsed={collabCollapsed}
+          onToggleCollab={() => setCollabCollapsed(!collabCollapsed)}
+          focusMode={focusMode}
+          onToggleFocus={toggleFocus}
+          collab={collab}
+          currentUserId={user.id}
+          currentUserName={user.name}
+          emptyMessage={
+            inTrash
+              ? "Documents in Trash can't be opened. Restore one to keep working on it."
+              : "Select an existing document or create a new one."
+          }
+          onMembersChanged={refreshSide}
+          unreadCount={unreadChatCount}
+          onOpenChat={() => {
+            setCollabCollapsed(false);
+            setRightPanelTab("chat");
+          }}
+          onUnreadChanged={setUnreadChatCount}
+        />
+
+        <DocumentMetaPanel
+          isOnline={isOnline}
+          onToggleOnline={handleToggleOnline}
+          isLight={isLight}
+          collapsed={collabCollapsed}
+          onToggleCollapse={() => setCollabCollapsed(!collabCollapsed)}
+          status={collab.status}
+          pendingLocal={collab.pendingLocal}
+          peers={collab.peers}
+          members={members}
+          currentUserId={user.id}
+          currentUserName={user.name}
+          activity={activity}
+          docId={activeDocument?.id}
+          role={activeDocument?.role}
+          provider={collab.provider}
+          setTyping={collab.setTyping}
+          unreadCount={unreadChatCount}
+          activeTab={rightPanelTab}
+          onTabChange={setRightPanelTab}
+          onUnreadChanged={setUnreadChatCount}
+        />
+      </div>
+    </div>
+  );
+}

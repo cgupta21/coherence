@@ -1,0 +1,220 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import * as Y from "yjs";
+import { IndexeddbPersistence } from "y-indexeddb";
+import { SyncProvider, type SyncStatus } from "./SyncProvider";
+import { WS_URL } from "@/lib/config";
+import { ApiError, api, type User } from "@/lib/api";
+
+export interface Peer {
+  clientId: number;
+  userId: string;
+  name: string;
+  color: string;
+  editing: boolean;
+  /** path of the file this person has open (code workspaces) */
+  file?: string;
+  typing?: boolean;
+}
+
+const PALETTE = ["#D8C7A5", "#7A8B6F", "#5C7A9A", "#B86B3C", "#9A5C7A", "#6F8B8B"];
+export const colorFor = (id: string) => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+};
+
+interface Core {
+  docId: string;
+  ydoc: Y.Doc;
+  provider: SyncProvider;
+  persistence: IndexeddbPersistence;
+}
+
+export interface CollabState {
+  docId: string | null;
+  ydoc: Y.Doc | null;
+  provider: SyncProvider | null;
+  meta: Y.Map<unknown> | null;
+  status: SyncStatus;
+  /** edits made while disconnected that the server has not seen yet */
+  pendingLocal: boolean;
+  peers: Peer[];
+  /** this device already holds the document (from IndexedDB or the server) */
+  hasState: boolean;
+  /** IndexedDB has finished loading */
+  localLoaded: boolean;
+  denied: boolean;
+  markEditing: () => void;
+  setTyping: (isTyping: boolean) => void;
+}
+
+const EMPTY = () => () => {};
+
+export function useCollabDoc(opts: {
+  docId: string | null;
+  user: User | null;
+  /** false while the document only exists locally and has not been created on the server yet */
+  enabled: boolean;
+  forcedOffline: boolean;
+  /** brand-new offline document: seed its title/tags locally */
+  seed?: { title: string; tags: string[] } | null;
+  onDenied?: () => void;
+}): CollabState {
+  const { docId, user, enabled, forcedOffline, seed } = opts;
+  const [core, setCore] = useState<Core | null>(null);
+  const [localLoaded, setLocalLoaded] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const [, setMetaTick] = useState(0);
+
+  const onDeniedRef = useRef(opts.onDenied);
+  const seedRef = useRef(seed);
+  const forcedRef = useRef(forcedOffline);
+  useEffect(() => {
+    onDeniedRef.current = opts.onDenied;
+    seedRef.current = seed;
+    forcedRef.current = forcedOffline;
+  });
+
+  const userId = user?.id ?? null;
+  const userName = user?.name ?? "";
+
+  // (re)create the CRDT + persistence + provider whenever the open document changes
+  useEffect(() => {
+    if (!docId || !userId) return;
+    const ydoc = new Y.Doc();
+    const persistence = new IndexeddbPersistence(`coherence-doc-${docId}`, ydoc);
+    const provider = new SyncProvider(ydoc, {
+      getUrl: () =>
+        // Auth travels in the HttpOnly session cookie sent with the WebSocket handshake.
+        `${WS_URL}?doc=${encodeURIComponent(docId)}`,
+      onAccessProblem: async () => {
+        if (!navigator.onLine) return;
+        try {
+          await api.getDoc(docId);
+        } catch (e) {
+          if (e instanceof ApiError && (e.status === 404 || e.status === 403 || e.status === 401)) {
+            setDenied(true);
+            onDeniedRef.current?.();
+          }
+        }
+      },
+    });
+    provider.awareness.setLocalStateField("user", {
+      id: userId,
+      name: userName,
+      color: colorFor(userId),
+      colorLight: colorFor(userId) + "44", // selection highlight in the code editor
+    });
+    provider.setForcedOffline(forcedRef.current);
+
+    let cancelled = false;
+    const meta = ydoc.getMap("meta");
+    const onMeta = () => setMetaTick((n) => n + 1);
+    meta.observe(onMeta);
+
+    // Read the seed now: by the time IndexedDB has loaded, the server may already have confirmed the new document
+    // (and the page stops passing a seed), but this device still needs its starting title/tags.
+    const s = seedRef.current;
+    persistence.whenSynced.then(() => {
+      if (cancelled) return;
+      if (s && !meta.has("title")) {
+        ydoc.transact(() => {
+          meta.set("title", s.title);
+          meta.set("tags", s.tags);
+        });
+      }
+      setLocalLoaded(true);
+    });
+
+    setCore({ docId, ydoc, provider, persistence });
+    setDenied(false);
+
+    return () => {
+      cancelled = true;
+      meta.unobserve(onMeta);
+      provider.destroy();
+      persistence.destroy();
+      ydoc.destroy();
+      setCore(null);
+      setLocalLoaded(false);
+    };
+  }, [docId, userId, userName]);
+
+  // connect only once the document exists on the server
+  useEffect(() => {
+    if (core && enabled) core.provider.connect();
+  }, [core, enabled]);
+
+  useEffect(() => {
+    core?.provider.setForcedOffline(forcedOffline);
+  }, [core, forcedOffline]);
+
+  const provider = core?.provider ?? null;
+  const subscribe = useCallback((cb: () => void) => (provider ? provider.subscribe(cb) : EMPTY()), [provider]);
+  useSyncExternalStore(
+    subscribe,
+    () => provider?.version ?? 0,
+    () => 0
+  );
+
+  const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const markEditing = useCallback(() => {
+    if (!provider) return;
+    provider.awareness.setLocalStateField("editing", true);
+    if (editTimer.current) clearTimeout(editTimer.current);
+    editTimer.current = setTimeout(() => {
+      provider.awareness.setLocalStateField("editing", false);
+    }, 2500);
+  }, [provider]);
+
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setTyping = useCallback(
+    (isTyping: boolean) => {
+      if (!provider) return;
+      provider.awareness.setLocalStateField("typing", isTyping);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      if (isTyping) {
+        typingTimer.current = setTimeout(() => {
+          provider.awareness.setLocalStateField("typing", false);
+        }, 3000);
+      }
+    },
+    [provider]
+  );
+
+  const valid = !!core && core.docId === docId;
+  const peers: Peer[] = [];
+  if (valid && provider) {
+    provider.awareness.getStates().forEach((state, clientId) => {
+      if (clientId === core!.ydoc.clientID) return;
+      const u = (state as { user?: { id: string; name: string; color: string } }).user;
+      if (!u) return;
+      peers.push({
+        clientId,
+        userId: u.id,
+        name: u.name,
+        color: u.color,
+        editing: !!(state as { editing?: boolean }).editing,
+        file: (state as { file?: string }).file,
+        typing: !!(state as { typing?: boolean }).typing,
+      });
+    });
+  }
+
+  return {
+    docId: valid ? core!.docId : null,
+    ydoc: valid ? core!.ydoc : null,
+    provider: valid ? core!.provider : null,
+    meta: valid ? core!.ydoc.getMap("meta") : null,
+    status: valid && provider ? provider.status : "offline",
+    pendingLocal: valid && provider ? provider.pendingLocal : false,
+    peers,
+    hasState: valid ? core!.ydoc.getMap("meta").has("title") : false,
+    localLoaded: valid && localLoaded,
+    denied,
+    markEditing,
+    setTyping,
+  };
+}
