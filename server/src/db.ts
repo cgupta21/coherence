@@ -44,7 +44,14 @@ async function createPostgres(connectionString: string): Promise<Queryable> {
   const pool = new pg.Pool({
     connectionString,
     max: Number(process.env.PG_POOL_MAX ?? 10),
+    connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS ?? 15_000),
+    idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS ?? 30_000),
+    keepAlive: true,
     ...(needsSsl ? { ssl: { rejectUnauthorized: process.env.PGSSL_STRICT === "true" } } : {}),
+  });
+
+  pool.on("error", (err) => {
+    console.error("[db] idle PostgreSQL client error (connection will be replaced):", err.message);
   });
 
   // Fail fast on a bad DATABASE_URL instead of on the first request.

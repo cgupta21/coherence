@@ -35,7 +35,7 @@ import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, rese
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 
-export const ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:3000";
+export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
 console.log("[config] ORIGIN:", ORIGIN);
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
@@ -455,7 +455,7 @@ route("GET", "/api/auth/google", false, ({ url }) => {
 });
 
 route("GET", "/api/auth/google/callback", false, async ({ req, url }) => {
-  const clientOrigin = process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000";
+  const clientOrigin = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
   const error = url.searchParams.get("error");
   if (error) {
     return oauthFail(clientOrigin, `Google sign-in was cancelled: ${error}`);
@@ -554,7 +554,7 @@ route("GET", "/api/auth/github", false, ({ url }) => {
 });
 
 route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
-  const clientOrigin = process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000";
+  const clientOrigin = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
   const error = url.searchParams.get("error");
   if (error) {
     return oauthFail(clientOrigin, `GitHub sign-in was cancelled: ${error}`);
