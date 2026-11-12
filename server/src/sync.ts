@@ -96,7 +96,7 @@ class Room {
         const changed = added.concat(updated, removed);
         const conn = origin as Conn | null;
         if (conn && typeof conn === "object" && "data" in conn) {
-          added.forEach((id) => conn.data.controlled.add(id));
+          added.concat(updated).forEach((id) => conn.data.controlled.add(id));
           removed.forEach((id) => conn.data.controlled.delete(id));
         }
         const enc = encoding.createEncoder();
@@ -389,6 +389,22 @@ export async function onOpen(ws: Conn) {
   syncProtocol.writeSyncStep1(enc, room.doc);
   safeSend(ws, encoding.toUint8Array(enc));
 
+  // Prune any stale clientIds from awareness before sending state to new client
+  const activeControlled = new Set<number>();
+  for (const c of room.conns) {
+    for (const cid of c.data.controlled) activeControlled.add(cid);
+  }
+  const stale: number[] = [];
+  for (const cid of room.awareness.getStates().keys()) {
+    if (!activeControlled.has(cid)) stale.push(cid);
+  }
+  if (stale.length > 0) {
+    awarenessProtocol.removeAwarenessStates(room.awareness, stale, null);
+    for (const id of stale) {
+      room.awareness.meta.delete(id);
+    }
+  }
+
   const states = room.awareness.getStates();
   if (states.size > 0) {
     const e2 = encoding.createEncoder();
@@ -424,9 +440,24 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
       syncProtocol.readSyncMessage(decoder, enc, room.doc, ws);
       if (encoding.length(enc) > 1) safeSend(ws, encoding.toUint8Array(enc));
     } else if (type === MSG_AWARENESS) {
+      const rawUpdate = decoding.readVarUint8Array(decoder);
+      const sanitized = awarenessProtocol.modifyAwarenessUpdate(rawUpdate, (state) => {
+        if (state && typeof state === "object") {
+          const user = (state as Record<string, unknown>).user as Record<string, unknown> | undefined;
+          return {
+            ...state,
+            user: {
+              ...(user || {}),
+              id: ws.data.userId,
+              name: ws.data.userName || user?.name || "Anonymous",
+            },
+          };
+        }
+        return state;
+      });
       awarenessProtocol.applyAwarenessUpdate(
         room.awareness,
-        decoding.readVarUint8Array(decoder),
+        sanitized,
         ws
       );
     }
@@ -439,7 +470,23 @@ export function onClose(ws: Conn) {
   const room = rooms.get(ws.data.docId);
   if (!room) return;
   room.conns.delete(ws);
-  awarenessProtocol.removeAwarenessStates(room.awareness, Array.from(ws.data.controlled), null);
+  const toRemove: number[] = [];
+  for (const id of ws.data.controlled) {
+    let stillControlled = false;
+    for (const other of room.conns) {
+      if (other.data.controlled.has(id)) {
+        stillControlled = true;
+        break;
+      }
+    }
+    if (!stillControlled) toRemove.push(id);
+  }
+  if (toRemove.length > 0) {
+    awarenessProtocol.removeAwarenessStates(room.awareness, toRemove, null);
+    for (const id of toRemove) {
+      room.awareness.meta.delete(id);
+    }
+  }
   room.persistQuietly();
   if (room.conns.size === 0) scheduleClose(room);
 }

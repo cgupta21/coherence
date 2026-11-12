@@ -71,6 +71,8 @@ export class SyncProvider {
     if (typeof window !== "undefined") {
       window.addEventListener("online", this.onBrowserOnline);
       window.addEventListener("offline", this.onBrowserOffline);
+      window.addEventListener("beforeunload", this.onBrowserUnload);
+      window.addEventListener("pagehide", this.onBrowserUnload);
     }
   }
 
@@ -110,6 +112,8 @@ export class SyncProvider {
     if (typeof window !== "undefined") {
       window.removeEventListener("online", this.onBrowserOnline);
       window.removeEventListener("offline", this.onBrowserOffline);
+      window.removeEventListener("beforeunload", this.onBrowserUnload);
+      window.removeEventListener("pagehide", this.onBrowserUnload);
     }
     this.closeSocket();
     this.awareness.destroy();
@@ -196,8 +200,10 @@ export class SyncProvider {
       encoding.writeVarUint(enc, MSG_SYNC);
       syncProtocol.writeSyncStep1(enc, this.doc);
       this.send(encoding.toUint8Array(enc));
-      // 2) announce presence
-      if (this.awareness.getLocalState() !== null) {
+      // 2) announce presence (bump local clock on open/reconnect so peers apply the update)
+      const local = this.awareness.getLocalState();
+      if (local !== null) {
+        this.awareness.setLocalState(local);
         const a = encoding.createEncoder();
         encoding.writeVarUint(a, MSG_AWARENESS);
         encoding.writeVarUint8Array(
@@ -242,6 +248,7 @@ export class SyncProvider {
       // drop remote presence — those people are no longer reachable through us
       const remote = Array.from(this.awareness.getStates().keys()).filter((id) => id !== this.doc.clientID);
       awarenessProtocol.removeAwarenessStates(this.awareness, remote, this);
+      for (const id of remote) this.awareness.meta.delete(id);
       if (!opened) {
         this.failedBeforeOpen++;
         if (this.failedBeforeOpen === 2 || ev.code === 4403) this.opts.onAccessProblem?.();
@@ -272,6 +279,7 @@ export class SyncProvider {
     this.synced = false;
     const remote = Array.from(this.awareness.getStates().keys()).filter((id) => id !== this.doc.clientID);
     awarenessProtocol.removeAwarenessStates(this.awareness, remote, this);
+    for (const id of remote) this.awareness.meta.delete(id);
   }
 
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {
@@ -311,5 +319,12 @@ export class SyncProvider {
   private onBrowserOffline = () => {
     this.closeSocket();
     this.refreshStatus();
+  };
+
+  private onBrowserUnload = () => {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      awarenessProtocol.removeAwarenessStates(this.awareness, [this.doc.clientID], "local");
+      this.closeSocket();
+    }
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Users,
   Activity,
@@ -77,7 +77,59 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   const GREY = "#98958A";
   const meOnline = status === "synced" || status === "syncing";
 
-  // people currently in the document (live presence) + members who are away
+  // Deduplicate remote active peers by unique userId (excluding self)
+  const activeRemoteUsers = new Map<string, {
+    userId: string;
+    name: string;
+    color: string;
+    editing: boolean;
+    typing: boolean;
+  }>();
+
+  for (const p of peers) {
+    if (!p.userId || p.userId === currentUserId) continue;
+    const existing = activeRemoteUsers.get(p.userId);
+    if (!existing) {
+      activeRemoteUsers.set(p.userId, {
+        userId: p.userId,
+        name: p.name,
+        color: p.color || colorFor(p.userId),
+        editing: !!p.editing,
+        typing: !!p.typing,
+      });
+    } else {
+      if (p.editing) existing.editing = true;
+      if (p.typing) existing.typing = true;
+    }
+  }
+
+  type KnownUser = { userId: string; name: string; color: string };
+  const knownCollaboratorsRef = useRef<Map<string, KnownUser>>(new Map());
+
+  for (const u of activeRemoteUsers.values()) {
+    knownCollaboratorsRef.current.set(u.userId, {
+      userId: u.userId,
+      name: u.name,
+      color: u.color,
+    });
+  }
+  for (const m of members) {
+    if (m.userId && m.userId !== currentUserId && !knownCollaboratorsRef.current.has(m.userId)) {
+      knownCollaboratorsRef.current.set(m.userId, {
+        userId: m.userId,
+        name: m.name,
+        color: colorFor(m.userId),
+      });
+    }
+  }
+
+  // Active count: current user (if online) + unique active remote collaborators
+  const activeCount = (meOnline ? 1 : 0) + activeRemoteUsers.size;
+
+  // Build the complete collaborator list:
+  // 1. Current user ("You")
+  // 2. Active remote collaborators ("Online" or "Editing...")
+  // 3. Offline collaborators ("Offline")
   const people: PersonRow[] = [
     {
       key: "me",
@@ -86,24 +138,23 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       color: colorFor(currentUserId),
       dot: meOnline ? GREEN : GREY,
     },
-    ...peers.map((p) => ({
-      key: `peer-${p.clientId}`,
+    ...Array.from(activeRemoteUsers.values()).map((p) => ({
+      key: `user-${p.userId}`,
       name: p.name,
       status: p.editing ? "Editing..." : "Online",
       color: p.color,
       dot: p.editing ? TERRA : GREEN,
     })),
-    ...members
-      .filter((m) => m.userId !== currentUserId && !peers.some((p) => p.userId === m.userId))
-      .map((m) => ({
-        key: `member-${m.userId}`,
-        name: m.name,
-        status: `Away · ${m.role}`,
-        color: colorFor(m.userId),
+    ...(Array.from(knownCollaboratorsRef.current.values()) as KnownUser[])
+      .filter((u: KnownUser) => !activeRemoteUsers.has(u.userId))
+      .map((u: KnownUser) => ({
+        key: `offline-${u.userId}`,
+        name: u.name,
+        status: "Offline",
+        color: u.color,
         dot: GREY,
       })),
   ];
-  const activeCount = (meOnline ? 1 : 0) + peers.length;
 
   const statusText: Record<SyncStatus, string> = {
     offline: "Working offline. Changes are saved on this device and will sync automatically.",
@@ -337,7 +388,11 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
                       />
                     </div>
                     <div className="leading-none">
-                      <div className="text-[12px] font-medium text-[#F1EBDD]">
+                      <div
+                        className={`text-[12px] font-medium ${
+                          isLight ? "text-[#1E1F1D]" : "text-[#F1EBDD]"
+                        }`}
+                      >
                         {user.name}
                       </div>
                       <div
