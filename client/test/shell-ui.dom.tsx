@@ -182,6 +182,28 @@ async function main() {
     await m.unmount();
   });
 
+  await check("Collaborators panel: renders remote peer as Online and displays 2 Active", async () => {
+    const m = await mount(
+      <DocumentMetaPanel
+        isOnline
+        onToggleOnline={() => {}}
+        isLight={false}
+        status="synced"
+        pendingLocal={false}
+        peers={[{ clientId: 2, userId: "u2", name: "Alice Smith", color: "#5C7A9A", editing: false, file: undefined }]}
+        members={[{ userId: "u2", name: "Alice Smith", email: "alice@x", role: "editor" }]}
+        currentUserId="u1"
+        currentUserName="Bob Jones"
+        activity={[]}
+      />
+    );
+    const text = m.container.textContent ?? "";
+    assert.match(text, /2 Active/);
+    assert.match(text, /Alice Smith/);
+    assert.match(text, /Online/);
+    await m.unmount();
+  });
+
   // ================================================================= dialogs
   await check("Share dialog: lists people, invites by email, removes access, explains problems", async () => {
     const people = [{ userId: "u1", name: "Me", email: "me@x", role: "owner" }, { userId: "u2", name: "Asha", email: "asha@x", role: "editor" }];

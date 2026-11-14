@@ -206,23 +206,25 @@ export function useCollabDoc(opts: {
   if (valid && provider) {
     provider.awareness.getStates().forEach((state, clientId) => {
       if (clientId === core!.ydoc.clientID) return;
-      const u = (state as { user?: { id: string; name: string; color: string } }).user;
-      if (!u) return;
-      const st = state as Record<string, unknown>;
+      const raw = state as Record<string, unknown>;
+      const u = (raw.user as { id?: string; name?: string; color?: string } | undefined) ?? (raw.id ? (raw as { id?: string; name?: string; color?: string }) : undefined);
+      const peerUserId = String(u?.id ?? raw.userId ?? "").trim();
+      const peerName = String(u?.name ?? raw.name ?? "").trim() || "Collaborator";
+      const peerColor = String(u?.color ?? raw.color ?? "").trim() || colorFor(peerUserId || String(clientId));
       peers.push({
         clientId,
-        userId: u.id,
-        name: u.name,
-        color: u.color,
-        editing: !!st.editing,
-        file: typeof st.file === "string" ? st.file : undefined,
-        typing: !!st.typing,
-        slide: typeof st.slide === "string" ? st.slide : undefined,
-        selected: typeof st.selected === "string" ? st.selected : null,
-        editingElement: typeof st.editing === "string" ? st.editing : null,
-        sheetRange: (st.sheetRange as Peer["sheetRange"]) ?? null,
-        sheetActive: (st.sheetActive as Peer["sheetActive"]) ?? null,
-        sheetEditing: (st.sheetEditing as Peer["sheetEditing"]) ?? null,
+        userId: peerUserId,
+        name: peerName,
+        color: peerColor,
+        editing: !!raw.editing,
+        file: typeof raw.file === "string" ? raw.file : undefined,
+        typing: !!raw.typing,
+        slide: typeof raw.slide === "string" ? raw.slide : undefined,
+        selected: typeof raw.selected === "string" ? raw.selected : null,
+        editingElement: typeof raw.editing === "string" ? raw.editing : null,
+        sheetRange: (raw.sheetRange as Peer["sheetRange"]) ?? null,
+        sheetActive: (raw.sheetActive as Peer["sheetActive"]) ?? null,
+        sheetEditing: (raw.sheetEditing as Peer["sheetEditing"]) ?? null,
       });
     });
   }

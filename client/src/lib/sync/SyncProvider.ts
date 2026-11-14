@@ -62,6 +62,7 @@ export class SyncProvider {
   private listeners = new Set<() => void>();
   private chatListeners = new Set<(event: ChatBroadcastEvent) => void>();
   private destroyed = false;
+  private lastLocalState: Record<string, unknown> | null = null;
 
   constructor(readonly doc: Y.Doc, private opts: Options) {
     this.awareness = new awarenessProtocol.Awareness(doc);
@@ -109,7 +110,6 @@ export class SyncProvider {
     this.destroyed = true;
     this.wantConnection = false;
     this.doc.off("update", this.onDocUpdate);
-    this.awareness.off("update", this.onAwarenessUpdate);
     if (typeof window !== "undefined") {
       window.removeEventListener("online", this.onBrowserOnline);
       window.removeEventListener("offline", this.onBrowserOffline);
@@ -117,6 +117,7 @@ export class SyncProvider {
       window.removeEventListener("pagehide", this.onBrowserUnload);
     }
     this.closeSocket();
+    this.awareness.off("update", this.onAwarenessUpdate);
     this.awareness.destroy();
     this.listeners.clear();
     this.chatListeners.clear();
@@ -221,8 +222,9 @@ export class SyncProvider {
       syncProtocol.writeSyncStep1(enc, this.doc);
       this.send(encoding.toUint8Array(enc));
       // 2) announce presence (bump local clock on open/reconnect so peers apply the update)
-      const local = this.awareness.getLocalState();
+      const local = this.awareness.getLocalState() ?? this.lastLocalState;
       if (local !== null) {
+        this.lastLocalState = local;
         this.awareness.setLocalState(local);
       }
     };
@@ -284,6 +286,15 @@ export class SyncProvider {
       ws.onclose = null;
       ws.onmessage = null;
       ws.onerror = null;
+      if (ws.readyState === WebSocket.OPEN) {
+        const local = this.awareness.getLocalState();
+        if (local !== null) this.lastLocalState = local;
+        try {
+          awarenessProtocol.removeAwarenessStates(this.awareness, [this.doc.clientID], "local");
+        } catch {
+          /* ignore */
+        }
+      }
       ws.close();
     }
     this.synced = false;
@@ -308,6 +319,10 @@ export class SyncProvider {
     if (origin !== "local") {
       this.emit(); // remote presence changed
       return;
+    }
+    const local = this.awareness.getLocalState();
+    if (local !== null) {
+      this.lastLocalState = local;
     }
     const changed = added.concat(updated, removed);
     const enc = encoding.createEncoder();

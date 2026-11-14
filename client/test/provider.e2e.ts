@@ -91,6 +91,39 @@ async function main() {
 
     A.p.destroy();
     B.p.destroy();
+
+    // ---- ticket-authenticated connections (browser production flow) ----
+    const mkTicket = (token: string, name: string) => {
+      const d = new Y.Doc();
+      const p = new SyncProvider(d, {
+        getUrl: async () => {
+          const res = await post("/api/ws-ticket", { docId: doc.id }, token);
+          return `ws://localhost:${PORT}/ws?doc=${doc.id}&ticket=${res.ticket}`;
+        },
+      });
+      p.awareness.setLocalStateField("user", { id: name, name, color: "#fff" });
+      p.connect();
+      return { d, p };
+    };
+    const tA = mkTicket(a, "Ann");
+    const tB = mkTicket(b, "Bob");
+    await until(() => {
+      const states = Array.from(tA.p.awareness.getStates().values());
+      return states.some((s: any) => s.user?.name === "Bob");
+    }, "Ann sees Bob by username via ticket flow", 3000);
+    await until(() => {
+      const states = Array.from(tB.p.awareness.getStates().values());
+      return states.some((s: any) => s.user?.name === "Ann");
+    }, "Bob sees Ann by username via ticket flow", 3000);
+    console.log("✓ ticket flow: presence with usernames synchronized within 3s");
+
+    tB.p.destroy();
+    await until(() => {
+      const states = Array.from(tA.p.awareness.getStates().values());
+      return !states.some((s: any) => s.user?.name === "Bob");
+    }, "Bob removed from Ann presence on disconnect", 3000);
+    console.log("✓ ticket flow: peer removal on disconnect");
+    tA.p.destroy();
     console.log("\nALL PROVIDER CHECKS PASSED");
   } finally {
     server.kill();
