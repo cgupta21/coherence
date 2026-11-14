@@ -37,7 +37,7 @@ class CollaboratorClient {
     this.awareness.on(
       "update",
       ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
-      if (origin !== "local" && origin !== this) return;
+      if (origin !== "local") return;
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         const changed = added.concat(updated, removed);
         const enc = encoding.createEncoder();
@@ -75,13 +75,6 @@ class CollaboratorClient {
         const local = this.awareness.getLocalState();
         if (local !== null) {
           this.awareness.setLocalState(local);
-          const a = encoding.createEncoder();
-          encoding.writeVarUint(a, MSG_AWARENESS);
-          encoding.writeVarUint8Array(
-            a,
-            awarenessProtocol.encodeAwarenessUpdate(this.awareness, [this.doc.clientID])
-          );
-          ws.send(encoding.toUint8Array(a));
         }
       };
 
@@ -115,10 +108,6 @@ class CollaboratorClient {
       this.ws = null;
       ws.close();
     }
-    // Remove remote presence from local awareness
-    const remote = Array.from(this.awareness.getStates().keys()).filter((id) => id !== this.doc.clientID);
-    awarenessProtocol.removeAwarenessStates(this.awareness, remote, this);
-    for (const id of remote) this.awareness.meta.delete(id);
     this.synced = false;
   }
 
@@ -394,5 +383,114 @@ describe("Multi-user presence (10 collaborators)", () => {
       "user 1 to return online"
     );
   }, 15_000);
+
+  test("repeated reconnects without stale or ghost users", async () => {
+    // Repeatedly disconnect and reconnect client 3 five times
+    for (let cycle = 1; cycle <= 5; cycle++) {
+      clients[3].disconnect();
+      const remainingClients = clients.filter((_, idx) => idx !== 3);
+      await until(
+        () => remainingClients.every((c) => c.getActiveCount() === 9 && !c.isUserOnline(users[3].id)),
+        10_000,
+        `cycle ${cycle}: client 3 to become offline`
+      );
+
+      await clients[3].connect();
+      await until(
+        () => clients.every((c) => c.getActiveCount() === 10 && c.isUserOnline(users[3].id)),
+        10_000,
+        `cycle ${cycle}: client 3 to return online`
+      );
+
+      // Verify no ghost IDs exist
+      for (const c of clients) {
+        expect(c.getActiveCount()).toBe(10);
+        const userIds = c.getActiveUserIds();
+        expect(userIds.size).toBe(10);
+        for (const u of users) {
+          expect(userIds.has(u.id)).toBe(true);
+        }
+      }
+    }
+  }, 30_000);
+
+  test("two users connecting to the same document: both Online, one disconnects: Offline, reconnects: Online again", async () => {
+    // Create an isolated doc for 2 users
+    const docRes = await fetch(`${BASE}/api/docs`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${users[0].token}`,
+      },
+      body: JSON.stringify({ title: "Two User Doc", category: "note" }),
+    });
+    const twoUserDocId = ((await docRes.json()) as any).doc.id;
+
+    await fetch(`${BASE}/api/docs/${twoUserDocId}/collaborators`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${users[0].token}`,
+      },
+      body: JSON.stringify({ email: users[1].email, role: "editor" }),
+    });
+
+    const clientA = new CollaboratorClient(users[0], twoUserDocId);
+    const clientB = new CollaboratorClient(users[1], twoUserDocId);
+
+    try {
+      // Connect both simultaneously
+      await Promise.all([clientA.connect(), clientB.connect()]);
+
+      await until(
+        () =>
+          clientA.getActiveCount() === 2 &&
+          clientB.getActiveCount() === 2 &&
+          clientA.isUserOnline(users[1].id) &&
+          clientB.isUserOnline(users[0].id),
+        10_000,
+        "both users to see each other Online and active count 2"
+      );
+
+      expect(clientA.getActiveCount()).toBe(2);
+      expect(clientB.getActiveCount()).toBe(2);
+      expect(clientA.isUserOnline(users[0].id)).toBe(true);
+      expect(clientA.isUserOnline(users[1].id)).toBe(true);
+      expect(clientB.isUserOnline(users[0].id)).toBe(true);
+      expect(clientB.isUserOnline(users[1].id)).toBe(true);
+
+      // Disconnect user B
+      clientB.disconnect();
+
+      await until(
+        () => clientA.getActiveCount() === 1 && !clientA.isUserOnline(users[1].id),
+        10_000,
+        "client A to see user B Offline and active count 1"
+      );
+      expect(clientA.getActiveCount()).toBe(1);
+      expect(clientA.isUserOnline(users[0].id)).toBe(true);
+      expect(clientA.isUserOnline(users[1].id)).toBe(false);
+
+      // Reconnect user B
+      await clientB.connect();
+
+      await until(
+        () =>
+          clientA.getActiveCount() === 2 &&
+          clientB.getActiveCount() === 2 &&
+          clientA.isUserOnline(users[1].id) &&
+          clientB.isUserOnline(users[0].id),
+        10_000,
+        "both users to see each other Online again and active count 2"
+      );
+      expect(clientA.getActiveCount()).toBe(2);
+      expect(clientB.getActiveCount()).toBe(2);
+      expect(clientA.isUserOnline(users[1].id)).toBe(true);
+      expect(clientB.isUserOnline(users[0].id)).toBe(true);
+    } finally {
+      clientA.disconnect();
+      clientB.disconnect();
+    }
+  }, 20_000);
 });
 

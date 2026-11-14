@@ -204,13 +204,6 @@ export class SyncProvider {
       const local = this.awareness.getLocalState();
       if (local !== null) {
         this.awareness.setLocalState(local);
-        const a = encoding.createEncoder();
-        encoding.writeVarUint(a, MSG_AWARENESS);
-        encoding.writeVarUint8Array(
-          a,
-          awarenessProtocol.encodeAwarenessUpdate(this.awareness, [this.doc.clientID])
-        );
-        this.send(encoding.toUint8Array(a));
       }
     };
 
@@ -245,10 +238,6 @@ export class SyncProvider {
       if (this.ws !== ws) return;
       this.ws = null;
       this.synced = false;
-      // drop remote presence — those people are no longer reachable through us
-      const remote = Array.from(this.awareness.getStates().keys()).filter((id) => id !== this.doc.clientID);
-      awarenessProtocol.removeAwarenessStates(this.awareness, remote, this);
-      for (const id of remote) this.awareness.meta.delete(id);
       if (!opened) {
         this.failedBeforeOpen++;
         if (this.failedBeforeOpen === 2 || ev.code === 4403) this.opts.onAccessProblem?.();
@@ -277,9 +266,6 @@ export class SyncProvider {
       ws.close();
     }
     this.synced = false;
-    const remote = Array.from(this.awareness.getStates().keys()).filter((id) => id !== this.doc.clientID);
-    awarenessProtocol.removeAwarenessStates(this.awareness, remote, this);
-    for (const id of remote) this.awareness.meta.delete(id);
   }
 
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {

@@ -389,22 +389,6 @@ export async function onOpen(ws: Conn) {
   syncProtocol.writeSyncStep1(enc, room.doc);
   safeSend(ws, encoding.toUint8Array(enc));
 
-  // Prune any stale clientIds from awareness before sending state to new client
-  const activeControlled = new Set<number>();
-  for (const c of room.conns) {
-    for (const cid of c.data.controlled) activeControlled.add(cid);
-  }
-  const stale: number[] = [];
-  for (const cid of room.awareness.getStates().keys()) {
-    if (!activeControlled.has(cid)) stale.push(cid);
-  }
-  if (stale.length > 0) {
-    awarenessProtocol.removeAwarenessStates(room.awareness, stale, null);
-    for (const id of stale) {
-      room.awareness.meta.delete(id);
-    }
-  }
-
   const states = room.awareness.getStates();
   if (states.size > 0) {
     const e2 = encoding.createEncoder();
@@ -483,9 +467,6 @@ export function onClose(ws: Conn) {
   }
   if (toRemove.length > 0) {
     awarenessProtocol.removeAwarenessStates(room.awareness, toRemove, null);
-    for (const id of toRemove) {
-      room.awareness.meta.delete(id);
-    }
   }
   room.persistQuietly();
   if (room.conns.size === 0) scheduleClose(room);

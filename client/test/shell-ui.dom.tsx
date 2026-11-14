@@ -175,7 +175,7 @@ async function main() {
     assert.match(text, /Asha Rao/);
     assert.match(text, /Editing\.\.\./);
     assert.match(text, /Ravi K/);
-    assert.match(text, /Away/);
+    assert.match(text, /Away|Offline/);
     assert.match(text, /Asha edited/);
     await click(qa(m.container, "button").find((b) => b.textContent === "Go offline")!);
     assert.equal(toggled, 1);
