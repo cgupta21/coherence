@@ -148,6 +148,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const previewRef = useRef<({ id: string } & Geometry) | null>(null);
+  const lastDragWrite = useRef<number>(0);
   const undo = useRef<Y.UndoManager | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const pptxInput = useRef<HTMLInputElement>(null);
@@ -202,7 +203,10 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
 
   useEffect(() => {
     provider.awareness.setLocalStateField("file", currentId);
-  }, [provider, currentId]);
+    provider.awareness.setLocalStateField("slide", currentId);
+    provider.awareness.setLocalStateField("selected", selectedId);
+    provider.awareness.setLocalStateField("editing", editingId);
+  }, [provider, currentId, selectedId, editingId]);
 
   useEffect(() => {
     const el = areaRef.current;
@@ -424,6 +428,15 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
     const next = { id: d.id, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
     previewRef.current = next;
     setPreview(next);
+
+    // Throttle-write geometry to Yjs (every ~80ms) during drag/resize so collaborators see movement live
+    if (d.moved) {
+      const now = ev.timeStamp;
+      if (now - lastDragWrite.current >= 80) {
+        lastDragWrite.current = now;
+        patchEl(next.id, { x: next.x, y: next.y, w: next.w, h: next.h });
+      }
+    }
   };
 
   const endDrag = () => {
@@ -432,6 +445,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
     const pv = previewRef.current;
     previewRef.current = null;
     setPreview(null);
+    lastDragWrite.current = 0;
     if (d?.moved && pv) patchEl(pv.id, { x: pv.x, y: pv.y, w: pv.w, h: pv.h });
   };
 
@@ -712,6 +726,102 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
                     );
                   })}
                 </div>
+
+                {/* remote collaborator selections & editing carets */}
+                {current.elements.map((raw) => {
+                  const e = geom(raw);
+                  const peerSelected = peers.filter(
+                    (p) => (p.slide === currentId || p.file === currentId) && p.selected === e.id
+                  );
+                  const peerEditing = peers.filter(
+                    (p) => (p.slide === currentId || p.file === currentId) && p.editingElement === e.id
+                  );
+                  if (peerSelected.length === 0 && peerEditing.length === 0) return null;
+
+                  return (
+                    <div key={`collab-${e.id}`}>
+                      {peerSelected.map((p) => (
+                        <div
+                          key={`sel-${p.clientId}`}
+                          style={{
+                            position: "absolute",
+                            left: e.x,
+                            top: e.y,
+                            width: e.w,
+                            height: e.h,
+                            outline: `${1.5 / scale}px solid ${p.color}`,
+                            pointerEvents: "none",
+                            zIndex: 15,
+                          }}
+                        >
+                          <span
+                            style={{
+                              position: "absolute",
+                              top: -18 / scale,
+                              left: 0,
+                              background: p.color,
+                              color: "#101110",
+                              fontSize: Math.max(10, 11 / scale),
+                              padding: `0 ${4 / scale}px`,
+                              borderRadius: 3 / scale,
+                              whiteSpace: "nowrap",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {p.name.split(" ")[0]}
+                          </span>
+                        </div>
+                      ))}
+                      {peerEditing.map((p) => (
+                        <div
+                          key={`edit-${p.clientId}`}
+                          style={{
+                            position: "absolute",
+                            left: e.x,
+                            top: e.y,
+                            width: e.w,
+                            height: e.h,
+                            background: `${p.color}15`,
+                            border: `1.5px dashed ${p.color}`,
+                            pointerEvents: "none",
+                            zIndex: 20,
+                          }}
+                        >
+                          <div
+                            style={{
+                              position: "absolute",
+                              top: 2,
+                              left: 2,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 2,
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: 2,
+                                height: 14 / scale,
+                                backgroundColor: p.color,
+                              }}
+                            />
+                            <span
+                              style={{
+                                background: p.color,
+                                color: "#101110",
+                                fontSize: Math.max(9, 10 / scale),
+                                padding: "0 4px",
+                                borderRadius: 2,
+                                fontWeight: 600,
+                              }}
+                            >
+                              {p.name.split(" ")[0]}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
 
                 {/* selection frame + resize handles (outside the clip so edge handles stay visible) */}
                 {selG && !editingId && (

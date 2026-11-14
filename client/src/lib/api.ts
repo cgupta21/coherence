@@ -36,23 +36,50 @@ const isSessionCall = (path: string, method: string) => {
   return p === "/api/me" ? method === "GET" : SESSION_PATHS.has(p);
 };
 
-export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export interface RequestOptions {
+  skipUnauthorizedHandler?: boolean;
+  timeoutMs?: number;
+}
+
+export function warmServer(): void {
+  try {
+    fetch(`${API_URL}/health`, { method: "GET", credentials: "omit" }).catch(() => {});
+  } catch {}
+}
+
+export async function request<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  options?: RequestOptions
+): Promise<T> {
   if (remoteBlocked && !isSessionCall(path, method)) {
     throw new NetworkError("Offline - your session has not been verified with the server yet");
   }
+  const timeoutMs = options?.timeoutMs ?? 20_000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   let res: Response;
   try {
     res = await fetch(API_URL + path, {
       method,
+      signal: controller.signal,
       credentials: "include", // Send HttpOnly cookies cross-origin
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (err: unknown) {
+    if ((err as Error)?.name === "AbortError" || controller.signal.aborted) {
+      throw new NetworkError("The server is waking up, please try again");
+    }
     throw new NetworkError("Cannot reach the Coherence server");
+  } finally {
+    clearTimeout(timer);
   }
+
   let data: Record<string, unknown> | null = null;
   try {
     data = (await res.json()) as Record<string, unknown>;
@@ -60,7 +87,9 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
     /* empty body */
   }
   if (!res.ok) {
-    if (res.status === 401) onUnauthorized?.();
+    if (res.status === 401 && !options?.skipUnauthorizedHandler) {
+      onUnauthorized?.();
+    }
     const errorMsg = (typeof data?.error === "string" ? data.error : null) ?? `Request failed (${res.status})`;
     throw new ApiError(res.status, errorMsg);
   }
@@ -135,7 +164,9 @@ export const api = {
     request<{ user: User }>("/api/auth/signup", "POST", b),
   login: (b: { email: string; password: string }) =>
     request<{ user: User }>("/api/auth/login", "POST", b),
-  me: () => request<{ user: User }>("/api/me"),
+  me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
+  getWsTicket: (docId: string) =>
+    request<{ ticket: string }>("/api/ws-ticket", "POST", { docId }),
   updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>
     request<{ user: User }>("/api/me", "PATCH", b),
 

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { api } from "@/lib/api";
+import { api, ApiError, warmServer } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { NoiseOverlay } from "@/components/common/NoiseOverlay";
@@ -38,16 +38,25 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, ready, validated, login } = useAuth();
 
+  // warm up the server on cold starts
+  useEffect(() => {
+    warmServer();
+  }, []);
+
   // already signed in -> straight to the workspace
   useEffect(() => {
     // only a server-validated session skips the form (an offline-restored profile does not)
     if (ready && user && validated) router.replace("/app");
   }, [ready, user, validated, router]);
 
-  // check for OAuth callback token or error
+  // check for OAuth callback token, error or session expired
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const expired = params.get("expired");
+    if (expired) {
+      showToast("Your session expired, please sign in again");
+    }
     const err = params.get("error");
     if (err) {
       showToast(err);
@@ -77,10 +86,20 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      showToast("Logged in successfully! Redirecting...");
-      router.replace("/app");
+      try {
+        await api.me();
+        showToast("Logged in successfully! Redirecting...");
+        router.replace("/app");
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          showToast("Your browser blocked the sign-in session. Please allow cookies for this site");
+        } else {
+          throw err;
+        }
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not log in.");
+    } finally {
       setLoading(false);
     }
   };

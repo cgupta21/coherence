@@ -235,10 +235,26 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     if (info) onSheetChange?.(info.name);
   }, [info?.name, onSheetChange]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // presence: which cell am I on?
+  // ---- selection helpers
+  const range: Range = normRange(anchor, active);
+
+  // presence: which cell and range am I on, and what am I editing?
   useEffect(() => {
-    if (info) provider.awareness.setLocalStateField("file", `${info.id}!${cellKey(active.c, active.r)}`);
-  }, [provider, info?.id, active.r, active.c]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!info) return;
+    provider.awareness.setLocalStateField("file", `${info.id}!${cellKey(active.c, active.r)}`);
+    provider.awareness.setLocalStateField("sheetActive", { sheetId: info.id, r: active.r, c: active.c });
+    provider.awareness.setLocalStateField("sheetRange", {
+      sheetId: info.id,
+      r1: range.r1,
+      c1: range.c1,
+      r2: range.r2,
+      c2: range.c2,
+    });
+    provider.awareness.setLocalStateField(
+      "sheetEditing",
+      editing ? { sheetId: info.id, r: editing.r, c: editing.c, value: editing.value } : null
+    );
+  }, [provider, info?.id, active.r, active.c, range.r1, range.c1, range.r2, range.c2, editing?.r, editing?.c, editing?.value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // viewport size
   useEffect(() => {
@@ -254,8 +270,6 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     return () => ro.disconnect();
   }, []);
 
-  // ---- selection helpers
-  const range: Range = normRange(anchor, active);
   const rawAt = (r: number, c: number) => cells?.get(cellKey(c, r)) ?? "";
   const styleAt = (r: number, c: number): SheetStyle => parseStyle(fmt?.get(cellKey(c, r)));
 
@@ -881,11 +895,87 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
               <div key={`v${c}`} style={{ position: "absolute", left: (colX[c + 1] ?? 0) - 1, top: 0, width: 1, height: totalH, background: line, pointerEvents: "none" }} />
             ))}
             {rendered}
-            {peersHere.map(({ p, row, col }) => (
-              <div key={p.clientId} title={`${p.name} is here`} style={{ position: "absolute", ...cellRects(row, col, row, col), border: `2px solid ${p.color}`, pointerEvents: "none", boxSizing: "border-box" }}>
-                <span style={{ position: "absolute", top: -16, left: -2, background: p.color, color: "#101110", fontSize: 10, padding: "0 4px", borderRadius: 3, whiteSpace: "nowrap" }}>{p.name.split(" ")[0]}</span>
-              </div>
-            ))}
+            {peersHere.map(({ p, row, col }) => {
+              const rng = p.sheetRange && p.sheetRange.sheetId === info.id ? p.sheetRange : null;
+              const hasMultiRange = rng && (rng.r1 !== rng.r2 || rng.c1 !== rng.c2);
+              const edit = p.sheetEditing && p.sheetEditing.sheetId === info.id ? p.sheetEditing : null;
+              return (
+                <React.Fragment key={p.clientId}>
+                  {hasMultiRange && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        ...cellRects(rng.r1, rng.c1, rng.r2, rng.c2),
+                        background: `${p.color}15`,
+                        border: `1px solid ${p.color}80`,
+                        pointerEvents: "none",
+                        boxSizing: "border-box",
+                        zIndex: 5,
+                      }}
+                    />
+                  )}
+                  <div
+                    title={`${p.name} is here`}
+                    style={{
+                      position: "absolute",
+                      ...cellRects(row, col, row, col),
+                      border: `2px solid ${p.color}`,
+                      pointerEvents: "none",
+                      boxSizing: "border-box",
+                      zIndex: 10,
+                    }}
+                  >
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: -16,
+                        left: -2,
+                        background: p.color,
+                        color: "#101110",
+                        fontSize: 10,
+                        padding: "0 4px",
+                        borderRadius: 3,
+                        whiteSpace: "nowrap",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {p.name.split(" ")[0]}
+                    </span>
+                  </div>
+                  {edit && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        ...cellRects(edit.r, edit.c, edit.r, edit.c),
+                        zIndex: 14,
+                        pointerEvents: "none",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background: isLight ? "rgba(255,255,255,0.95)" : "rgba(22,23,21,0.95)",
+                          border: `2px solid ${p.color}`,
+                          padding: "0 5px",
+                          fontSize: 13,
+                          lineHeight: `${ROW_H}px`,
+                          overflow: "hidden",
+                          whiteSpace: "nowrap",
+                          color: isLight ? "#1E1F1D" : "#F1EBDD",
+                          display: "flex",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span>{edit.value}</span>
+                        <span style={{ width: 1.5, height: 14, backgroundColor: p.color, marginLeft: 1 }} />
+                      </div>
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
             <div style={{ position: "absolute", ...selRect, background: "rgba(184,107,60,0.10)", border: "1px solid rgba(184,107,60,0.6)", pointerEvents: "none", boxSizing: "border-box" }} />
             <div data-active-cell={cellKey(active.c, active.r)} style={{ position: "absolute", ...actRect, border: "2px solid #B86B3C", pointerEvents: "none", boxSizing: "border-box" }} />
             {editing && !editing.fromBar && (

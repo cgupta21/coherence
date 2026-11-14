@@ -16,6 +16,18 @@ export interface Peer {
   /** path of the file this person has open (code workspaces) */
   file?: string;
   typing?: boolean;
+  /** slide ID (slides editor) */
+  slide?: string;
+  /** element ID currently selected (slides editor) */
+  selected?: string | null;
+  /** element ID currently being edited (slides editor) */
+  editingElement?: string | null;
+  /** full selection range (sheet editor) */
+  sheetRange?: { sheetId: string; r1: number; c1: number; r2: number; c2: number } | null;
+  /** active cell (sheet editor) */
+  sheetActive?: { sheetId: string; r: number; c: number } | null;
+  /** in-progress cell edit (sheet editor) */
+  sheetEditing?: { sheetId: string; r: number; c: number; value: string } | null;
 }
 
 const PALETTE = ["#D8C7A5", "#7A8B6F", "#5C7A9A", "#B86B3C", "#9A5C7A", "#6F8B8B"];
@@ -86,9 +98,14 @@ export function useCollabDoc(opts: {
     const ydoc = new Y.Doc();
     const persistence = new IndexeddbPersistence(`coherence-doc-${docId}`, ydoc);
     const provider = new SyncProvider(ydoc, {
-      getUrl: () =>
-        // Auth travels in the HttpOnly session cookie sent with the WebSocket handshake.
-        `${WS_URL}?doc=${encodeURIComponent(docId)}`,
+      getUrl: async () => {
+        try {
+          const { ticket } = await api.getWsTicket(docId);
+          return `${WS_URL}?doc=${encodeURIComponent(docId)}&ticket=${encodeURIComponent(ticket)}`;
+        } catch {
+          return `${WS_URL}?doc=${encodeURIComponent(docId)}`;
+        }
+      },
       onAccessProblem: async () => {
         if (!navigator.onLine) return;
         try {
@@ -191,14 +208,21 @@ export function useCollabDoc(opts: {
       if (clientId === core!.ydoc.clientID) return;
       const u = (state as { user?: { id: string; name: string; color: string } }).user;
       if (!u) return;
+      const st = state as Record<string, unknown>;
       peers.push({
         clientId,
         userId: u.id,
         name: u.name,
         color: u.color,
-        editing: !!(state as { editing?: boolean }).editing,
-        file: (state as { file?: string }).file,
-        typing: !!(state as { typing?: boolean }).typing,
+        editing: !!st.editing,
+        file: typeof st.file === "string" ? st.file : undefined,
+        typing: !!st.typing,
+        slide: typeof st.slide === "string" ? st.slide : undefined,
+        selected: typeof st.selected === "string" ? st.selected : null,
+        editingElement: typeof st.editing === "string" ? st.editing : null,
+        sheetRange: (st.sheetRange as Peer["sheetRange"]) ?? null,
+        sheetActive: (st.sheetActive as Peer["sheetActive"]) ?? null,
+        sheetEditing: (st.sheetEditing as Peer["sheetEditing"]) ?? null,
       });
     });
   }

@@ -71,15 +71,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
   }, [clearSession]);
 
+  const handleExpired = useCallback(() => {
+    clearSession();
+    if (typeof window !== "undefined") {
+      window.location.assign("/login?expired=1");
+    }
+  }, [clearSession]);
+
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler(handleExpired);
     return () => setUnauthorizedHandler(null);
-  }, [logout]);
+  }, [handleExpired]);
 
   /** Ask the server who we are. Resolves to what happened; applies server-validated results. */
   const validate = useCallback(async (): Promise<"validated" | "unreachable" | "invalid"> => {
     try {
-      const { user: u } = await api.me();
+      const { user: u } = await api.me({ skipUnauthorizedHandler: true });
       accept(u); // also covers an account switch: the server's answer wins over the local identity
       return "validated";
     } catch (e) {

@@ -16,6 +16,7 @@ beforeAll(async () => {
       PORT: String(PORT),
       JWT_SECRET: "test-secret",
       MAX_MEDIA_MB: "1",
+      AUTH_RATE_LIMIT_MAX: "1000",
       CLIENT_ORIGIN: "http://localhost:3000",
     },
     stdout: "ignore",

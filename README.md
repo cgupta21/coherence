@@ -151,9 +151,11 @@ Coherence supports local password authentication as well as unified **Google OAu
 Coherence needs no Docker. Deploy as three pieces:
 1. **PostgreSQL** - a free hosted database (Neon or Supabase). Set `DATABASE_URL` and `PGSSL=true` on the server.
 2. **Server** (`server/`, Bun) - a free web-service host that supports WebSockets and a Bun/Node runtime, e.g. Render. Build: `bun install`, start: `bun src/index.ts`. Run exactly ONE instance.
-3. **Client** (`client/`, Next.js) - Vercel (or Netlify / Render). Set `NEXT_PUBLIC_API_URL` to the server's public URL.
+3. **Client** (`client/`, Next.js) - Vercel. Set `API_PROXY_TARGET` to the server's public URL (e.g. `https://coherence-server.onrender.com`) to proxy `/api/*` same-origin, and set `NEXT_PUBLIC_WS_URL` to `wss://coherence-server.onrender.com/ws`.
 
-Server env on deploy: `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_ORIGIN`, `APP_URL`, `API_URL`, `DATABASE_URL`, `PGSSL=true`, `TRUSTED_PROXIES` (the host's proxy range), and `COOKIE_SAMESITE_NONE=true` if client and server are on different domains. Update the Google/GitHub OAuth callback URLs to the deployed server URL.
+Server env on deploy: `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_ORIGIN=https://coherence-dev.vercel.app`, `APP_URL=https://coherence-dev.vercel.app`, `API_URL=https://coherence-server.onrender.com`, `DATABASE_URL`, `PGSSL=true`, `COOKIE_SAMESITE_NONE=false` (first-party session cookie via Next.js proxy), and `TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16`. Register Google/GitHub OAuth callback URLs on the client domain: `https://coherence-dev.vercel.app/api/auth/google/callback` and `https://coherence-dev.vercel.app/api/auth/github/callback`.
+
+**Proxy IP Debugging**: If requests arrive through a proxy rewrite and you want to verify real client IP extraction, temporarily set `DEBUG_CLIENT_IP=true` on Render. The server will log the direct `peerIp` and incoming `X-Forwarded-For` hops for the first 10 requests to help identify proxy addresses to add to `TRUSTED_PROXIES`. Turn it off (`DEBUG_CLIENT_IP=false`) once verified.
 
 ## Database schema (ER diagram)
 
@@ -181,6 +183,7 @@ Coherence runs as **a single backend process per database**. This is deliberate,
 | Live collaboration rooms (Yjs) | `server/src/sync.ts` | people connected to different instances would never see each other's edits |
 | Rate limits | `server/src/api.ts` | each instance counts separately (limits multiply) |
 | OAuth one-time state | `server/src/auth.ts` | a callback could be replayed on the other instance |
+| WebSocket auth tickets | `server/src/ticket.ts` | ticket issued on one instance would not be found on another |
 | Upload memory budget | `server/src/api.ts` | budgets are per process |
 
 So the server **refuses to start a second instance** against the same database (PostgreSQL advisory lock; for the embedded database a PID lock file). This guard cannot be turned off in production (`SINGLE_INSTANCE_LOCK=off` is for development/tests only). Run **one replica** (e.g. `replicas: 1`, one VM/dyno/container) and scale it *vertically*. Horizontal scaling would need a shared Yjs update bus, shared rate limiting and shared OAuth-state storage; none of that is implemented.

@@ -457,6 +457,13 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         </div>
       </div>
 
+      {bound && status !== "synced" && (
+        <div className="flex items-center gap-2 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px] text-[#B86B3C] shrink-0 font-medium">
+          <CloudOff className="h-3.5 w-3.5 shrink-0" />
+          <span>Offline - changes are saved only on this device</span>
+        </div>
+      )}
+
       {/* Toolbar + writing surface */}
       {bound && ydoc && provider && category === "code" ? (
         <CodeWorkspace

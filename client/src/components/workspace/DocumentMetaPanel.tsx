@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Users,
   Activity,
@@ -78,50 +78,65 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   const meOnline = status === "synced" || status === "syncing";
 
   // Deduplicate remote active peers by unique userId (excluding self)
-  const activeRemoteUsers = new Map<string, {
-    userId: string;
-    name: string;
-    color: string;
-    editing: boolean;
-    typing: boolean;
-  }>();
+  const activeRemoteUsers = useMemo(() => {
+    const map = new Map<string, {
+      userId: string;
+      name: string;
+      color: string;
+      editing: boolean;
+      typing: boolean;
+    }>();
 
-  for (const p of peers) {
-    if (!p.userId || p.userId === currentUserId) continue;
-    const existing = activeRemoteUsers.get(p.userId);
-    if (!existing) {
-      activeRemoteUsers.set(p.userId, {
-        userId: p.userId,
-        name: p.name,
-        color: p.color || colorFor(p.userId),
-        editing: !!p.editing,
-        typing: !!p.typing,
-      });
-    } else {
-      if (p.editing) existing.editing = true;
-      if (p.typing) existing.typing = true;
+    for (const p of peers) {
+      if (!p.userId || p.userId === currentUserId) continue;
+      const existing = map.get(p.userId);
+      if (!existing) {
+        map.set(p.userId, {
+          userId: p.userId,
+          name: p.name,
+          color: p.color || colorFor(p.userId),
+          editing: !!p.editing,
+          typing: !!p.typing,
+        });
+      } else {
+        if (p.editing) existing.editing = true;
+        if (p.typing) existing.typing = true;
+      }
     }
-  }
+    return map;
+  }, [peers, currentUserId]);
 
   type KnownUser = { userId: string; name: string; color: string };
-  const knownCollaboratorsRef = useRef<Map<string, KnownUser>>(new Map());
-
-  for (const u of activeRemoteUsers.values()) {
-    knownCollaboratorsRef.current.set(u.userId, {
-      userId: u.userId,
-      name: u.name,
-      color: u.color,
-    });
-  }
-  for (const m of members) {
-    if (m.userId && m.userId !== currentUserId && !knownCollaboratorsRef.current.has(m.userId)) {
-      knownCollaboratorsRef.current.set(m.userId, {
-        userId: m.userId,
-        name: m.name,
-        color: colorFor(m.userId),
-      });
+  const [knownUsers, setKnownUsers] = useState<Map<string, KnownUser>>(() => {
+    const init = new Map<string, KnownUser>();
+    for (const m of members) {
+      if (m.userId && m.userId !== currentUserId) {
+        init.set(m.userId, { userId: m.userId, name: m.name, color: colorFor(m.userId) });
+      }
     }
-  }
+    return init;
+  });
+
+  useEffect(() => {
+    setKnownUsers((prev) => {
+      let changed = false;
+      const next = new Map(prev);
+      for (const u of activeRemoteUsers.values()) {
+        const existing = next.get(u.userId);
+        if (!existing || existing.name !== u.name || existing.color !== u.color) {
+          next.set(u.userId, { userId: u.userId, name: u.name, color: u.color });
+          changed = true;
+        }
+      }
+      for (const m of members) {
+        if (m.userId && m.userId !== currentUserId && !next.has(m.userId)) {
+          next.set(m.userId, { userId: m.userId, name: m.name, color: colorFor(m.userId) });
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [activeRemoteUsers, members, currentUserId]);
 
   // Active count: current user (if online) + unique active remote collaborators
   const activeCount = (meOnline ? 1 : 0) + activeRemoteUsers.size;
@@ -145,7 +160,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       color: p.color,
       dot: p.editing ? TERRA : GREEN,
     })),
-    ...(Array.from(knownCollaboratorsRef.current.values()) as KnownUser[])
+    ...(Array.from(knownUsers.values()) as KnownUser[])
       .filter((u: KnownUser) => !activeRemoteUsers.has(u.userId))
       .map((u: KnownUser) => ({
         key: `offline-${u.userId}`,

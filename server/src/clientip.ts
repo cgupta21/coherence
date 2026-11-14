@@ -89,21 +89,39 @@ export function parseTrustedProxies(raw: string | undefined, onInvalid?: (entry:
 
 export const UNKNOWN_IP = "unknown";
 
+let debugLogCount = 0;
+const MAX_DEBUG_LOGS = 10;
+
+export function resetDebugLogCountForTesting() {
+  debugLogCount = 0;
+}
+
 export function resolveClientIp(
   peerIp: string | null | undefined,
   forwardedFor: string | null | undefined,
   trusted: TrustedProxies
 ): string {
   const peer = normalizeIp(peerIp);
-  if (!peer) return UNKNOWN_IP; // cannot verify who is connected: fail closed, never trust headers
-  if (!trusted.size || !trusted.isTrusted(peer) || !forwardedFor) return peer;
+  const resolved = (() => {
+    if (!peer) return UNKNOWN_IP; // cannot verify who is connected: fail closed, never trust headers
+    if (!trusted.size || !trusted.isTrusted(peer) || !forwardedFor) return peer;
 
-  const hops = forwardedFor.split(",").map((h) => normalizeIp(h));
-  // Walk right-to-left: each trusted hop vouches for the address to its left.
-  for (let i = hops.length - 1; i >= 0; i--) {
-    const hop = hops[i];
-    if (!hop) return peer; // malformed header: do not guess
-    if (!trusted.isTrusted(hop)) return hop;
+    const hops = forwardedFor.split(",").map((h) => normalizeIp(h));
+    // Walk right-to-left: each trusted hop vouches for the address to its left.
+    for (let i = hops.length - 1; i >= 0; i--) {
+      const hop = hops[i];
+      if (!hop) return peer; // malformed header: do not guess
+      if (!trusted.isTrusted(hop)) return hop;
+    }
+    return peer; // every hop was a trusted proxy
+  })();
+
+  if (process.env.DEBUG_CLIENT_IP === "true" && debugLogCount < MAX_DEBUG_LOGS) {
+    debugLogCount++;
+    console.log(
+      `[clientip debug ${debugLogCount}/${MAX_DEBUG_LOGS}] peerIp: "${peerIp}", X-Forwarded-For: "${forwardedFor}" -> resolved: "${resolved}"`
+    );
   }
-  return peer; // every hop was a trusted proxy
+
+  return resolved;
 }

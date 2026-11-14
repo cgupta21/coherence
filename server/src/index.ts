@@ -1,7 +1,8 @@
 import { handleApi, corsHeaders, securityHeaders, ORIGIN } from "./api";
-import { getUser, parseCookies, roleFor, verifyToken, verifyTokenVersion } from "./auth";
+import { getUser, parseCookies, roleFor, verifyToken, verifyTokenVersion, type UserRow } from "./auth";
 import { db } from "./db";
 import { flushAll, getRoom, onClose, onMessage, onOpen, revalidateConnections, type ConnData } from "./sync";
+import { consumeWsTicket } from "./ticket";
 
 const PORT = Number(process.env.PORT ?? 4000);
 
@@ -13,33 +14,49 @@ const server = Bun.serve<ConnData>({
 
     if (url.pathname === "/ws") {
       // --- Authentication ---------------------------------------------------------------
-      // Browsers authenticate with the HttpOnly session cookie, which they attach to the
-      // handshake automatically. Scripts and tests may send "Authorization: Bearer <jwt>" on the
-      // handshake. A token in the URL is NOT accepted: URLs end up in logs, history and referrers.
+      // Browsers connect directly to the WebSocket server using a short-lived single-use ticket
+      // (?ticket=...) fetched via the first-party API, or the HttpOnly session cookie attached to
+      // the handshake. Scripts and tests may send "Authorization: Bearer <jwt>".
+      // A raw session token in the URL is NOT accepted.
       const authHeader = req.headers.get("authorization") ?? "";
       const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
       const cookieToken = parseCookies(req.headers.get("cookie"))["coherence_token"] || null;
-      const credential = bearer || cookieToken;
-      const usedCookie = !bearer && !!cookieToken;
+      const ticketParam = url.searchParams.get("ticket")?.trim() || null;
+      const docId = url.searchParams.get("doc") ?? "";
 
       // --- Origin check (cross-site WebSocket hijacking) ----------------------------------
-      // A cookie is sent no matter which site opened the socket, so a cookie-authenticated
-      // connection MUST carry an Origin header that matches our front end. Browsers always send
-      // one; a missing Origin with a cookie is refused. A bearer-header client carries its own
-      // credential (nothing ambient to abuse), but if it does send an Origin it must match.
+      // Any supplied Origin header must match our front end. A cookie-authenticated
+      // connection MUST carry an Origin header matching our front end.
       const wsOrigin = req.headers.get("origin");
-      if ((usedCookie && wsOrigin !== ORIGIN) || (wsOrigin && wsOrigin !== ORIGIN)) {
+      const usedCookie = !bearer && !ticketParam && !!cookieToken;
+      if (wsOrigin && wsOrigin !== ORIGIN) {
+        return new Response("Forbidden", { status: 403, headers: sec });
+      }
+      if (usedCookie && wsOrigin !== ORIGIN) {
         return new Response("Forbidden", { status: 403, headers: sec });
       }
 
-      const tokenPayload = verifyToken(credential);
-      const user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
-      if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
-        return new Response("Unauthorized", { status: 401, headers: sec });
+      let user: UserRow | null = null;
+      if (ticketParam) {
+        // Ticket is single-use, 60s max, and bound to the user id and document id.
+        const ticketUserId = consumeWsTicket(ticketParam, docId);
+        if (!ticketUserId) {
+          return new Response("Unauthorized", { status: 401, headers: sec });
+        }
+        user = await getUser(ticketUserId);
+        if (!user) {
+          return new Response("Unauthorized", { status: 401, headers: sec });
+        }
+      } else {
+        const credential = bearer || cookieToken;
+        const tokenPayload = verifyToken(credential);
+        user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
+        if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
+          return new Response("Unauthorized", { status: 401, headers: sec });
+        }
       }
 
       // --- Authorisation: before the room is loaded or the socket upgraded ------------------
-      const docId = url.searchParams.get("doc") ?? "";
       const role = docId ? await roleFor(docId, user.id) : null;
       const deleted = await db.get<{ deleted_at: number | null }>(
         "SELECT deleted_at FROM documents WHERE id = $1",

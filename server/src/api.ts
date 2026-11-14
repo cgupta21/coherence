@@ -34,6 +34,7 @@ import { parseTrustedProxies, resolveClientIp } from "./clientip";
 import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, reservationBytes } from "./upload";
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
+import { createWsTicket } from "./ticket";
 
 export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
@@ -669,6 +670,22 @@ route("PATCH", "/api/me", true, async ({ user, body }) => {
     ]
   );
   return { user: await getUser(u.id) };
+});
+
+// --- ws-ticket ---
+route("POST", "/api/ws-ticket", true, async ({ user, body }) => {
+  const docId = String(body?.docId ?? body?.doc ?? "").trim();
+  if (!docId) throw bad("Document ID required");
+  const role = await roleFor(docId, user!.id);
+  const deleted = await db.get<{ deleted_at: number | null }>(
+    "SELECT deleted_at FROM documents WHERE id = $1",
+    [docId]
+  );
+  if (!role || !deleted || deleted.deleted_at) {
+    throw new HttpError(403, "Access denied");
+  }
+  const ticket = createWsTicket(user!.id, docId);
+  return { ticket };
 });
 
 // --- workspaces ---

@@ -106,7 +106,9 @@ export default function ProfilePage() {
           <button
             onClick={() => {
               logout();
-              router.replace("/login");
+              if (typeof window !== "undefined") {
+                window.location.assign("/");
+              }
             }}
             className={`flex items-center gap-1.5 text-[13px] font-medium transition-colors ${
               isLight ? "text-[#6B685F] hover:text-[#1E1F1D]" : "text-[#98958A] hover:text-[#F1EBDD]"

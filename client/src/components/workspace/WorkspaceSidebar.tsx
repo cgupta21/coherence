@@ -17,10 +17,12 @@ import {
   PanelLeftOpen,
   Search,
   Trash2,
-  Users
+  Users,
+  LogOut,
 } from "lucide-react";
 import { DocCategory, WorkspaceFolder } from "@/types/workspace";
 import { NewMenu } from "./NewMenu";
+import { useAuth } from "@/context/AuthContext";
 
 interface WorkspaceSidebarProps {
   currentTab: string;
@@ -71,6 +73,20 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     { id: "trash", label: "Trash", icon: Trash2 },
   ];
   const initial = userName.trim()[0]?.toUpperCase() ?? "?";
+  let logout: (() => void) | undefined;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    logout = useAuth().logout;
+  } catch {
+    logout = undefined;
+  }
+
+  const handleSignOut = () => {
+    logout?.();
+    if (typeof window !== "undefined") {
+      window.location.assign("/");
+    }
+  };
 
   if (collapsed) {
     return (
@@ -123,7 +139,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           })}
         </div>
 
-        {/* Bottom Profile Link */}
+        {/* Bottom Profile Link & Sign out */}
         <div className="flex flex-col items-center gap-2">
           <Link
             href="/profile"
@@ -136,6 +152,16 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               initial
             )}
           </Link>
+          <button
+            onClick={handleSignOut}
+            className={`h-8 w-8 rounded-lg grid place-items-center transition-colors ${
+              isLight ? "text-[#6B685F] hover:text-[#1E1F1D] hover:bg-black/5" : "text-[#98958A] hover:text-[#F1EBDD] hover:bg-white/5"
+            }`}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
       </aside>
     );
@@ -305,9 +331,9 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         })}
       </div>
 
-      {/* User Profile Card */}
+      {/* User Profile Card & Sign out */}
       <div
-        className={`p-3 border-t ${
+        className={`p-3 border-t flex flex-col gap-2 ${
           isLight
             ? "border-[rgba(0,0,0,0.08)] bg-[#E6E1D8]"
             : "border-[rgba(241,235,221,0.06)] bg-[#111210]"
@@ -343,6 +369,18 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           </div>
           <Settings className="h-4 w-4 opacity-50 group-hover:opacity-100 transition-opacity" />
         </Link>
+        <button
+          onClick={handleSignOut}
+          className={`flex items-center justify-center gap-2 w-full py-1.5 px-3 rounded-lg text-[12px] font-medium transition-colors ${
+            isLight
+              ? "text-[#6B685F] hover:text-[#1E1F1D] hover:bg-black/5"
+              : "text-[#98958A] hover:text-[#F1EBDD] hover:bg-white/5"
+          }`}
+          title="Sign out of Coherence"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Sign out</span>
+        </button>
       </div>
     </aside>
   );

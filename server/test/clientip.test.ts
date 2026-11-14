@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { normalizeIp, parseTrustedProxies, resolveClientIp, UNKNOWN_IP } from "../src/clientip";
+import { normalizeIp, parseTrustedProxies, resetDebugLogCountForTesting, resolveClientIp, UNKNOWN_IP } from "../src/clientip";
 
 const trust = (raw: string) => parseTrustedProxies(raw);
 
@@ -57,6 +57,33 @@ describe("client IP resolution", () => {
   test("no verifiable peer: one shared 'unknown' bucket, headers never trusted", () => {
     expect(resolveClientIp(undefined, "1.2.3.4", trust("10.0.0.1"))).toBe(UNKNOWN_IP);
     expect(resolveClientIp(null, "1.2.3.4", trust(""))).toBe(UNKNOWN_IP);
+  });
+
+  test("DEBUG_CLIENT_IP logs first few requests when enabled, silent otherwise", () => {
+    const logs: string[] = [];
+    const origLog = console.log;
+    console.log = (...args: unknown[]) => logs.push(args.join(" "));
+    try {
+      // Disabled by default
+      delete process.env.DEBUG_CLIENT_IP;
+      resetDebugLogCountForTesting();
+      resolveClientIp("10.0.0.1", "1.2.3.4", trust("10.0.0.1"));
+      expect(logs.length).toBe(0);
+
+      // Enabled: logs up to 10 times then stops
+      process.env.DEBUG_CLIENT_IP = "true";
+      resetDebugLogCountForTesting();
+      for (let i = 0; i < 15; i++) {
+        resolveClientIp("10.0.0.1", `1.2.3.${i}`, trust("10.0.0.1"));
+      }
+      expect(logs.length).toBe(10);
+      expect(logs[0]).toContain("[clientip debug 1/10]");
+      expect(logs[9]).toContain("[clientip debug 10/10]");
+    } finally {
+      delete process.env.DEBUG_CLIENT_IP;
+      resetDebugLogCountForTesting();
+      console.log = origLog;
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { warmServer } from "@/lib/api";
 import { Toast } from "@/components/common/Toast";
 import { NoiseOverlay } from "@/components/common/NoiseOverlay";
 import { Navbar } from "@/components/navigation/Navbar";
@@ -15,6 +16,10 @@ import { Footer } from "@/components/navigation/Footer";
 export default function Home() {
   const [activeNav, setActiveNav] = useState<string>("Home");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    warmServer();
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);

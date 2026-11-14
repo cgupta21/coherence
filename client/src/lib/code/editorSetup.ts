@@ -87,6 +87,21 @@ const baseTheme = EditorView.theme({
     overflow: "auto",
   },
   "&.cm-focused": { outline: "none" },
+  ".cm-ySelectionInfo": {
+    opacity: "1 !important",
+    fontFamily: "inherit",
+    fontWeight: "600",
+    fontSize: "10px",
+    padding: "0 4px",
+    borderRadius: "2px",
+    color: "#101110 !important",
+    display: "inline-block !important",
+    visibility: "visible !important",
+  },
+  ".cm-ySelectionCaret": {
+    opacity: "1 !important",
+    visibility: "visible !important",
+  },
 });
 
 export interface SetupOptions {

@@ -37,10 +37,10 @@ export type SyncStatus = "offline" | "connecting" | "syncing" | "synced";
 
 interface Options {
   /**
-   * Full ws:// URL including the doc id (called on every (re)connect). It carries NO credentials:
-   * browsers authenticate through the HttpOnly session cookie sent with the handshake.
+   * Full ws:// URL including the doc id (called on every (re)connect).
+   * Supports returning a Promise for ticket-authenticated connections.
    */
-  getUrl: () => string;
+  getUrl: () => string | Promise<string>;
   /** Optional socket factory (Node scripts/tests can add an Authorization header). Defaults to `new WebSocket(url)`. */
   createSocket?: (url: string) => WebSocket;
   /** Called when the server keeps refusing us — caller should verify auth / access. */
@@ -53,6 +53,7 @@ export class SyncProvider {
   /** True when local edits exist that the server has not been reconciled with yet. */
   pendingLocal = false;
   private ws: WebSocket | null = null;
+  private opening = false;
   private wantConnection = false;
   private forcedOffline = false;
   private retry = 0;
@@ -156,12 +157,12 @@ export class SyncProvider {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(msg);
   }
 
-  private open(immediate = false) {
+  private async open(immediate = false) {
     if (this.destroyed || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
       this.refreshStatus();
       return;
     }
-    if (this.ws) return;
+    if (this.ws || this.opening) return;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -176,14 +177,33 @@ export class SyncProvider {
       return;
     }
 
-    let ws: WebSocket;
+    this.opening = true;
+    let url: string;
     try {
-      ws = this.opts.createSocket ? this.opts.createSocket(this.opts.getUrl()) : new WebSocket(this.opts.getUrl());
+      url = await this.opts.getUrl();
     } catch {
+      this.opening = false;
       this.retry++;
       this.open();
       return;
     }
+
+    if (this.destroyed || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
+      this.opening = false;
+      this.refreshStatus();
+      return;
+    }
+
+    let ws: WebSocket;
+    try {
+      ws = this.opts.createSocket ? this.opts.createSocket(url) : new WebSocket(url);
+    } catch {
+      this.opening = false;
+      this.retry++;
+      this.open();
+      return;
+    }
+    this.opening = false;
     ws.binaryType = "arraybuffer";
     this.ws = ws;
     this.synced = false;
@@ -253,6 +273,7 @@ export class SyncProvider {
   }
 
   private closeSocket() {
+    this.opening = false;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
