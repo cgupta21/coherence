@@ -21,6 +21,9 @@ beforeAll(async () => {
       PORT: String(PORT),
       JWT_SECRET: "test-secret",
       MAX_MEDIA_MB: "1",
+      AUTH_RATE_LIMIT_MAX: "1000",
+      DOC_CREATE_RATE_LIMIT_MAX: "1000",
+      UPLOAD_RATE_LIMIT_MAX: "1000",
     },
     stdout: "ignore",
     stderr: "inherit",
@@ -315,6 +318,21 @@ describe("coherence server", () => {
     expect(r2.status).toBe(200);
     expect(r2.data.doc.id).toBe(id);
     expect((await api("/api/docs", stranger, "POST", { id, title: "steal" })).status).toBe(409);
+  });
+
+  test("offline-created files are not replaced by an independent server starter", async () => {
+    const created = await api("/api/docs", owner, "POST", {
+      title: "Offline project", category: "code", workspace: "", clientInitialized: true,
+    });
+    expect(created.status).toBe(200);
+    const client = new TestClient(created.data.doc.id, owner);
+    client.doc.getMap("files").set("README.md", new Y.Text("my offline text"));
+    await client.connect();
+    expect((client.doc.getMap("files").get("README.md") as Y.Text).toString()).toBe("my offline text");
+    const peer = new TestClient(created.data.doc.id, owner);
+    await peer.connect();
+    await until(() => (peer.doc.getMap("files").get("README.md") as Y.Text)?.toString() === "my offline text");
+    client.disconnect(); peer.disconnect();
   });
 });
 

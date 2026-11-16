@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { TextFields } from "../sync/textFields";
 import {
   Evaluator,
   MAX_COLS,
@@ -16,7 +17,8 @@ import {
 
 /**
  * Spreadsheet = one Y.Doc (mirrors server/src/kinds.ts):
- *   sheets: Y.Array<Y.Map { id, name, nrows, ncols, cells: Y.Map<"A1" -> raw text>, fmt: Y.Map<"A1" -> JSON style>, cols: Y.Map<"0" -> px> }>
+ *   sheets: Y.Array<Y.Map { id, name, nrows, ncols, cells: Y.Map<"A1" -> {sharedText: rootName} | legacy string>, fmt: Y.Map<"A1" -> JSON style>, cols: Y.Map<"0" -> px> }>
+ * Cell text lives in named root Y.Texts so concurrent first edits share the same identity.
  * A cell is stored exactly as typed: "42", "Hello" or "=SUM(A1:A3)". Results are calculated on screen.
  */
 export const LOCAL = "local-edit";
@@ -70,7 +72,7 @@ const sub = <T>(m: Y.Map<unknown>, name: string): Y.Map<T> => {
   }
   return v as Y.Map<T>;
 };
-export const cellsOf = (m: Y.Map<unknown>) => sub<string>(m, "cells");
+export const cellsOf = (m: Y.Map<unknown>) => new TextFields(sub<unknown>(m, "cells"));
 export const fmtOf = (m: Y.Map<unknown>) => sub<string>(m, "fmt");
 export const colsOf = (m: Y.Map<unknown>) => sub<number>(m, "cols");
 
@@ -99,10 +101,10 @@ export const styleOf = (fmt: Y.Map<string>, key: string) => parseStyle(fmt.get(k
 
 // ---------------------------------------------------------------- evaluation
 export function makeResolver(doc: Y.Doc): Resolver {
-  const byName = new Map<string, Y.Map<string>>();
+  const byName = new Map<string, TextFields>();
   getSheets(doc).forEach((s) => {
     const cells = s.get("cells");
-    if (cells instanceof Y.Map) byName.set(String(s.get("name") ?? "").toLowerCase(), cells as Y.Map<string>);
+    if (cells instanceof Y.Map) byName.set(String(s.get("name") ?? "").toLowerCase(), cellsOf(s));
   });
   return {
     raw: (sheet, col, row) => byName.get(sheet.toLowerCase())?.get(cellKey(col, row)),
@@ -177,7 +179,7 @@ function restructure(
   doc.transact(() => {
     const cells = cellsOf(sheet);
     const fmt = fmtOf(sheet);
-    const move = (m: Y.Map<string>, isCells: boolean) => {
+    const move = (m: Y.Map<string> | TextFields, isCells: boolean) => {
       const entries: [string, string][] = [];
       m.forEach((v, k) => entries.push([k, v]));
       m.clear();
@@ -383,9 +385,9 @@ export function summarizeSheets(doc: Y.Doc): { text: string; count: number } {
   const lines: string[] = [];
   let count = 0;
   getSheets(doc).forEach((s) => {
-    const cells = s.get("cells");
+    const cells = cellsOf(s);
     const parts: string[] = [];
-    if (cells instanceof Y.Map) {
+    {
       const keys = [...cells.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
       for (const k of keys) {
         const v = cells.get(k);

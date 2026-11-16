@@ -510,6 +510,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
             <div className="h-full flex min-h-0">
               <div className={preview && canPreview ? "w-1/2 min-w-0 h-full" : "w-full h-full"}>
                 <CodeEditor
+                  provider={provider}
                   key={active}
                   ytext={activeText}
                   awareness={provider.awareness}

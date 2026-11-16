@@ -5,6 +5,7 @@ import * as Y from "yjs";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { SheetEditor } from "../src/components/workspace/SheetEditor";
 import { cellsOf, fmtOf, getSheets, newSheetMap, parseStyle, readInfo, setCells } from "../src/lib/sheet/model";
+import { textField } from "../src/lib/sync/textFields";
 import { act, byLabel, check, choose, click, clipboard, dblclick, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer } from "./ui";
 
 function setup(canEdit = true) {
@@ -25,6 +26,19 @@ const active = (c: HTMLElement) => must(c, "[data-active-cell]").getAttribute("d
 const shown = (c: HTMLElement, key: string) => q(c, `[data-cell="${key}"]`)?.textContent;
 
 async function main() {
+  await check("undo removes only my cell text, preserving a collaborator's insertion", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await key(grid(m.container), "x");
+    await key(mustLabel(m.container, "Editing A1"), "Enter");
+    const peer = new Y.Doc();
+    Y.applyUpdate(peer, Y.encodeStateAsUpdate(s.ydoc));
+    textField(cellsOf(getSheets(peer).get(0)).map, "A1").insert(1, "peer");
+    await act(async () => { Y.applyUpdate(s.ydoc, Y.encodeStateAsUpdate(peer)); });
+    await click(mustLabel(m.container, "Undo (Ctrl+Z)"));
+    assert.equal(s.raw("A1"), "peer");
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy(); peer.destroy();
+  });
   // ---------------------------------------------------------------- basic rendering
   await check("renders headers, a sheet tab and the formula bar", async () => {
     const s = setup();

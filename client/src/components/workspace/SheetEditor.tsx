@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
+import { TextDraft, textField } from "@/lib/sync/textFields";
 import {
   AlignCenter,
   AlignLeft,
@@ -91,7 +92,7 @@ const OVERSCAN_ROWS = 4;
 const OVERSCAN_COLS = 2;
 
 type Pos = { r: number; c: number };
-type Editing = { r: number; c: number; value: string; mode: "enter" | "edit"; fromBar?: boolean };
+type Editing = { r: number; c: number; value: string; draft: TextDraft; mode: "enter" | "edit"; fromBar?: boolean };
 
 const TB: React.FC<{ isLight: boolean; title: string; onClick: () => void; active?: boolean; disabled?: boolean; children: React.ReactNode }> = ({ isLight, title, onClick, active, disabled, children }) => (
   <button
@@ -170,18 +171,26 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
   const totalH = (info?.nrows ?? 0) * ROW_H;
 
   useEffect(() => {
-    const um = new Y.UndoManager(sheets, { trackedOrigins: new Set([LOCAL]), captureTimeout: 500 });
+    const um = new Y.UndoManager(ydoc, {
+      trackedOrigins: new Set([LOCAL]), captureTimeout: 500,
+      captureTransaction: (tr) => tr.changedParentTypes.has(sheets) || sheets.toArray().some((s) =>
+        [...cellsOf(s).texts()].some((text) => [...tr.changed.keys()].some((type) => type === (text as unknown)))),
+      // A cell's reference is permanent; undo only its characters, so a peer's edits remain visible.
+      deleteFilter: (item) => !item.content.getContent().some((v) =>
+        v && typeof v === "object" && "sharedText" in v),
+    });
     undo.current = um;
     return () => {
       um.destroy();
       undo.current = null;
     };
-  }, [sheets]);
+  }, [sheets, ydoc]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let touch = false;
-    const onChange = (_e: Y.YEvent<Y.AbstractType<unknown>>[], tr: Y.Transaction) => {
+    const onChange = (tr: Y.Transaction) => {
+      if (tr.changed.size === 0) return;
       setVersion((v) => v + 1);
       if (tr.origin === LOCAL || tr.origin instanceof SyncProviderClass) touch = true;
       if (timer) clearTimeout(timer);
@@ -191,10 +200,10 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
         touch = false;
       }, 500);
     };
-    sheets.observeDeep(onChange);
+    ydoc.on("afterTransaction", onChange);
     setVersion((v) => v + 1);
     return () => {
-      sheets.unobserveDeep(onChange);
+      ydoc.off("afterTransaction", onChange);
       if (timer) clearTimeout(timer);
     };
   }, [ydoc, sheets]);
@@ -314,9 +323,10 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
 
   // ---- editing
   const startEdit = (r: number, c: number, mode: "enter" | "edit", initial?: string) => {
-    if (!canEdit) return toast("You have view-only access to this spreadsheet");
+    if (!canEdit || !cells) return toast("You have view-only access to this spreadsheet");
     skipBlur.current = false;
-    setEditing({ r, c, value: initial ?? rawAt(r, c), mode });
+    const draft = new TextDraft(textField(cells.map, cellKey(c, r)));
+    setEditing({ r, c, value: initial ?? draft.value, mode, draft });
   };
   const commit = useCallback(
     (e: Editing | null, move?: Pos) => {
@@ -324,7 +334,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       skipBlur.current = true;
       setEditing(null);
       if (rawAt(e.r, e.c) !== e.value) {
-        setCells(ydoc, sheet, [{ r: e.r, c: e.c, raw: e.value }]);
+        e.draft.set(e.value);
+        e.draft.commit(LOCAL);
         markEditing();
       }
       if (move) moveTo({ r: e.r + move.r, c: e.c + move.c });
@@ -335,6 +346,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
   useEffect(() => {
     if (editing && !editing.fromBar) editor.current?.focus();
   }, [editing?.r, editing?.c, editing?.fromBar]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => editing?.draft.destroy(), [editing?.draft]);
 
   const apply = (fn: () => void) => {
     if (!canEdit || !sheet) return toast("You have view-only access to this spreadsheet");
@@ -777,8 +789,16 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
           aria-label="Formula bar"
           value={barValue}
           readOnly={!canEdit}
-          onFocus={() => canEdit && !editing && setEditing({ r: active.r, c: active.c, value: activeRaw, mode: "edit", fromBar: true })}
-          onChange={(e) => setEditing({ r: active.r, c: active.c, value: e.target.value, mode: "edit", fromBar: true })}
+          onFocus={() => {
+            if (canEdit && !editing && cells) {
+              const draft = new TextDraft(textField(cells.map, cellKey(active.c, active.r)));
+              setEditing({ r: active.r, c: active.c, value: draft.value, mode: "edit", fromBar: true, draft });
+            }
+          }}
+          onChange={(e) => {
+            if (canEdit && cells) setEditing({ r: active.r, c: active.c, value: e.target.value, mode: "edit", fromBar: true,
+              draft: editing?.draft ?? new TextDraft(textField(cells.map, cellKey(active.c, active.r))) });
+          }}
           onKeyDown={onEditKey}
           onBlur={() => {
             if (skipBlur.current) skipBlur.current = false;

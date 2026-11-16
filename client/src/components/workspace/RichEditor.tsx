@@ -35,6 +35,7 @@ import {
   Paperclip,
 } from "lucide-react";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
+import { flushRichInput } from "@/lib/sync/pendingInput";
 import { countWords, fragmentText } from "@/lib/richText";
 import { mediaExtensions } from "@/lib/richMedia";
 import { kindOf, uploadMedia } from "@/lib/media";
@@ -157,6 +158,11 @@ export const RichEditor: React.FC<Props> = ({
   useEffect(() => {
     editor?.setEditable(canEdit);
   }, [editor, canEdit]);
+
+  useEffect(() => {
+    if (!editor) return;
+    return provider.onBeforeRemoteUpdate(() => flushRichInput(editor.view));
+  }, [editor, provider]);
 
   useEffect(() => {
     onEditor(editor);

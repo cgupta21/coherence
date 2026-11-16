@@ -4,6 +4,17 @@ Next.js client + Bun/PostgreSQL sync server. Documents are Yjs CRDTs: every edit
 IndexedDB on your device first, streamed over a WebSocket when online, and merged automatically
 after reconnecting.
 
+Concurrent typing uses character edits, including titles, presentation text and spreadsheet cells.
+Spreadsheet inputs keep a CRDT draft until Enter/blur, so committing an older draft preserves
+changes received while it was open. Legacy string fields upgrade automatically, including offline
+caches. Cell values are still interpreted as formulas/numbers after the text merges.
+
+The sync indicator waits for a server persistence acknowledgement; an open socket alone does not
+mean edits are saved. Deploy the client and server together and reload existing browser tabs when
+upgrading (the acknowledgement protocol and shared text field schema changed).
+Run `cd client` then `npm run test:collab` for concurrent typing regressions and `npm run test:sync`
+for real server reconnect tests, including an IndexedDB offline reload.
+
 The database is **PostgreSQL**. The schema in `server/db/schema.sql` follows the project's ER
 diagram: `users`, `documents`, `snapshots`, `activity`, `document_collaborators`
 (collaborates_on) and `favorites`, plus supporting tables for workspaces, media, OAuth and chat.

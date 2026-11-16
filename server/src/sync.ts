@@ -7,12 +7,13 @@ import type { ServerWebSocket } from "bun";
 import { db, now } from "./db";
 import { getUser, roleFor, type Role } from "./auth";
 import { FRAGMENT, markdownToFragment } from "./richText";
-import { replaceContent, seed, summarize } from "./kinds";
+import { readTextField, replaceContent, seed, summarize } from "./kinds";
 import { SerialSaver } from "./saver";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
 export const MSG_CHAT = 2;
+const MSG_ACK = 3;
 
 export interface ChatBroadcastEvent {
   type: "message" | "edit" | "delete";
@@ -40,6 +41,7 @@ export interface ConnData {
   tokenVersion: number;
   /** awareness client ids this connection controls */
   controlled: Set<number>;
+  rejectedWrite?: boolean;
 }
 type Conn = ServerWebSocket<ConnData>;
 
@@ -139,7 +141,7 @@ class Room {
   private snapshot(): RoomSnapshot {
     const { text, count } = summarize(this.doc, this.category);
     const meta = this.doc.getMap("meta");
-    const title = String(meta.get("title") ?? "").slice(0, 300) || "Untitled Document";
+    const title = readTextField(meta, "title").slice(0, 300) || "Untitled Document";
     const rawTags = meta.get("tags");
     const tags = Array.isArray(rawTags)
       ? rawTags.filter((t): t is string => typeof t === "string").slice(0, 30)
@@ -231,13 +233,13 @@ export async function getRoom(id: string): Promise<Room> {
 }
 
 /** Build a brand-new document's CRDT state (used by REST create). `markdown` is converted to rich text. */
-export function initialDoc(title: string, markdown: string, tags: string[], category = "doc") {
+export function initialDoc(title: string, markdown: string, tags: string[], category = "doc", initializeContent = true) {
   const doc = new Y.Doc();
   doc.transact(() => {
     doc.getMap("meta").set("title", title);
     doc.getMap("meta").set("tags", tags);
     if (markdown) markdownToFragment(markdown, doc.getXmlFragment(FRAGMENT));
-    seed(doc, category);
+    if (initializeContent) seed(doc, category);
   });
   const state = Y.encodeStateAsUpdate(doc);
   const { text, count } = summarize(doc, category);
@@ -266,7 +268,13 @@ export async function applySnapshot(
       frag.delete(0, frag.length);
       markdownToFragment(snap.text, frag);
     }
-    room.doc.getMap("meta").set("title", snap.title);
+    const meta = room.doc.getMap("meta");
+    const title = meta.get("title");
+    if (title && typeof title === "object" && "sharedText" in title && typeof title.sharedText === "string") {
+      const text = room.doc.getText(title.sharedText);
+      text.delete(0, text.length);
+      text.insert(0, snap.title);
+    } else meta.set("title", snap.title);
   }, "restore");
   await room.persist();
   if (room.conns.size === 0) scheduleClose(room);
@@ -276,7 +284,7 @@ export async function applySnapshot(
 export async function liveState(docId: string) {
   const room = await getRoom(docId);
   const { text } = summarize(room.doc, room.category);
-  const title = String(room.doc.getMap("meta").get("title") ?? "Untitled Document");
+  const title = readTextField(room.doc.getMap("meta"), "title") || "Untitled Document";
   const state = Y.encodeStateAsUpdate(room.doc);
   if (room.conns.size === 0) scheduleClose(room);
   return { text, title, state };
@@ -418,11 +426,29 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
     if (type === MSG_SYNC) {
       const syncType = decoding.peekVarUint(decoder);
       // Viewers may *ask* for state (step 1) but never write (step 2 / update).
-      if (ws.data.role === "viewer" && syncType !== syncProtocol.messageYjsSyncStep1) return;
+      if (ws.data.role === "viewer" && syncType !== syncProtocol.messageYjsSyncStep1) {
+        decoding.readVarUint(decoder);
+        const update = decoding.readVarUint8Array(decoder);
+        // Cached state is harmless, but unsent edits after a downgrade must not be acknowledged.
+        if (!Y.snapshotContainsUpdate(Y.snapshot(room.doc), update)) ws.data.rejectedWrite = true;
+        return;
+      }
       const enc = encoding.createEncoder();
       encoding.writeVarUint(enc, MSG_SYNC);
       syncProtocol.readSyncMessage(decoder, enc, room.doc, ws);
       if (encoding.length(enc) > 1) safeSend(ws, encoding.toUint8Array(enc));
+    } else if (type === MSG_ACK) {
+      const sequence = decoding.readVarUint(decoder);
+      // WebSocket frames are ordered: all edits before this fence have been applied.
+      // Do not tell the browser it is saved until the database write also succeeds.
+      void room.persist().then(() => {
+        if (!room.conns.has(ws)) return;
+        const enc = encoding.createEncoder();
+        encoding.writeVarUint(enc, MSG_ACK);
+        encoding.writeVarUint(enc, sequence);
+        encoding.writeVarUint(enc, ws.data.role === "viewer" && ws.data.rejectedWrite ? 0 : 1);
+        safeSend(ws, encoding.toUint8Array(enc));
+      }).catch(() => ws.close(1011, "Could not persist document"));
     } else if (type === MSG_AWARENESS) {
       const rawUpdate = decoding.readVarUint8Array(decoder);
       const sanitized = awarenessProtocol.modifyAwarenessUpdate(rawUpdate, (state) => {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as Y from "yjs";
 import { unzipSync, strFromU8 } from "fflate";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { readTextField } from "../src/lib/sync/textFields";
 import { NewMenu } from "../src/components/workspace/NewMenu";
 import { DocumentBrowser } from "../src/components/workspace/DocumentBrowser";
 import { WorkspaceSidebar } from "../src/components/workspace/WorkspaceSidebar";
@@ -270,9 +271,10 @@ async function main() {
   await check("header: edit the title, Share and History buttons open their dialogs, Focus button works", async () => {
     installFetch(() => ({ collaborators: [], snapshots: [] }));
     const e = await mountEditor("doc", () => {});
-    const title = must<HTMLInputElement>(e.m.container, "input[value='My Doc']");
+    const title = mustLabel<HTMLInputElement>(e.m.container, "Document title");
+    assert.equal(title.value, "My Doc");
     await setValue(title, "Renamed");
-    assert.equal(e.ydoc.getMap("meta").get("title"), "Renamed", "title is stored in the shared document");
+    assert.equal(readTextField(e.ydoc.getMap("meta"), "title"), "Renamed", "title is stored in the shared document");
     await click(qa(e.m.container, "button").find((b) => b.textContent?.includes("Share"))!);
     assert.ok(q(document.body, '[role="dialog"][aria-label="Share document"]'));
     await act(async () => void document.body.querySelector('[role="dialog"]')!.parentElement!.dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true })));

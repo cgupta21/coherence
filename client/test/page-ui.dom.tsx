@@ -42,6 +42,7 @@ const mk = (id: string, category: string, title: string, extra: Record<string, u
 });
 let docs = [mk("a1aaaaaa", "doc", "Meeting notes"), mk("b2bbbbbb", "code", "Compiler project"), mk("c3cccccc", "slides", "Pitch deck"), mk("d4dddddd", "sheet", "Budget 2026"), mk("e5eeeeee", "note", "Idea")];
 let trash: typeof docs = [];
+let failCreate = false;
 const calls = installFetch((c) => {
   const url = c.url.replace("http://localhost:4000", "");
   if (url === "/api/me") return { user };
@@ -49,6 +50,7 @@ const calls = installFetch((c) => {
   if (url === "/api/docs?trash=1") return { docs: trash };
   if (url === "/api/docs" && c.method === "GET") return { docs };
   if (url === "/api/docs" && c.method === "POST") {
+    if (failCreate) return { __status: 502, error: "Server is waking up" };
     const b = JSON.parse(String(c.body));
     const created = mk(b.id, b.category, b.title, { workspace: b.workspace });
     docs = [created, ...docs];
@@ -98,6 +100,21 @@ async function main() {
   );
   await settle(400);
   const c = m.container;
+
+  await check("failed creation keeps the local document and retry queue", async () => {
+    failCreate = true;
+    await newKind(c, "Quick note");
+    await settle(80);
+    assert.ok(listShows(c, "Untitled Quick Note"));
+    const queue = JSON.parse(localStorage.getItem("coherence_pending_u1") ?? "[]");
+    assert.equal(queue.length, 1);
+    assert.equal(queue[0].category, "note");
+    failCreate = false;
+    await act(async () => { win.dispatchEvent(new win.Event("focus")); });
+    await settle(120);
+    assert.equal(JSON.parse(localStorage.getItem("coherence_pending_u1") ?? "[]").length, 0);
+    assert.ok(docs.some((d) => d.id === queue[0].id));
+  });
 
   await check("loads the signed-in user's documents of every kind", async () => {
     for (const t of ["Meeting notes", "Compiler project", "Pitch deck", "Budget 2026", "Idea"]) assert.ok(listShows(c, t), `lists “${t}”`);

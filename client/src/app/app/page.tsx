@@ -148,25 +148,28 @@ function WorkspaceApp() {
   const openDocRef = useRef<string | null>(null);
 
   // ---- offline-created documents -> server ----
+  const pendingFlush = useRef<Promise<void> | null>(null);
   const flushPending = useCallback(async () => {
     if (!user) return;
-    const queue = pendingCreates.load(user.id);
-    if (!queue.length) return;
-    const remaining = [...queue];
-    for (const item of queue) {
-      try {
-        await api.createDoc(item);
-        remaining.splice(remaining.findIndex((q) => q.id === item.id), 1);
-        pendingCreates.save(user.id, remaining);
-        setDocs((prev) => prev.map((d) => (d.id === item.id ? { ...d, pendingCreate: false } : d)));
-      } catch (e) {
-        if (e instanceof NetworkError) return; // still offline — keep the queue
-        remaining.splice(remaining.findIndex((q) => q.id === item.id), 1); // permanent failure: drop it
-        pendingCreates.save(user.id, remaining);
-        setDocs((prev) => prev.filter((d) => d.id !== item.id));
-        showToast(e instanceof Error ? e.message : "Could not create a document");
+    if (pendingFlush.current) return pendingFlush.current;
+    const flush = async () => {
+      const queue = pendingCreates.load(user.id);
+      if (!queue.length) return;
+      for (const item of queue) {
+        try {
+          await api.createDoc({ ...item, clientInitialized: true });
+          pendingCreates.save(user.id, pendingCreates.load(user.id).filter((q) => q.id !== item.id));
+          setDocs((prev) => prev.map((d) => (d.id === item.id ? { ...d, pendingCreate: false } : d)));
+        } catch (e) {
+          if (e instanceof NetworkError) return; // still offline — keep the queue
+          // A gateway error or expired session must never erase a locally created document.
+          showToast(e instanceof Error ? e.message : "Could not create a document");
+          return;
+        }
       }
-    }
+    };
+    pendingFlush.current = flush();
+    try { await pendingFlush.current; } finally { pendingFlush.current = null; }
   }, [user, showToast]);
 
   // ---- load + refresh the document list ----
@@ -332,13 +335,17 @@ function WorkspaceApp() {
 
   // log connectivity changes in the sync timeline + refresh once synced
   const prevStatus = useRef(collab.status);
+  const lastSyncedDoc = useRef<string | null>(null);
   useEffect(() => {
     const prev = prevStatus.current;
     prevStatus.current = collab.status;
     if (prev === collab.status || !collab.docId) return;
+    if (collab.status === "offline" || collab.status === "connecting") lastSyncedDoc.current = null;
     if (collab.status === "offline" && prev !== "offline") {
       setLocalEvents((e) => [{ text: "You went offline", at: Date.now() }, ...e].slice(0, 5));
     } else if (collab.status === "synced" && prev !== "synced") {
+      if (lastSyncedDoc.current === collab.docId) return;
+      lastSyncedDoc.current = collab.docId;
       if (prev === "syncing") setLocalEvents((e) => [{ text: "You synced changes", at: Date.now() }, ...e].slice(0, 5));
       refreshSide();
     }

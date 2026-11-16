@@ -23,6 +23,15 @@ const MAX_INDEX_CHARS = 200_000;
 
 const asText = (v: unknown): string => (v instanceof Y.Text ? v.toString() : "");
 
+/** Text fields from current clients, with compatibility for legacy string snapshots. */
+export function readTextField(map: Y.Map<unknown>, key: string): string {
+  const v = map.get(key);
+  if (v && typeof v === "object" && "sharedText" in v && typeof v.sharedText === "string") {
+    return map.doc!.getText(v.sharedText).toString();
+  }
+  return typeof v === "string" ? v : asText(v);
+}
+
 /** Plain text used for search + list previews, and a count (words / files / slides). */
 export function summarize(doc: Y.Doc, category: string): { text: string; count: number } {
   if (category === "code") {
@@ -47,7 +56,7 @@ export function summarize(doc: Y.Doc, category: string): { text: string; count: 
       if (data instanceof Y.Map) {
         const keys = [...data.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
         for (const k of keys) {
-          const v = data.get(k);
+          const v = readTextField(data, k);
           if (typeof v === "string" && v !== "") {
             cells++;
             if (parts.join(" ").length < MAX_INDEX_CHARS / 4) parts.push(`${k}=${v}`);
@@ -149,7 +158,17 @@ export function replaceContent(live: Y.Doc, snap: Y.Doc, category: string) {
     target.delete(0, target.length);
     target.insert(
       0,
-      source.toArray().map((m) => (m as Y.Map<unknown>).clone())
+      source.toArray().map((m) => {
+        const copy = (m as Y.Map<unknown>).clone();
+        if (category === "sheet") {
+          const cells = (m as Y.Map<unknown>).get("cells");
+          if (cells instanceof Y.Map) {
+            // Snapshot roots belong to the old document. Copy their text into the new sheet.
+            copy.set("cells", new Y.Map([...cells.keys()].map((key) => [key, readTextField(cells, key)])));
+          }
+        }
+        return copy;
+      })
     );
   } else {
     replaceFragment(live.getXmlFragment(FRAGMENT), snap.getXmlFragment(FRAGMENT));

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
+import { CollaborativeInput } from "./CollaborativeInput";
 import {
   AlignCenter,
   AlignLeft,
@@ -695,14 +696,15 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
                         onDoubleClick={() => canEdit && !["image", "video"].includes(raw.type) && setEditingId(raw.id)}
                       >
                         {editing && (
-                          <textarea
+                          <CollaborativeInput
+                            multiline
+                            text={elementMap(slideMap(ydoc, currentId), raw.id)!.get("text") as Y.Text}
                             autoFocus
                             aria-label="Edit text"
-                            value={raw.text}
                             onFocus={(ev) => {
                               if (raw.text === "Click to edit text") ev.currentTarget.select();
                             }}
-                            onChange={(ev) => patchEl(raw.id, { text: ev.target.value })}
+                            onEdit={markEditing}
                             onBlur={() => setEditingId(null)}
                             onKeyDown={(ev) => {
                               ev.stopPropagation();

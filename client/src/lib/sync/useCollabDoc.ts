@@ -83,10 +83,12 @@ export function useCollabDoc(opts: {
   const onDeniedRef = useRef(opts.onDenied);
   const seedRef = useRef(seed);
   const forcedRef = useRef(forcedOffline);
+  const userNameRef = useRef(user?.name ?? "");
   useEffect(() => {
     onDeniedRef.current = opts.onDenied;
     seedRef.current = seed;
     forcedRef.current = forcedOffline;
+    userNameRef.current = user?.name ?? "";
   });
 
   const userId = user?.id ?? null;
@@ -120,7 +122,7 @@ export function useCollabDoc(opts: {
     });
     provider.awareness.setLocalStateField("user", {
       id: userId,
-      name: userName,
+      name: userNameRef.current,
       color: colorFor(userId),
       colorLight: colorFor(userId) + "44", // selection highlight in the code editor
     });
@@ -157,12 +159,19 @@ export function useCollabDoc(opts: {
       setCore(null);
       setLocalLoaded(false);
     };
-  }, [docId, userId, userName]);
+  }, [docId, userId]);
 
-  // connect only once the document exists on the server
   useEffect(() => {
-    if (core && enabled) core.provider.connect();
-  }, [core, enabled]);
+    if (!core) return;
+    const current = core.provider.awareness.getLocalState()?.user;
+    core.provider.awareness.setLocalStateField("user", { ...current, name: userName });
+  }, [core, userName]);
+
+  // Hydrate local edits before opening the socket or exposing an editable document.
+  useEffect(() => {
+    if (core && enabled && localLoaded) core.provider.connect();
+    else core?.provider.disconnect();
+  }, [core, enabled, localLoaded]);
 
   useEffect(() => {
     core?.provider.setForcedOffline(forcedOffline);
@@ -202,6 +211,10 @@ export function useCollabDoc(opts: {
   );
 
   const valid = !!core && core.docId === docId;
+  useEffect(() => () => {
+    if (editTimer.current) clearTimeout(editTimer.current);
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+  }, [provider]);
   const peers: Peer[] = [];
   if (valid && provider) {
     provider.awareness.getStates().forEach((state, clientId) => {

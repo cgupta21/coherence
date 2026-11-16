@@ -290,13 +290,14 @@ async function createDocument(
     content?: string;
     tags?: string[];
     cover?: string;
+    clientInitialized?: boolean;
   }
 ) {
   const id = o.id ?? uid();
   const t = now();
   const markdown = o.content ?? "";
   const tags = o.tags ?? [];
-  const initial = initialDoc(o.title, markdown, tags, o.category);
+  const initial = initialDoc(o.title, markdown, tags, o.category, !o.clientInitialized);
   await db.run(
     `INSERT INTO documents
        (id, owner_id, title, category, workspace, tags, cover_image,
@@ -754,6 +755,7 @@ route("POST", "/api/docs", true, async ({ user, body }) => {
     category,
     workspace: String(body.workspace ?? "").slice(0, 60),
     tags: [DEFAULTS[category][1]],
+    clientInitialized: body.clientInitialized === true,
   });
   return { doc: serializeDoc(await getDocFor(id, u.id)) };
 });

@@ -3,6 +3,8 @@
  * Run from /client:  npm run test:sync   (needs `bun` on PATH; starts its own server + temp DB)
  */
 import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import { IndexeddbPersistence } from "y-indexeddb";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -36,11 +38,11 @@ async function main() {
   const serverCwd = fileURLToPath(new URL("../../server", import.meta.url));
   const server = spawn("bun", ["src/index.ts"], {
     cwd: serverCwd,
-    env: { ...process.env, PORT: String(PORT), DATABASE_URL: "", PGLITE_DATA_DIR: ":memory:", JWT_SECRET: randomBytes(32).toString("hex") },
+    env: { ...process.env, NODE_ENV: "test", AUTH_RATE_LIMIT_MAX: "1000", PORT: String(PORT), DATABASE_URL: "", PGLITE_DATA_DIR: "memory://", JWT_SECRET: randomBytes(32).toString("hex") },
     stdio: "inherit",
   });
   try {
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 200; i++) {
       try {
         if ((await fetch(`${BASE}/health`)).ok) break;
       } catch {}
@@ -51,8 +53,7 @@ async function main() {
     const doc = (await post("/api/docs", { title: "T", category: "doc", workspace: "" }, a)).doc;
     await post(`/api/docs/${doc.id}/collaborators`, { email: "bob@t.dev", role: "editor" }, a);
 
-    const mk = (token: string, name: string) => {
-      const d = new Y.Doc();
+    const mk = (token: string, name: string, d = new Y.Doc()) => {
       const p = new SyncProvider(d, {
         getUrl: () => `ws://localhost:${PORT}/ws?doc=${doc.id}`,
         // credentials travel in a header, never in the URL
@@ -89,8 +90,36 @@ async function main() {
     assert.equal(B.p.pendingLocal, false);
     console.log("✓ reconnect merge:", JSON.stringify(A.t.toString()));
 
+    // Both clients edit the same offset before receiving each other's update.
+    A.p.setForcedOffline(true); B.p.setForcedOffline(true);
+    A.t.insert(3, "[Ann]"); B.t.insert(3, "[Bob]");
+    A.p.setForcedOffline(false); B.p.setForcedOffline(false);
+    await until(() => A.p.status === "synced" && B.p.status === "synced", "same-line edits acknowledged");
+    assert.equal(A.t.toString(), B.t.toString());
+    assert.match(A.t.toString(), /\[Ann\]/); assert.match(A.t.toString(), /\[Bob\]/);
+
+    // Persist an offline edit, destroy the whole client, then hydrate a fresh client from IndexedDB.
+    const cacheName = `provider-reload-${doc.id}`;
+    const cache = new IndexeddbPersistence(cacheName, B.d);
+    await cache.whenSynced;
+    B.p.setForcedOffline(true);
+    B.t.insert(B.t.length, " [offline reload]");
+    await cache.set("write-barrier", 1);
+    B.p.destroy(); await cache.destroy(); B.d.destroy();
+    A.t.insert(0, "[online meanwhile] ");
+    const restored = new Y.Doc();
+    const restoredCache = new IndexeddbPersistence(cacheName, restored);
+    await restoredCache.whenSynced;
+    assert.match(restored.getText("content").toString(), /offline reload/);
+    const R = mk(b, "Bob", restored);
+    await until(() => R.p.status === "synced" && A.p.status === "synced", "offline reload acknowledged");
+    assert.equal(R.t.toString(), A.t.toString());
+    assert.match(R.t.toString(), /online meanwhile/); assert.match(R.t.toString(), /offline reload/);
+    R.p.destroy(); await restoredCache.destroy(); restored.destroy();
+    console.log("✓ simultaneous same-line edits + offline IndexedDB reload");
+
     A.p.destroy();
-    B.p.destroy();
+    A.d.destroy();
 
     // ---- ticket-authenticated connections (browser production flow) ----
     const mkTicket = (token: string, name: string) => {

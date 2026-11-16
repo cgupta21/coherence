@@ -5,13 +5,16 @@ import * as Y from "yjs";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Awareness } from "y-protocols/awareness";
-import { LOCAL, langFromPath, setYText } from "@/lib/code/files";
+import type { SyncProvider } from "@/lib/sync/SyncProvider";
+import { flushCodeInput } from "@/lib/sync/pendingInput";
+import { LOCAL, langFromPath } from "@/lib/code/files";
 import { loadLanguage } from "@/lib/code/languages";
-import { buildCodeExtensions, detectIndent, normalizeEol } from "@/lib/code/editorSetup";
+import { buildCodeExtensions, detectIndent, normalizeSharedEol } from "@/lib/code/editorSetup";
 
 interface Props {
   ytext: Y.Text;
   awareness: Awareness;
+  provider?: SyncProvider;
   path: string;
   canEdit: boolean;
   isLight: boolean;
@@ -20,7 +23,7 @@ interface Props {
 }
 
 /** One CodeMirror view bound to one file's Y.Text (live cursors + shared undo included). */
-export const CodeEditor: React.FC<Props> = ({ ytext, awareness, path, canEdit, isLight, onCursor, onView }) => {
+export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, canEdit, isLight, onCursor, onView }) => {
   const host = useRef<HTMLDivElement>(null);
   const cursorRef = useRef(onCursor);
   const viewCallbackRef = useRef(onView);
@@ -37,7 +40,7 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, path, canEdit, i
     // Files that came from Windows contain \r\n. Make the shared text match what the editor shows.
     const raw = ytext.toString();
     if (canEdit && raw.includes("\r") && ytext.doc) {
-      ytext.doc.transact(() => setYText(ytext, normalizeEol(raw)), LOCAL);
+      ytext.doc.transact(() => normalizeSharedEol(ytext), LOCAL);
     }
 
     const undoManager = new Y.UndoManager(ytext);
@@ -64,14 +67,16 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, path, canEdit, i
     });
 
     viewCallbackRef.current?.(view);
+    const unbind = provider?.onBeforeRemoteUpdate(() => flushCodeInput(view));
 
     return () => {
       cancelled = true;
+      unbind?.();
       viewCallbackRef.current?.(null);
       view.destroy();
       undoManager.destroy();
     };
-  }, [ytext, awareness, path, canEdit, isLight]);
+  }, [ytext, awareness, provider, path, canEdit, isLight]);
 
   return <div ref={host} className="h-full w-full min-h-0 overflow-hidden" />;
 };

@@ -7,6 +7,7 @@ import * as decoding from "lib0/decoding";
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
 const MSG_CHAT = 2;
+const MSG_ACK = 3;
 
 export interface ChatMessage {
   id: string;
@@ -54,6 +55,7 @@ export class SyncProvider {
   pendingLocal = false;
   private ws: WebSocket | null = null;
   private opening = false;
+  private generation = 0;
   private wantConnection = false;
   private forcedOffline = false;
   private retry = 0;
@@ -61,8 +63,16 @@ export class SyncProvider {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private listeners = new Set<() => void>();
   private chatListeners = new Set<(event: ChatBroadcastEvent) => void>();
+  private beforeRemote = new Set<() => void>();
   private destroyed = false;
   private lastLocalState: Record<string, unknown> | null = null;
+  private revision = 0;
+  private ackSequence = 0;
+  private awaitingAck: { sequence: number; revision: number } | null = null;
+  private ackTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchdog: ReturnType<typeof setTimeout> | null = null;
+  private receivedState = false;
+  private sentState = false;
 
   constructor(readonly doc: Y.Doc, private opts: Options) {
     this.awareness = new awarenessProtocol.Awareness(doc);
@@ -75,6 +85,7 @@ export class SyncProvider {
       window.addEventListener("offline", this.onBrowserOffline);
       window.addEventListener("beforeunload", this.onBrowserUnload);
       window.addEventListener("pagehide", this.onBrowserUnload);
+      window.addEventListener("pageshow", this.onBrowserOnline);
     }
   }
 
@@ -93,9 +104,20 @@ export class SyncProvider {
     };
   }
 
+  onBeforeRemoteUpdate(fn: () => void) {
+    this.beforeRemote.add(fn);
+    return () => { this.beforeRemote.delete(fn); };
+  }
+
   connect() {
     this.wantConnection = true;
     this.open();
+  }
+
+  disconnect() {
+    this.wantConnection = false;
+    this.closeSocket();
+    this.refreshStatus();
   }
 
   setForcedOffline(value: boolean) {
@@ -115,12 +137,14 @@ export class SyncProvider {
       window.removeEventListener("offline", this.onBrowserOffline);
       window.removeEventListener("beforeunload", this.onBrowserUnload);
       window.removeEventListener("pagehide", this.onBrowserUnload);
+      window.removeEventListener("pageshow", this.onBrowserOnline);
     }
     this.closeSocket();
     this.awareness.off("update", this.onAwarenessUpdate);
     this.awareness.destroy();
     this.listeners.clear();
     this.chatListeners.clear();
+    this.beforeRemote.clear();
   }
 
   // ---- internals ----
@@ -155,7 +179,40 @@ export class SyncProvider {
   private synced = false;
 
   private send(msg: Uint8Array) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(msg);
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(msg);
+      } catch {
+        this.reconnect();
+      }
+    }
+  }
+
+  private reconnect() {
+    this.closeSocket();
+    this.retry++;
+    this.open();
+  }
+
+  private armWatchdog() {
+    if (this.watchdog) clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(() => this.reconnect(), 15_000);
+  }
+
+  /** A server persistence acknowledgement, ordered after our updates on this socket. */
+  private requestAck() {
+    if (!this.receivedState || !this.sentState || this.awaitingAck || this.ackTimer || !this.ws) return;
+    this.ackTimer = setTimeout(() => {
+      this.ackTimer = null;
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      const sequence = ++this.ackSequence;
+      this.awaitingAck = { sequence, revision: this.revision };
+      const enc = encoding.createEncoder();
+      encoding.writeVarUint(enc, MSG_ACK);
+      encoding.writeVarUint(enc, sequence);
+      this.send(encoding.toUint8Array(enc));
+      this.armWatchdog();
+    }, 150);
   }
 
   private async open(immediate = false) {
@@ -179,16 +236,21 @@ export class SyncProvider {
     }
 
     this.opening = true;
+    const generation = ++this.generation;
+    this.refreshStatus();
+    this.armWatchdog();
     let url: string;
     try {
       url = await this.opts.getUrl();
     } catch {
+      if (generation !== this.generation) return;
       this.opening = false;
       this.retry++;
       this.open();
       return;
     }
 
+    if (generation !== this.generation) return;
     if (this.destroyed || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
       this.opening = false;
       this.refreshStatus();
@@ -212,6 +274,7 @@ export class SyncProvider {
     this.refreshStatus();
 
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       opened = true;
       this.retry = 0;
       this.failedBeforeOpen = 0;
@@ -230,39 +293,74 @@ export class SyncProvider {
     };
 
     ws.onmessage = (ev) => {
-      const decoder = decoding.createDecoder(new Uint8Array(ev.data as ArrayBuffer));
-      const type = decoding.readVarUint(decoder);
-      if (type === MSG_SYNC) {
-        const reply = encoding.createEncoder();
-        encoding.writeVarUint(reply, MSG_SYNC);
-        const syncType = syncProtocol.readSyncMessage(decoder, reply, this.doc, this);
-        if (encoding.length(reply) > 1) this.send(encoding.toUint8Array(reply));
-        if (syncType === syncProtocol.messageYjsSyncStep2 && !this.synced) {
-          // We now have everything the server had; our own diff was sent in reply to its step 1.
-          this.synced = true;
-          this.pendingLocal = false;
-          this.refreshStatus();
+      if (this.ws !== ws) return;
+      try {
+        const decoder = decoding.createDecoder(new Uint8Array(ev.data as ArrayBuffer));
+        const type = decoding.readVarUint(decoder);
+        if (type === MSG_SYNC) {
+          if (decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1) {
+            this.beforeRemote.forEach((flush) => flush());
+          }
+          const reply = encoding.createEncoder();
+          encoding.writeVarUint(reply, MSG_SYNC);
+          const syncType = syncProtocol.readSyncMessage(decoder, reply, this.doc, this);
+          if (encoding.length(reply) > 1) this.send(encoding.toUint8Array(reply));
+          if (syncType === syncProtocol.messageYjsSyncStep1) {
+            this.sentState = true;
+            this.requestAck();
+          }
+          if (syncType === syncProtocol.messageYjsSyncStep2 && !this.receivedState) {
+            this.receivedState = true;
+            this.requestAck();
+          }
+        } else if (type === MSG_ACK) {
+          const sequence = decoding.readVarUint(decoder);
+          const accepted = !decoding.hasContent(decoder) || decoding.readVarUint(decoder) === 1;
+          if (sequence !== this.awaitingAck?.sequence) return;
+          const revision = this.awaitingAck.revision;
+          this.awaitingAck = null;
+          if (this.watchdog) clearTimeout(this.watchdog);
+          this.watchdog = null;
+          if (!accepted) {
+            this.pendingLocal = true;
+            this.synced = false;
+            this.refreshStatus();
+            this.emit();
+            this.opts.onAccessProblem?.();
+            return;
+          }
+          if (revision === this.revision) {
+            this.synced = true;
+            this.pendingLocal = false;
+            this.refreshStatus();
+            this.emit();
+          } else this.requestAck();
+        } else if (type === MSG_AWARENESS) {
+          awarenessProtocol.applyAwarenessUpdate(this.awareness, decoding.readVarUint8Array(decoder), this);
+        } else if (type === MSG_CHAT) {
+          try {
+            const raw = decoding.readVarString(decoder);
+            const ev = JSON.parse(raw) as ChatBroadcastEvent;
+            this.chatListeners.forEach((fn) => fn(ev));
+          } catch {
+            /* ignore malformed chat message */
+          }
         }
-      } else if (type === MSG_AWARENESS) {
-        awarenessProtocol.applyAwarenessUpdate(this.awareness, decoding.readVarUint8Array(decoder), this);
-      } else if (type === MSG_CHAT) {
-        try {
-          const raw = decoding.readVarString(decoder);
-          const ev = JSON.parse(raw) as ChatBroadcastEvent;
-          this.chatListeners.forEach((fn) => fn(ev));
-        } catch {
-          /* ignore malformed chat message */
-        }
+      } catch {
+        // A broken frame must not leave an apparently healthy but stalled connection.
+        this.reconnect();
       }
     };
 
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
-      this.ws = null;
-      this.synced = false;
-      if (!opened) {
+      this.closeSocket();
+      if (ev.code === 4401 || ev.code === 4403) {
+        this.wantConnection = false;
+        this.opts.onAccessProblem?.();
+      } else if (!opened) {
         this.failedBeforeOpen++;
-        if (this.failedBeforeOpen === 2 || ev.code === 4403) this.opts.onAccessProblem?.();
+        if (this.failedBeforeOpen === 2) this.opts.onAccessProblem?.();
       }
       this.retry++;
       this.refreshStatus();
@@ -275,7 +373,14 @@ export class SyncProvider {
   }
 
   private closeSocket() {
+    this.generation++;
     this.opening = false;
+    if (this.ackTimer) clearTimeout(this.ackTimer);
+    if (this.watchdog) clearTimeout(this.watchdog);
+    this.ackTimer = this.watchdog = null;
+    this.awaitingAck = null;
+    this.receivedState = false;
+    this.sentState = false;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -284,32 +389,28 @@ export class SyncProvider {
     if (ws) {
       this.ws = null;
       ws.onclose = null;
+      ws.onopen = null;
       ws.onmessage = null;
       ws.onerror = null;
-      if (ws.readyState === WebSocket.OPEN) {
-        const local = this.awareness.getLocalState();
-        if (local !== null) this.lastLocalState = local;
-        try {
-          awarenessProtocol.removeAwarenessStates(this.awareness, [this.doc.clientID], "local");
-        } catch {
-          /* ignore */
-        }
-      }
       ws.close();
     }
+    awarenessProtocol.removeAwarenessStates(this.awareness,
+      [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID), this);
     this.synced = false;
   }
 
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {
     if (origin === this) return; // came from the server
-    if (!(this.ws && this.ws.readyState === WebSocket.OPEN && this.synced)) {
-      this.pendingLocal = true;
-      this.emit();
-    }
+    this.revision++;
+    this.pendingLocal = true;
+    this.synced = false;
+    this.refreshStatus();
+    this.emit();
     const enc = encoding.createEncoder();
     encoding.writeVarUint(enc, MSG_SYNC);
     syncProtocol.writeUpdate(enc, update);
     this.send(encoding.toUint8Array(enc));
+    this.requestAck();
   };
 
   private onAwarenessUpdate = (

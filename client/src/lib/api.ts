@@ -175,7 +175,7 @@ export const api = {
     request<{ workspace: { id: string; name: string; color: string } }>("/api/workspaces", "POST", { name }),
 
   docs: (trash = false) => request<{ docs: ApiDoc[] }>(`/api/docs${trash ? "?trash=1" : ""}`),
-  createDoc: (b: { id?: string; title?: string; category: DocCategory; workspace: string }) =>
+  createDoc: (b: { id?: string; title?: string; category: DocCategory; workspace: string; clientInitialized?: boolean }) =>
     request<{ doc: ApiDoc }>("/api/docs", "POST", b),
   patchDoc: (id: string, b: { starred?: boolean; workspace?: string; category?: string }) =>
     request<{ doc: ApiDoc }>(`/api/docs/${id}`, "PATCH", b),

@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import * as Y from "yjs";
+import { readTextField, textField } from "@/lib/sync/textFields";
+import { CollaborativeInput } from "./CollaborativeInput";
 import type { Editor } from "@tiptap/react";
 import {
   Share2,
@@ -77,6 +79,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 }) => {
   const [tagInput, setTagInput] = useState("");
   const [title, setTitle] = useState("");
+  const [titleText, setTitleText] = useState<Y.Text>();
   const [tags, setTags] = useState<string[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -98,25 +101,33 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     const read = () => {
       const t = meta.get("tags");
       return {
-        title: String(meta.get("title") ?? ""),
+        title: readTextField(meta, "title"),
         tags: Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : [],
       };
     };
     const first = read();
+    let previous = first;
     setTitle(first.title);
     setTags(first.tags);
-    const onMeta = (_e: Y.YMapEvent<unknown>, tr: Y.Transaction) => {
+    const onMeta = (tr: Y.Transaction) => {
+      if (tr.changed.size === 0) return;
       const v = read();
+      if (v.title === previous.title && JSON.stringify(v.tags) === JSON.stringify(previous.tags)) return;
+      previous = v;
       setTitle(v.title);
       setTags(v.tags);
       updateRef.current(v, { touch: tr.origin === LOCAL || tr.origin instanceof SyncProvider });
     };
-    meta.observe(onMeta);
-    return () => meta.unobserve(onMeta);
+    meta.doc!.on("afterTransaction", onMeta);
+    return () => meta.doc!.off("afterTransaction", onMeta);
   }, [meta]);
 
   const canEdit =
     !!document && document.role !== "viewer" && bound && localLoaded && (hasState || status === "synced");
+
+  useEffect(() => {
+    setTitleText(meta && canEdit ? textField(meta, "title") : undefined);
+  }, [meta, canEdit, title]);
 
   const handleContent = useCallback((text: string, words: number, touch: boolean) => {
     updateRef.current({ content: text, wordCount: words }, { touch });
@@ -141,13 +152,6 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
   const shownTitle = bound ? title : document.title;
   const shownTags = bound ? tags : document.tags;
-
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!meta || !ydoc || !canEdit) return;
-    const value = e.target.value;
-    setTitle(value);
-    ydoc.transact(() => meta.set("title", value), LOCAL);
-  };
 
   const setTagList = (next: string[]) => {
     if (!meta || !ydoc || !canEdit) return;
@@ -340,10 +344,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         }`}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <input
+          <CollaborativeInput
+            text={titleText}
             type="text"
-            value={shownTitle}
-            onChange={handleTitleChange}
+            value={titleText ? undefined : shownTitle}
+            onEdit={markEditing}
             readOnly={!canEdit}
             placeholder="Untitled Document"
             aria-label="Document title"
@@ -457,7 +462,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         </div>
       </div>
 
-      {bound && status !== "synced" && (
+      {bound && status === "offline" && (
         <div className="flex items-center gap-2 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px] text-[#B86B3C] shrink-0 font-medium">
           <CloudOff className="h-3.5 w-3.5 shrink-0" />
           <span>Offline - changes are saved only on this device</span>

@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import {
   EditorView,
@@ -24,6 +25,16 @@ import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import type { Awareness } from "y-protocols/awareness";
+
+/** Normalize only line-ending characters; replacing a whole multiline range erases concurrent edits. */
+export function normalizeSharedEol(text: Y.Text) {
+  const raw = text.toString();
+  for (let i = raw.length - 1; i >= 0; i--) {
+    if (raw[i] !== "\r") continue;
+    text.delete(i, 1);
+    if (raw[i + 1] !== "\n") text.insert(i, "\n");
+  }
+}
 
 /**
  * Work out how a file is indented so Enter/Tab follow the file's own style:
