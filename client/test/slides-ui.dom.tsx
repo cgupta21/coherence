@@ -180,18 +180,30 @@ async function main() {
   });
 
   await check("Present: fullscreen slideshow with keyboard navigation", async () => {
+    let enters = 0;
+    let exits = 0;
+    document.documentElement.requestFullscreen = async () => { enters++; };
+    document.exitFullscreen = async () => { exits++; };
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => document.documentElement });
     const s = setup();
     const m = await mount(s.el);
     await click(mustLabel(m.container, "Start slideshow"));
     const overlay = must(document.body, ".fixed.inset-0");
     assert.match(overlay.textContent ?? "", /1 \/ 2/);
+    await act(async () => void getSlides(s.ydoc).get(0).set("bg", "#112233"));
+    assert.equal(enters, 1, "a live slide update must not restart fullscreen");
+    assert.equal(exits, 0, "editor rerenders must not exit the slideshow");
     await act(async () => void win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight" })));
     assert.match(must(document.body, ".fixed.inset-0").textContent ?? "", /2 \/ 2/);
     await act(async () => void win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowLeft" })));
     assert.match(must(document.body, ".fixed.inset-0").textContent ?? "", /1 \/ 2/);
     await act(async () => void win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape" })));
     assert.equal(q(document.body, ".fixed.inset-0"), null, "Escape exits");
+    assert.equal(exits, 1);
     await m.unmount();
+    delete (document.documentElement as unknown as Record<string, unknown>).requestFullscreen;
+    delete (document as unknown as Record<string, unknown>).exitFullscreen;
+    delete (document as unknown as Record<string, unknown>).fullscreenElement;
   });
 
   await check("import a real .pptx file", async () => {
@@ -210,11 +222,12 @@ async function main() {
     await m.unmount();
   });
 
-  await check("pictures: GIF/SVG go to the server, video & audio clips too; small PNGs are embedded", async () => {
+  await check("GIF/SVG and video upload, small PNG embeds, and audio insertion is removed", async () => {
     const s = setup();
     const calls = installFetch(() => ({ media: { id: `m${calls.length}`, name: "f", mime: "x", size: 5, url: "/api/media/x" } }));
     (win as unknown as { URL: { createObjectURL: () => string; revokeObjectURL: () => void } }).URL.createObjectURL = () => "blob:x";
-    (win as unknown as { URL: { revokeObjectURL: () => void } }).URL.revokeObjectURL = () => {};
+    let revoked = 0;
+    (win as unknown as { URL: { revokeObjectURL: () => void } }).URL.revokeObjectURL = () => { revoked++; };
     (globalThis as { URL: unknown }).URL = win.URL;
     // images "load" instantly with a known size
     class FakeImage {
@@ -236,20 +249,26 @@ async function main() {
     let els = s.deck()[0].elements;
     assert.equal(els[els.length - 1].type, "image");
     assert.match(els[els.length - 1].src, /^\/api\/media\/m\d+$/, "GIF stays on the server (keeps its animation)");
+    await pickFiles(imageInput, [new win.File(["<svg/>"], "vector.svg")]);
+    els = s.deck()[0].elements;
+    assert.match(els[els.length - 1].src, /^\/api\/media\/m\d+$/, "SVG with no browser MIME type stays on the server");
     await pickFiles(imageInput, [new win.File([new Uint8Array([1, 2, 3])], "small.png", { type: "image/png" })]);
     els = s.deck()[0].elements;
     assert.equal(els[els.length - 1].src, "data:image/png;base64,AAAA", "small pictures are embedded (work offline)");
 
-    const clip = must(m.container, 'input[type="file"]:not([accept])');
+    const clip = must(m.container, 'input[accept="video/*"]');
     await click(mustLabel(m.container, "Add video (plays in the slideshow)"));
     await pickFiles(clip, [new win.File([new Uint8Array([1])], "clip.mp4", { type: "video/mp4" })]);
-    await click(mustLabel(m.container, "Add audio (plays in the slideshow)"));
+    assert.equal(byLabel(m.container, "Add audio (plays in the slideshow)"), null);
+    const postsBefore = calls.filter((c) => c.method === "POST").length;
     await pickFiles(clip, [new win.File([new Uint8Array([1])], "song.mp3", { type: "audio/mpeg" })]);
     els = s.deck()[0].elements;
-    assert.deepEqual(els.slice(-2).map((e) => e.type), ["video", "audio"]);
-    assert.equal(els[els.length - 1].text, "f", "audio box shows the file name");
-    assert.ok(qa(m.container, "video").length === 1 && elOf(m.container, els[els.length - 2].id).querySelector("video"), "video element is drawn");
-    // 1) gif 2) video 3) audio uploaded; the PNG was not
+    assert.equal(els[els.length - 1].type, "video");
+    assert.ok(s.toasts.includes("Choose a video file"));
+    assert.equal(calls.filter((c) => c.method === "POST").length, postsBefore);
+    assert.ok(qa(m.container, "video").length === 1 && elOf(m.container, els[els.length - 1].id).querySelector("video"), "video element is drawn");
+    assert.equal(revoked, 3, "all picture preview URLs are released");
+    // GIF, SVG and video uploaded; the PNG was not.
     assert.equal(calls.filter((c) => c.method === "POST").length, 3);
     await m.unmount();
   });

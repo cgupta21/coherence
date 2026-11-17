@@ -162,7 +162,7 @@ export const corsHeaders = (req: Request): Record<string, string> => {
     origin && origin === ORIGIN ? origin : ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
     "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Credentials": "true",
     Vary: "Origin",

@@ -19,7 +19,6 @@ import {
   FileUp,
   Film,
   Image as ImageIcon,
-  Music,
   Italic,
   Play,
   Plus,
@@ -54,7 +53,7 @@ import {
   type ElementData,
 } from "@/lib/slides/model";
 import { parsePptx } from "@/lib/slides/pptx";
-import { uploadMedia, mediaPath } from "@/lib/media";
+import { uploadMedia, mediaPath, fileMime, kindOf } from "@/lib/media";
 import { ElementView, StaticSlide } from "./slides/SlideView";
 import { Presenter } from "./slides/Presenter";
 
@@ -143,6 +142,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const closePresentation = useCallback(() => setPresenting(false), []);
   const [scale, setScale] = useState(0.7);
   const [preview, setPreview] = useState<({ id: string } & Geometry) | null>(null);
   const areaRef = useRef<HTMLDivElement>(null);
@@ -154,7 +154,6 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const imageInput = useRef<HTMLInputElement>(null);
   const pptxInput = useRef<HTMLInputElement>(null);
   const clipInput = useRef<HTMLInputElement>(null);
-  const clipKind = useRef<"video" | "audio">("video");
   const contentRef = useRef(onContent);
   useEffect(() => {
     contentRef.current = onContent;
@@ -321,17 +320,25 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !canEdit || !current) return;
     try {
+      const mime = fileMime(file);
+      if (kindOf(mime, file.name) !== "image") throw new Error("Choose an image file");
       // GIFs (animation), SVGs and big photos stay on the server; small pictures are embedded so they work offline
-      if (file.type === "image/gif" || file.type === "image/svg+xml" || file.size > 2 * 1024 * 1024) {
+      if (mime === "image/gif" || mime === "image/svg+xml" || file.size > 2 * 1024 * 1024) {
         const ref = await uploadMedia(docId, file);
-        const dims = await new Promise<{ w: number; h: number }>((res) => {
-          const img = new Image();
-          img.onload = () => res({ w: img.naturalWidth || 400, h: img.naturalHeight || 300 });
-          img.onerror = () => res({ w: 400, h: 300 });
-          img.src = URL.createObjectURL(file);
-        });
+        const url = URL.createObjectURL(file);
+        let dims: { w: number; h: number };
+        try {
+          dims = await new Promise<{ w: number; h: number }>((res, rej) => {
+            const img = new Image();
+            img.onload = () => res({ w: img.naturalWidth || 400, h: img.naturalHeight || 300 });
+            img.onerror = () => rej(new Error("That image couldn't be read"));
+            img.src = url;
+          });
+        } finally {
+          URL.revokeObjectURL(url);
+        }
         pushElement(presetElement("image", mediaPath(ref.id), dims));
       } else {
         const pic = await pictureToDataUrl(file);
@@ -345,20 +352,13 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const onPickClip = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !canEdit || !current) return;
     try {
+      if (kindOf(fileMime(file), file.name) !== "video") throw new Error("Choose a video file");
       const ref = await uploadMedia(docId, file);
-      const base = presetElement(clipKind.current, mediaPath(ref.id));
-      pushElement(clipKind.current === "audio" ? { ...base, text: ref.name } : base);
+      pushElement(presetElement("video", mediaPath(ref.id)));
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not add the file");
-    }
-  };
-  const addClip = (kind: "video" | "audio") => {
-    clipKind.current = kind;
-    if (clipInput.current) {
-      clipInput.current.accept = kind === "video" ? "video/*" : "audio/*";
-      clipInput.current.click();
     }
   };
 
@@ -495,7 +495,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0">
       <input ref={imageInput} type="file" accept="image/*" className="hidden" onChange={onPickImage} />
-      <input ref={clipInput} type="file" className="hidden" onChange={onPickClip} />
+      <input ref={clipInput} type="file" accept="video/*" className="hidden" onChange={onPickClip} />
       <input ref={pptxInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="hidden" onChange={onPickPptx} />
       {banner}
 
@@ -508,8 +508,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
         <TB isLight={isLight} title="Add rectangle" disabled={!canEdit || !current} onClick={() => addElement("rect")}><Square className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Add ellipse" disabled={!canEdit || !current} onClick={() => addElement("ellipse")}><Circle className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Add picture (PNG, JPG, GIF, SVG…)" disabled={!canEdit || !current} onClick={() => imageInput.current?.click()}><ImageIcon className="h-3.5 w-3.5" /></TB>
-        <TB isLight={isLight} title="Add video (plays in the slideshow)" disabled={!canEdit || !current} onClick={() => addClip("video")}><Film className="h-3.5 w-3.5" /></TB>
-        <TB isLight={isLight} title="Add audio (plays in the slideshow)" disabled={!canEdit || !current} onClick={() => addClip("audio")}><Music className="h-3.5 w-3.5" /></TB>
+        <TB isLight={isLight} title="Add video (plays in the slideshow)" disabled={!canEdit || !current} onClick={() => clipInput.current?.click()}><Film className="h-3.5 w-3.5" /></TB>
         <Sep isLight={isLight} />
         <select
           aria-label="Font"
@@ -869,7 +868,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
         </div>
       </div>
 
-      {presenting && <Presenter deck={deck} start={Math.max(0, currentIndex)} onClose={() => setPresenting(false)} />}
+      {presenting && <Presenter deck={deck} start={Math.max(0, currentIndex)} onClose={closePresentation} />}
     </div>
   );
 };

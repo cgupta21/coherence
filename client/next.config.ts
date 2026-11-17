@@ -2,10 +2,11 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 const apiProxyTarget = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL || apiProxyTarget).origin;
 const wsOrigin = (
   process.env.NEXT_PUBLIC_WS_URL
     ? new URL(process.env.NEXT_PUBLIC_WS_URL).origin
-    : apiProxyTarget.replace(/^http/, "ws")
+    : apiOrigin.replace(/^http/, "ws")
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
@@ -55,10 +56,10 @@ const nextConfig: NextConfig = {
               `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
               `style-src 'self' 'unsafe-inline'`,
               // Uploaded media is served by the API origin; avatars / pasted pictures can be any https URL.
-              `img-src 'self' data: blob: ${apiProxyTarget} https:`,
-              `connect-src 'self' ${wsOrigin}`,
-              `media-src 'self' blob: ${apiProxyTarget} https:`,
-              `frame-src 'self' blob: ${apiProxyTarget}`,
+              `img-src 'self' data: blob: ${apiOrigin} https:`,
+              `connect-src 'self' ${apiOrigin} ${wsOrigin}`,
+              `media-src 'self' blob: ${apiOrigin} https:`,
+              `frame-src 'self' blob: ${apiOrigin}`,
               `worker-src 'self' blob:`,
               "frame-ancestors 'none'",
               "base-uri 'self'",

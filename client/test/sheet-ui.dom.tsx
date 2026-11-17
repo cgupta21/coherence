@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import React from "react";
 import * as Y from "yjs";
+import ExcelJS from "exceljs";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { SheetEditor } from "../src/components/workspace/SheetEditor";
 import { cellsOf, fmtOf, getSheets, newSheetMap, parseStyle, readInfo, setCells } from "../src/lib/sheet/model";
 import { textField } from "../src/lib/sync/textFields";
-import { act, byLabel, check, choose, click, clipboard, dblclick, document, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer } from "./ui";
+import { act, byLabel, check, choose, click, clipboard, dblclick, document, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer, pickFiles, win } from "./ui";
 
 function setup(canEdit = true) {
   const ydoc = new Y.Doc();
@@ -26,6 +27,35 @@ const active = (c: HTMLElement) => must(c, "[data-active-cell]").getAttribute("d
 const shown = (c: HTMLElement, key: string) => q(c, `[data-cell="${key}"]`)?.textContent;
 
 async function main() {
+  await check("CSV and XLSX imports load into sheets; no picture insertion is offered", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    const picker = must<HTMLInputElement>(m.container, 'input[accept*=".xlsx"]');
+    assert.equal(byLabel(m.container, "Insert image"), null);
+    assert.equal(qa(m.container, 'input[accept*="image"]').length, 0);
+    await click(mustLabel(m.container, "Import an .xlsx or .csv file as new sheets"));
+    const csv = new win.File(["Name,Count\nTea,4"], "Inventory.csv");
+    Object.defineProperty(csv, "text", { value: async () => "Name,Count\nTea,4" });
+    await pickFiles(picker, [csv]);
+    assert.equal(getSheets(s.ydoc).length, 1, "empty starter replaced");
+    assert.equal(s.raw("B2"), "4");
+    const workbook = new ExcelJS.Workbook();
+    const costs = workbook.addWorksheet("Costs");
+    costs.getCell("A1").value = 7;
+    costs.getCell("B1").value = { formula: "A1*2", result: 14 };
+    const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+    const xlsx = new win.File([bytes], "Costs.xlsx");
+    Object.defineProperty(xlsx, "arrayBuffer", { value: async () => bytes.buffer });
+    await pickFiles(picker, [xlsx]);
+    assert.equal(getSheets(s.ydoc).length, 2, "populated sheet preserved");
+    const imported = getSheets(s.ydoc).get(1);
+    assert.equal(readInfo(imported).name, "Costs");
+    assert.equal(cellsOf(imported).get("A1"), "7");
+    assert.equal(cellsOf(imported).get("B1"), "=A1*2");
+    assert.ok(s.toasts.every((t) => /Imported 1 sheet/.test(t)), s.toasts.join("|"));
+    await m.unmount();
+  });
+
   await check("undo removes only my cell text, preserving a collaborator's insertion", async () => {
     const s = setup();
     const m = await mount(s.el);

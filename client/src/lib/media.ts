@@ -20,6 +20,20 @@ const EXT: Record<string, MediaKind> = {
   pdf: "pdf",
 };
 
+const MIME_BY_EXT: Record<string, string> = {
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+  webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml",
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg",
+  m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac", pdf: "application/pdf",
+};
+
+/** Some browsers supply no MIME type. Use known extensions so previews can be served inline. */
+export function fileMime(file: Pick<File, "type" | "name">): string {
+  if (file.type && file.type !== "application/octet-stream") return file.type;
+  return MIME_BY_EXT[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
+}
+
 /** What kind of thing is this file? Uses the MIME type, then falls back to the extension. */
 export function kindOf(mime: string, name: string): MediaKind {
   if (mime.startsWith("image/")) return "image";
@@ -65,7 +79,7 @@ export async function uploadMedia(docId: string, file: File): Promise<MediaRef> 
       method: "POST",
       credentials: "include",
       headers: {
-        "Content-Type": file.type || "application/octet-stream",
+        "Content-Type": fileMime(file),
         "X-File-Name": encodeURIComponent(file.name),
       },
       body: file,

@@ -126,6 +126,7 @@ export function installFetch(handler: (c: FetchCall) => unknown | Promise<unknow
       status,
       json: async () => out,
       arrayBuffer: async () => (typeof out === "object" && out !== null && "__bytes" in out ? new Uint8Array((out as { __bytes: number[] }).__bytes).buffer : new ArrayBuffer(0)),
+        blob: async () => new Blob([typeof out === "object" && out !== null && "__bytes" in out ? new Uint8Array((out as { __bytes: number[] }).__bytes) : new Uint8Array(0)]),
     } as unknown as Response;
   };
   return calls;

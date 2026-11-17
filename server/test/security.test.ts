@@ -273,6 +273,24 @@ describe("Security: Input validation", () => {
 });
 
 describe("Security: CORS headers", () => {
+  test("browser media preflight permits the upload filename and credentials", async () => {
+    const res = await fetch(BASE + "/api/docs/doc1/media", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "http://localhost:3000",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,x-file-name",
+      },
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:3000");
+    expect(res.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+    const allowed = res.headers.get("Access-Control-Allow-Headers")!.toLowerCase().split(/,\s*/);
+    expect(allowed).toContain("content-type");
+    expect(allowed).toContain("x-file-name");
+    expect(res.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+  });
+
   test("CORS header matches exact origin, not wildcard", async () => {
     const res = await fetch(BASE + "/api/docs", {
       method: "OPTIONS",

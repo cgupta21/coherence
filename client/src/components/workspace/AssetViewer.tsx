@@ -1,9 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download, File as FileIcon, FileText } from "lucide-react";
 import { formatBytes, kindOf, mediaPath, resolveSrc } from "@/lib/media";
 import type { AssetRef } from "@/lib/code/files";
+
+/** API responses forbid framing. A local PDF blob lets the browser's PDF viewer display authenticated bytes. */
+function PdfPreview({ src, name }: { src: string; name: string }) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let objectUrl = "";
+    void (async () => {
+      try {
+        const response = await fetch(src, { credentials: "include", signal: controller.signal });
+        if (!response.ok) throw new Error("Could not load the PDF");
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+        setUrl(objectUrl);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    })();
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src]);
+  if (failed) return <p className="text-[13px]">This PDF couldn&apos;t be loaded. Try downloading it.</p>;
+  if (!url) return <p className="text-[13px]" role="status">Loading PDF…</p>;
+  return <iframe src={url} title={name} className="h-full w-full rounded-lg border-0 bg-white" />;
+}
 
 /** Shows a non-text file from a code workspace: picture, video, audio, PDF — or a download card for anything else. */
 export const AssetViewer: React.FC<{ path: string; asset: AssetRef; isLight: boolean }> = ({ path, asset, isLight }) => {
@@ -61,7 +90,7 @@ export const AssetViewer: React.FC<{ path: string; asset: AssetRef; isLight: boo
         ) : kind === "audio" ? (
           <audio src={src} controls preload="metadata" onError={() => setBroken(true)} style={{ width: "min(560px, 100%)" }} />
         ) : kind === "pdf" ? (
-          <iframe src={src} title={asset.name} className="h-full w-full rounded-lg border-0 bg-white" />
+          <PdfPreview key={src} src={src} name={asset.name} />
         ) : (
           <div className={`text-center ${muted}`}>
             {asset.mime.startsWith("text/") ? <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" /> : <FileIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />}

@@ -138,6 +138,11 @@ async function main() {
   });
 
   await check("upload files: text goes to the editor, pictures/PDF/video/other become viewable assets", async () => {
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const revoked: string[] = [];
+    URL.createObjectURL = () => "blob:pdf-preview";
+    URL.revokeObjectURL = (url) => { revoked.push(url); };
     const s = setup();
     const calls = installUploads();
     const m = await mount(s.el);
@@ -157,11 +162,15 @@ async function main() {
     assert.ok(q(m.container, "audio"), "audio player");
     await click(row(m.container, "paper.pdf"));
     assert.ok(q(m.container, "iframe[title='paper.pdf']"), "PDF viewer");
+    assert.equal(must(m.container, "iframe[title='paper.pdf']").getAttribute("src"), "blob:pdf-preview", "PDF preview avoids API framing restrictions");
     await click(row(m.container, "data.bin"));
+    assert.deepEqual(revoked, ["blob:pdf-preview"], "PDF bytes released when switching files");
     assert.match(m.container.textContent ?? "", /No preview for this kind of file/);
     assert.ok(q(m.container, "a[download]"), "download link");
     assert.match(m.container.textContent ?? "", /Binary file/);
     await m.unmount();
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
   });
 
   await check("upload a whole folder: keeps structure, skips node_modules/.git, reports failures", async () => {

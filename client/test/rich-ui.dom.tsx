@@ -147,7 +147,7 @@ async function main() {
     await m.unmount();
   });
 
-  await check("insert image, video, audio and any file from the toolbar", async () => {
+  await check("insert image, video and attachments; audio has no insertion control or new player", async () => {
     const calls = mediaServer();
     const s = setup();
     const m = await mount(s.el);
@@ -159,23 +159,32 @@ async function main() {
     await click(mustLabel(m.container, "Insert video"));
     assert.equal(input.accept, "video/*");
     await pickFiles(input, [F("clip.mp4", [0, 0, 0, 1], "video/mp4")]);
-    await click(mustLabel(m.container, "Insert audio"));
-    await pickFiles(input, [F("song.mp3", [1, 2], "audio/mpeg")]);
+    assert.equal(byLabel(m.container, "Insert audio"), null);
     await click(mustLabel(m.container, "Attach any file (PDF, ZIP, Word…)"));
-    await pickFiles(input, [F("report.pdf", [37, 80, 68, 70], "application/pdf"), F("data.zip", [80, 75], "application/zip")]);
+    await pickFiles(input, [F("song.mp3", [1, 2], "audio/mpeg"), F("report.pdf", [37, 80, 68, 70], "application/pdf"), F("data.zip", [80, 75], "application/zip")]);
     await settle(100);
     const nodes = (json().content ?? []).filter((n) => ["image", "video", "audio", "attachment"].includes(n.type));
-    assert.deepEqual(nodes.map((n) => n.type), ["image", "video", "audio", "attachment", "attachment"]);
+    assert.deepEqual(nodes.map((n) => n.type), ["image", "video", "attachment", "attachment", "attachment"]);
     assert.match(String(nodes[0].attrs?.src), /^\/api\/media\/m\d+$/);
     assert.equal(nodes[3].attrs?.name, "report.pdf");
     assert.equal(calls.filter((c) => c.method === "POST").length, 5);
     // they are drawn as real players / cards
     assert.ok(q(m.container, "img.coh-media-img"), "image drawn");
     assert.ok(q(m.container, ".coh-video video[controls]"), "video player drawn");
-    assert.ok(q(m.container, ".coh-audio audio[controls]"), "audio player drawn");
-    assert.equal(qa(m.container, "a.coh-attachment").length, 2, "file cards drawn");
+    assert.equal(q(m.container, ".coh-audio audio[controls]"), null);
+    assert.equal(qa(m.container, "a.coh-attachment").length, 3, "file cards drawn");
     // and they are stored in the *shared* document, so friends get them too
     assert.match(JSON.stringify(s.ydoc.getXmlFragment("default").toJSON()), /\/api\/media\/m\d+/);
+    await m.unmount();
+  });
+
+  await check("an existing audio player still loads without losing its content", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await act(async () => void ed().commands.insertContent({ type: "audio", attrs: { src: "/api/media/old-audio", name: "Recording.mp3" } }));
+    assert.ok(q(m.container, ".coh-audio audio[controls]"));
+    assert.ok(types().includes("audio"));
     await m.unmount();
   });
 

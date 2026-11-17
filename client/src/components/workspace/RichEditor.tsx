@@ -31,7 +31,6 @@ import {
   Redo2,
   Image as ImageIcon,
   Video,
-  Music,
   Paperclip,
 } from "lucide-react";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
@@ -227,7 +226,7 @@ export const RichEditor: React.FC<Props> = ({
           const ref = await uploadMedia(docId, file);
           const kind = kindOf(file.type || ref.mime, file.name);
           const src = `/api/media/${ref.id}`;
-          const type = kind === "image" ? "image" : kind === "video" ? "video" : kind === "audio" ? "audio" : "attachment";
+          const type = kind === "image" ? "image" : kind === "video" ? "video" : "attachment";
           editor
             .chain()
             .focus()
@@ -325,9 +324,6 @@ export const RichEditor: React.FC<Props> = ({
         </Btn>
         <Btn isLight={isLight} title="Insert video" disabled={off} onClick={() => pick("video/*")}>
           <Video className={icon} />
-        </Btn>
-        <Btn isLight={isLight} title="Insert audio" disabled={off} onClick={() => pick("audio/*")}>
-          <Music className={icon} />
         </Btn>
         <Btn isLight={isLight} title="Attach any file (PDF, ZIP, Word…)" disabled={off} onClick={() => pick("*/*")}>
           <Paperclip className={icon} />
