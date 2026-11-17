@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
-import { SyncProvider, type SyncStatus } from "./SyncProvider";
+import { SyncProvider, type SyncSnapshot, type SyncStatus } from "./SyncProvider";
 import { WS_URL } from "@/lib/config";
 import { ApiError, api, type User } from "@/lib/api";
 
@@ -63,6 +63,7 @@ export interface CollabState {
 }
 
 const EMPTY = () => () => {};
+const OFFLINE_SNAPSHOT: SyncSnapshot = { status: "offline", pendingLocal: false, awarenessStates: [] };
 
 export function useCollabDoc(opts: {
   docId: string | null;
@@ -78,7 +79,7 @@ export function useCollabDoc(opts: {
   const [core, setCore] = useState<Core | null>(null);
   const [localLoaded, setLocalLoaded] = useState(false);
   const [denied, setDenied] = useState(false);
-  const [, setMetaTick] = useState(0);
+  const [hasState, setHasState] = useState(false);
 
   const onDeniedRef = useRef(opts.onDenied);
   const seedRef = useRef(seed);
@@ -130,7 +131,7 @@ export function useCollabDoc(opts: {
 
     let cancelled = false;
     const meta = ydoc.getMap("meta");
-    const onMeta = () => setMetaTick((n) => n + 1);
+    const onMeta = () => setHasState(meta.has("title"));
     meta.observe(onMeta);
 
     // Read the seed now: by the time IndexedDB has loaded, the server may already have confirmed the new document
@@ -158,6 +159,7 @@ export function useCollabDoc(opts: {
       ydoc.destroy();
       setCore(null);
       setLocalLoaded(false);
+      setHasState(false);
     };
   }, [docId, userId]);
 
@@ -179,10 +181,10 @@ export function useCollabDoc(opts: {
 
   const provider = core?.provider ?? null;
   const subscribe = useCallback((cb: () => void) => (provider ? provider.subscribe(cb) : EMPTY()), [provider]);
-  useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     subscribe,
-    () => provider?.version ?? 0,
-    () => 0
+    () => provider?.getSnapshot() ?? OFFLINE_SNAPSHOT,
+    () => OFFLINE_SNAPSHOT
   );
 
   const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -215,9 +217,11 @@ export function useCollabDoc(opts: {
     if (editTimer.current) clearTimeout(editTimer.current);
     if (typingTimer.current) clearTimeout(typingTimer.current);
   }, [provider]);
+  // Derive peers from the notified snapshot, not from mutable awareness state.
+  // React Compiler can safely reuse this list only while the snapshot is unchanged.
   const peers: Peer[] = [];
   if (valid && provider) {
-    provider.awareness.getStates().forEach((state, clientId) => {
+    snapshot.awarenessStates.forEach(([clientId, state]) => {
       if (clientId === core!.ydoc.clientID) return;
       const raw = state as Record<string, unknown>;
       const u = (raw.user as { id?: string; name?: string; color?: string } | undefined) ?? (raw.id ? (raw as { id?: string; name?: string; color?: string }) : undefined);
@@ -247,10 +251,10 @@ export function useCollabDoc(opts: {
     ydoc: valid ? core!.ydoc : null,
     provider: valid ? core!.provider : null,
     meta: valid ? core!.ydoc.getMap("meta") : null,
-    status: valid && provider ? provider.status : "offline",
-    pendingLocal: valid && provider ? provider.pendingLocal : false,
+    status: valid ? snapshot.status : "offline",
+    pendingLocal: valid ? snapshot.pendingLocal : false,
     peers,
-    hasState: valid ? core!.ydoc.getMap("meta").has("title") : false,
+    hasState: valid && hasState,
     localLoaded: valid && localLoaded,
     denied,
     markEditing,

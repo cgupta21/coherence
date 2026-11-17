@@ -36,6 +36,12 @@ export interface ChatBroadcastEvent {
  */
 export type SyncStatus = "offline" | "connecting" | "syncing" | "synced";
 
+export interface SyncSnapshot {
+  readonly status: SyncStatus;
+  readonly pendingLocal: boolean;
+  readonly awarenessStates: ReadonlyArray<readonly [number, Record<string, unknown>]>;
+}
+
 interface Options {
   /**
    * Full ws:// URL including the doc id (called on every (re)connect).
@@ -73,9 +79,11 @@ export class SyncProvider {
   private watchdog: ReturnType<typeof setTimeout> | null = null;
   private receivedState = false;
   private sentState = false;
+  private snapshot: SyncSnapshot;
 
   constructor(readonly doc: Y.Doc, private opts: Options) {
     this.awareness = new awarenessProtocol.Awareness(doc);
+    this.snapshot = this.readSnapshot();
 
     doc.on("update", this.onDocUpdate);
     this.awareness.on("update", this.onAwarenessUpdate);
@@ -90,6 +98,9 @@ export class SyncProvider {
   }
 
   // ---- public API ----
+  /** Stable between notifications; immutable input for React and React Compiler. */
+  getSnapshot = (): SyncSnapshot => this.snapshot;
+
   subscribe(fn: () => void) {
     this.listeners.add(fn);
     return () => {
@@ -155,8 +166,17 @@ export class SyncProvider {
   /** Bumped on every change so React can subscribe with useSyncExternalStore. */
   version = 0;
 
+  private readSnapshot(): SyncSnapshot {
+    return {
+      status: this.status,
+      pendingLocal: this.pendingLocal,
+      awarenessStates: Array.from(this.awareness.getStates().entries()),
+    };
+  }
+
   private emit() {
     this.version++;
+    this.snapshot = this.readSnapshot();
     this.listeners.forEach((l) => l());
   }
 
