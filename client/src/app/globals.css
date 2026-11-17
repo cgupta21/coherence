@@ -53,22 +53,31 @@ h2,
   scrollbar-color: rgba(184, 107, 60, 0.45) transparent;
 }
 
-.toolbar-scroll::-webkit-scrollbar {
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 107, 60, 0.45) transparent;
+}
+
+.toolbar-scroll::-webkit-scrollbar,
+.sidebar-scroll::-webkit-scrollbar {
   height: 4px !important;
   width: 4px !important;
   display: block !important;
 }
 
-.toolbar-scroll::-webkit-scrollbar-track {
+.toolbar-scroll::-webkit-scrollbar-track,
+.sidebar-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.toolbar-scroll::-webkit-scrollbar-thumb {
+.toolbar-scroll::-webkit-scrollbar-thumb,
+.sidebar-scroll::-webkit-scrollbar-thumb {
   background: rgba(184, 107, 60, 0.45);
   border-radius: 9999px;
 }
 
-.toolbar-scroll::-webkit-scrollbar-thumb:hover {
+.toolbar-scroll::-webkit-scrollbar-thumb:hover,
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(184, 107, 60, 0.8);
 }
 

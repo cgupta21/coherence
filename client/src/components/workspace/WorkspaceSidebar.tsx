@@ -89,13 +89,13 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   if (collapsed) {
     return (
       <aside
-        className={`w-[68px] shrink-0 border-r flex flex-col h-full select-none items-center py-3.5 justify-between transition-all duration-200 ${
+        className={`w-[68px] shrink-0 border-r flex flex-col h-full min-h-0 select-none items-center py-3.5 justify-between transition-all duration-200 ${
           isLight
             ? "border-[rgba(0,0,0,0.08)] bg-[#EDE9E1]"
             : "border-[rgba(241,235,221,0.06)] bg-[#141513]"
         }`}
       >
-        <div className="flex flex-col items-center gap-4 w-full">
+        <div className="flex flex-col items-center gap-4 w-full flex-1 min-h-0">
           <button
             onClick={onToggleCollapse}
             className={`p-2 rounded-xl transition-colors ${
@@ -110,35 +110,39 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
           <NewMenu onCreate={onNewDoc} isLight={isLight} variant="icon" />
 
-          <div className="w-8 h-px bg-current opacity-10 my-1" />
+          <div className="w-8 h-px shrink-0 bg-current opacity-10 my-1" />
 
-          {mainNav.map((item) => {
-            const Icon = item.icon;
-            const active = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onTabChange(item.id);
-                  onSelectWorkspace("");
-                }}
-                className={`p-2.5 rounded-xl transition-colors ${
-                  active
-                    ? "bg-[#B86B3C] text-white"
-                    : isLight
-                    ? "text-[#6B685F] hover:bg-black/5"
-                    : "text-[#98958A] hover:bg-white/5"
-                }`}
-                title={item.label}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            );
-          })}
+          <div className="w-full flex-1 min-h-0 overflow-y-auto overscroll-contain sidebar-scroll">
+            <div className="flex flex-col items-center gap-4">
+              {mainNav.map((item) => {
+                const Icon = item.icon;
+                const active = currentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onTabChange(item.id);
+                      onSelectWorkspace("");
+                    }}
+                    className={`p-2.5 rounded-xl transition-colors ${
+                      active
+                        ? "bg-[#B86B3C] text-white"
+                        : isLight
+                        ? "text-[#6B685F] hover:bg-black/5"
+                        : "text-[#98958A] hover:bg-white/5"
+                    }`}
+                    title={item.label}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Bottom Profile Link & Sign out */}
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-2 shrink-0 pt-4">
           <Link
             href="/profile"
             className="h-9 w-9 rounded-full bg-[#B86B3C] text-white grid place-items-center text-[12px] font-bold sora shadow-sm hover:opacity-90 transition-opacity overflow-hidden"
@@ -168,7 +172,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
   return (
     <aside
-      className={`w-[210px] xl:w-[250px] 2xl:w-[280px] shrink-0 border-r flex flex-col h-full select-none transition-all duration-200 ${
+      className={`w-[210px] xl:w-[250px] 2xl:w-[280px] shrink-0 border-r flex flex-col h-full min-h-0 select-none transition-all duration-200 ${
         isLight
           ? "border-[rgba(0,0,0,0.08)] bg-[#EDE9E1] text-[#1E1F1D]"
           : "border-[rgba(241,235,221,0.06)] bg-[#141513] text-[#F1EBDD]"
@@ -176,7 +180,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     >
       {/* Top Brand Header */}
       <div
-        className={`p-4 border-b flex items-center justify-between ${
+        className={`p-4 border-b flex items-center justify-between shrink-0 ${
           isLight ? "border-[rgba(0,0,0,0.08)]" : "border-[rgba(241,235,221,0.06)]"
         }`}
       >
@@ -215,7 +219,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       </div>
 
       {/* Primary Action Button */}
-      <div className="p-4 pb-2 space-y-2">
+      <div className="p-4 pb-2 space-y-2 shrink-0">
         <NewMenu onCreate={onNewDoc} isLight={isLight} variant="full" />
 
         {/* Quick Search */}
@@ -239,100 +243,102 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         </div>
       </div>
 
-      {/* Main Nav Items */}
-      <div
-        className={`px-3 py-3 space-y-1 border-b ${
-          isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"
-        }`}
-      >
-        {mainNav.map((item) => {
-          const Icon = item.icon;
-          const active = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => {
-                onTabChange(item.id);
-                onSelectWorkspace("");
-              }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
-                active
-                  ? "bg-[#B86B3C]/15 text-[#B86B3C] border border-[#B86B3C]/30 font-semibold"
-                  : isLight
-                  ? "text-[#6B685F] hover:bg-black/5 hover:text-[#1E1F1D]"
-                  : "text-[#98958A] hover:bg-[rgba(241,235,221,0.04)] hover:text-[#F1EBDD]"
-              }`}
-            >
-              <Icon
-                className={`h-4 w-4 ${
-                  active
-                    ? "text-[#B86B3C]"
-                    : isLight
-                    ? "text-[#6B685F]"
-                    : "text-[#98958A]"
-                }`}
-              />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Workspaces List */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-1 no-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain sidebar-scroll">
+        {/* Main Nav Items */}
         <div
-          className={`flex items-center justify-between px-2 pb-1.5 text-[11px] font-semibold tracking-wider uppercase sora ${
-            isLight ? "text-[#6B685F]" : "text-[#98958A]"
+          className={`px-3 py-3 space-y-1 border-b ${
+            isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"
           }`}
         >
-          <span>Workspaces</span>
-          <button
-            onClick={onNewWorkspace}
-            className="hover:text-[#B86B3C] transition-colors p-1"
-            title="Create Workspace"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {workspaces.map((ws) => {
-          const isSelected = selectedWorkspace === ws.name;
-          return (
-            <button
-              key={ws.id}
-              onClick={() => onSelectWorkspace(ws.name)}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] transition-colors group ${
-                isSelected
-                  ? isLight
-                    ? "bg-black/8 text-[#1E1F1D] font-semibold"
-                    : "bg-[rgba(241,235,221,0.08)] text-[#F1EBDD] font-medium"
-                  : isLight
-                  ? "text-[#6B685F] hover:bg-black/4 hover:text-[#1E1F1D]"
-                  : "text-[#98958A] hover:bg-[rgba(241,235,221,0.03)] hover:text-[#F1EBDD]"
-              }`}
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: ws.color }}
-                />
-                <span className="truncate">{ws.name}</span>
-              </div>
-              <span
-                className={`text-[11px] ${
-                  isLight ? "text-[#6B685F]/70" : "text-[#98958A]/70"
+          {mainNav.map((item) => {
+            const Icon = item.icon;
+            const active = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onTabChange(item.id);
+                  onSelectWorkspace("");
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                  active
+                    ? "bg-[#B86B3C]/15 text-[#B86B3C] border border-[#B86B3C]/30 font-semibold"
+                    : isLight
+                    ? "text-[#6B685F] hover:bg-black/5 hover:text-[#1E1F1D]"
+                    : "text-[#98958A] hover:bg-[rgba(241,235,221,0.04)] hover:text-[#F1EBDD]"
                 }`}
               >
-                {ws.count}
-              </span>
+                <Icon
+                  className={`h-4 w-4 ${
+                    active
+                      ? "text-[#B86B3C]"
+                      : isLight
+                      ? "text-[#6B685F]"
+                      : "text-[#98958A]"
+                  }`}
+                />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Workspaces List */}
+        <div className="px-3 py-3 space-y-1">
+          <div
+            className={`flex items-center justify-between px-2 pb-1.5 text-[11px] font-semibold tracking-wider uppercase sora ${
+              isLight ? "text-[#6B685F]" : "text-[#98958A]"
+            }`}
+          >
+            <span>Workspaces</span>
+            <button
+              onClick={onNewWorkspace}
+              className="hover:text-[#B86B3C] transition-colors p-1"
+              title="Create Workspace"
+            >
+              <Plus className="h-3.5 w-3.5" />
             </button>
-          );
-        })}
+          </div>
+
+          {workspaces.map((ws) => {
+            const isSelected = selectedWorkspace === ws.name;
+            return (
+              <button
+                key={ws.id}
+                onClick={() => onSelectWorkspace(ws.name)}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] transition-colors group ${
+                  isSelected
+                    ? isLight
+                      ? "bg-black/8 text-[#1E1F1D] font-semibold"
+                      : "bg-[rgba(241,235,221,0.08)] text-[#F1EBDD] font-medium"
+                    : isLight
+                    ? "text-[#6B685F] hover:bg-black/4 hover:text-[#1E1F1D]"
+                    : "text-[#98958A] hover:bg-[rgba(241,235,221,0.03)] hover:text-[#F1EBDD]"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 truncate">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: ws.color }}
+                  />
+                  <span className="truncate">{ws.name}</span>
+                </div>
+                <span
+                  className={`text-[11px] ${
+                    isLight ? "text-[#6B685F]/70" : "text-[#98958A]/70"
+                  }`}
+                >
+                  {ws.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* User Profile Card & Sign out */}
       <div
-        className={`p-3 border-t flex flex-col gap-2 ${
+        className={`p-3 border-t flex flex-col gap-2 shrink-0 ${
           isLight
             ? "border-[rgba(0,0,0,0.08)] bg-[#E6E1D8]"
             : "border-[rgba(241,235,221,0.06)] bg-[#111210]"

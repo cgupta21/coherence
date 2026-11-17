@@ -558,7 +558,7 @@ function WorkspaceApp() {
         </div>
       )}
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden">
         <WorkspaceSidebar
           currentTab={currentTab}
           onTabChange={setCurrentTab}
