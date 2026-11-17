@@ -133,6 +133,30 @@ async function main() {
     await rail.unmount();
   });
 
+  await check("document cards label shared and personal access for owners and recipients", async () => {
+    const docs = [
+      doc("personal", "doc", { collaboratorCount: 0 }),
+      doc("shared", "doc", { collaboratorCount: 2 }),
+      doc("received", "note", { role: "editor", ownerName: "Asha" }),
+      doc("viewer", "sheet", { role: "viewer", ownerName: "Ravi", collaboratorCount: 1 }),
+      doc("local", "code", { pendingCreate: true }),
+      doc("old-cache", "slides"),
+    ];
+    for (const isLight of [false, true]) {
+      const m = await mount(<DocumentBrowser documents={docs} selectedDocId="shared" onSelectDoc={() => {}} onNewDoc={() => {}} onToggleStar={() => {}} onDeleteDoc={() => {}} activeFilterTitle="All Documents" isLight={isLight} />);
+      const badge = (id: string) => must(m.container, `[data-document-id="${id}"] [data-sharing-status]`);
+      assert.equal(badge("personal").textContent, "Personal");
+      assert.equal(badge("shared").textContent, "Shared");
+      assert.match(badge("shared").getAttribute("title") ?? "", /2 collaborators.*offline/);
+      assert.equal(badge("received").textContent, "Shared");
+      assert.match(badge("received").getAttribute("title") ?? "", /Shared by Asha.*editor access/);
+      assert.equal(badge("viewer").textContent, "Shared");
+      assert.equal(badge("local").textContent, "Personal");
+      assert.equal(badge("old-cache").textContent, "Sharing unknown", "old cached metadata must not mislabel a shared document as personal");
+      await m.unmount();
+    }
+  });
+
   await check("trash view: restore and delete forever", async () => {
     const log: string[] = [];
     const m = await mount(

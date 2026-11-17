@@ -9,7 +9,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
-  Users
+  Users,
+  Lock,
+  HelpCircle,
 } from "lucide-react";
 import { DocCategory, DocumentItem } from "@/types/workspace";
 import { KindIcon, NewMenu } from "./NewMenu";
@@ -146,10 +148,19 @@ export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
         ) : (
           documents.map((doc) => {
             const isSelected = selectedDocId === doc.id;
+            const isShared = doc.role !== "owner" || (doc.collaboratorCount ?? 0) > 0;
+            const sharingKnown = isShared || doc.collaboratorCount !== undefined || doc.pendingCreate;
+            const sharingLabel = isShared ? "Shared" : sharingKnown ? "Personal" : "Sharing unknown";
+            const sharingDescription = isShared
+              ? doc.role !== "owner"
+                ? `Shared by ${doc.ownerName}. You have ${doc.role} access.`
+                : `Shared with ${doc.collaboratorCount} collaborator${doc.collaboratorCount === 1 ? "" : "s"}, including those currently offline.`
+              : sharingKnown ? "Only you have access to this document." : "Reconnect to check who has access to this document.";
 
             return (
               <div
                 key={doc.id}
+                data-document-id={doc.id}
                 onClick={() => onSelectDoc(doc.id)}
                 className={`relative group rounded-xl p-3 cursor-pointer transition-all border ${
                   isSelected
@@ -233,6 +244,21 @@ export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
                     </button>
                   </div>
                   )}
+                </div>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <span
+                    data-sharing-status={isShared ? "shared" : sharingKnown ? "personal" : "unknown"}
+                    title={sharingDescription}
+                    aria-label={`${sharingLabel}: ${sharingDescription}`}
+                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                      isShared
+                        ? isLight ? "bg-[#5C7A9A]/12 text-[#385777]" : "bg-[#5C7A9A]/15 text-[#9CB8D5]"
+                        : isLight ? "bg-black/5 text-[#6B685F]" : "bg-white/5 text-[#A5A296]"
+                    }`}
+                  >
+                    {isShared ? <Users className="h-3 w-3" aria-hidden="true" /> : sharingKnown ? <Lock className="h-3 w-3" aria-hidden="true" /> : <HelpCircle className="h-3 w-3" aria-hidden="true" />}
+                    {sharingLabel}
+                  </span>
                 </div>
                 {/* Excerpt Snippet */}
                 <p

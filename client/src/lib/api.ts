@@ -122,6 +122,8 @@ export interface ApiDoc {
   starred: boolean;
   role: Role;
   ownerName: string;
+  /** People granted access, excluding the owner; absent in older device caches. */
+  collaboratorCount?: number;
 }
 export interface Collaborator {
   userId: string;

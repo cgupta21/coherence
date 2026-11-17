@@ -208,6 +208,7 @@ interface DocRow {
   deleted_at: number | null;
   role: Role;
   starred: boolean;
+  collaborator_count: number;
 }
 
 const serializeDoc = (r: DocRow) => ({
@@ -224,12 +225,15 @@ const serializeDoc = (r: DocRow) => ({
   starred: !!r.starred,
   role: r.role,
   ownerName: r.owner_name,
+  collaboratorCount: r.collaborator_count,
 });
 
 const DOC_SELECT = `
   SELECT d.*, u.name AS owner_name,
          CASE WHEN d.owner_id = $1 THEN 'owner' ELSE c.role END AS role,
-         EXISTS(SELECT 1 FROM favorites s WHERE s.doc_id = d.id AND s.user_id = $1) AS starred
+         EXISTS(SELECT 1 FROM favorites s WHERE s.doc_id = d.id AND s.user_id = $1) AS starred,
+         (SELECT COUNT(*)::int FROM document_collaborators collaborators
+          WHERE collaborators.doc_id = d.id AND collaborators.user_id <> d.owner_id) AS collaborator_count
   FROM documents d
   JOIN users u ON u.id = d.owner_id
   LEFT JOIN document_collaborators c ON c.doc_id = d.id AND c.user_id = $1

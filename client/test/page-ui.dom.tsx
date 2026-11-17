@@ -39,9 +39,12 @@ const { AuthProvider } = require("../src/context/AuthContext");
 
 const user = { id: "u1", name: "Chandan K", email: "c@x.dev", bio: "", organization: "", location: "" };
 const mk = (id: string, category: string, title: string, extra: Record<string, unknown> = {}) => ({
-  id, title, category, workspace: "Work", tags: [], content: `body of ${title}`, wordCount: 3, updatedAt: Date.now() - 60_000, deletedAt: null as number | null, starred: false, role: "owner", ownerName: "Chandan K", ...extra,
+  id, title, category, workspace: "Work", tags: [], content: `body of ${title}`, wordCount: 3, updatedAt: Date.now() - 60_000, deletedAt: null as number | null, starred: false, role: "owner", ownerName: "Chandan K", collaboratorCount: 0, ...extra,
 });
-let docs = [mk("a1aaaaaa", "doc", "Meeting notes"), mk("b2bbbbbb", "code", "Compiler project"), mk("c3cccccc", "slides", "Pitch deck"), mk("d4dddddd", "sheet", "Budget 2026"), mk("e5eeeeee", "note", "Idea")];
+let docs = [mk("a1aaaaaa", "doc", "Meeting notes", { collaboratorCount: 1 }), mk("b2bbbbbb", "code", "Compiler project"), mk("c3cccccc", "slides", "Pitch deck"), mk("d4dddddd", "sheet", "Budget 2026"), mk("e5eeeeee", "note", "Idea")];
+const sharedMembers = new Map<string, { userId: string; name: string; email: string; role: string }[]>([
+  ["a1aaaaaa", [{ userId: "u2", name: "Friend", email: "friend@sharing.test", role: "editor" }]],
+]);
 let trash: typeof docs = [];
 let failCreate = false;
 const calls = installFetch((c) => {
@@ -73,6 +76,20 @@ const calls = installFetch((c) => {
   }
   if (c.method === "PATCH") return { doc: docs[0] };
   if (url.endsWith("/activity")) return { activity: [] };
+  const sharing = /^\/api\/docs\/([^/]+)\/collaborators(?:\/([^/]+))?$/.exec(url);
+  if (sharing) {
+    const [, id, target] = sharing;
+    let members = sharedMembers.get(id) ?? [];
+    if (c.method === "GET") return { collaborators: [{ userId: user.id, name: user.name, email: user.email, role: "owner" }, ...members] };
+    if (c.method === "POST") {
+      const body = JSON.parse(String(c.body));
+      members = [{ userId: "u2", name: "Friend", email: body.email, role: body.role }];
+    }
+    if (c.method === "DELETE") members = members.filter((member) => member.userId !== target);
+    sharedMembers.set(id, members);
+    docs = docs.map((doc) => doc.id === id ? { ...doc, collaboratorCount: members.length } : doc);
+    return { ok: true };
+  }
   if (url.endsWith("/collaborators")) return { collaborators: [{ userId: "u1", name: "Chandan K", email: "c@x.dev", role: "owner" }] };
   return {};
 });
@@ -219,6 +236,27 @@ async function main() {
     assert.ok(listShows(c, "Idea"), "restored into the list again");
   });
 
+  await check("document sharing badges update immediately when access is removed or added", async () => {
+    await click(sidebarBtn(c, "All Documents"));
+    const badge = () => must(c, '[data-document-id="a1aaaaaa"] [data-sharing-status]');
+    assert.equal(badge().textContent, "Shared", "an owner's shared document is labelled in the list");
+    assert.equal(must(c, '[data-document-id="d4dddddd"] [data-sharing-status]').textContent, "Personal");
+    await click(must(c, '[data-document-id="a1aaaaaa"] h3'));
+    await settle(80);
+    await click(qa(c, "button").find((button) => button.textContent === "Share")!);
+    const dialog = must(c, '[role="dialog"][aria-label="Share document"]');
+    await settle(50);
+    await click(mustLabel(dialog, "Remove access"));
+    await settle(80);
+    assert.equal(badge().textContent, "Personal", "removing the last collaborator updates the list without a reload");
+    await setValue(must(dialog, 'input[type="email"]'), "friend@sharing.test");
+    await click(must(dialog, 'button[type="submit"]'));
+    await settle(80);
+    assert.equal(badge().textContent, "Shared", "inviting someone updates the list without a reload");
+    assert.match(badge().getAttribute("title") ?? "", /1 collaborator/);
+    await click(mustLabel(dialog, "Close"));
+  });
+
   await check("workspace creation uses an accessible app dialog with cancel, errors and retry", async () => {
     win.prompt = () => { throw new Error("Workspace creation must not use a browser prompt"); };
     let failWorkspace = true;
@@ -241,7 +279,7 @@ async function main() {
     await key(input, "Escape");
     assert.equal(q(document, '[role="dialog"]'), null, "Escape dismisses the dialog");
     assert.equal(document.activeElement, trigger, "focus returns to the create button");
-    assert.equal(workspaceCalls.filter((call) => call.method === "POST").length, 0, "cancel sends no creation request");
+    assert.equal(workspaceCalls.filter((call) => call.method === "POST" && call.url.endsWith("/api/workspaces")).length, 0, "cancel sends no creation request");
 
     await click(trigger);
     dialog = must(document, '[role="dialog"][aria-modal="true"]');
@@ -259,7 +297,7 @@ async function main() {
     await settle(80);
     assert.ok(listShows(c, "Side project"));
     assert.equal(q(document, '[role="dialog"]'), null, "successful creation closes the dialog");
-    const requests = workspaceCalls.filter((call) => call.method === "POST");
+    const requests = workspaceCalls.filter((call) => call.method === "POST" && call.url.endsWith("/api/workspaces"));
     assert.equal(requests.length, 2, "one request per submission");
     assert.equal(JSON.parse(String(requests[1].body)).name, "Side project", "names are trimmed before sending");
   });

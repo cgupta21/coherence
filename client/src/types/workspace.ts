@@ -16,6 +16,8 @@ export interface DocumentItem {
   tags: string[];
   role: DocRole;
   ownerName: string;
+  /** People granted access, excluding the owner; absent in older device caches. */
+  collaboratorCount?: number;
   deletedAt?: number | null;
   /** created offline — the server will get it when the connection returns */
   pendingCreate?: boolean;

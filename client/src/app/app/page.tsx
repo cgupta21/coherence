@@ -33,6 +33,7 @@ const toItem = (d: LocalDoc, now: number): DocumentItem => ({
   tags: d.tags,
   role: d.role,
   ownerName: d.ownerName,
+  collaboratorCount: d.collaboratorCount,
   deletedAt: d.deletedAt,
   pendingCreate: d.pendingCreate,
 });
@@ -332,6 +333,8 @@ function WorkspaceApp() {
       const [a, c] = await Promise.all([api.activity(activeId), api.collaborators(activeId)]);
       setActivityServer(a.activity);
       setMembers(c.collaborators);
+      const collaboratorCount = c.collaborators.filter((member) => member.role !== "owner").length;
+      setDocs((prev) => prev.map((doc) => doc.id === activeId && doc.collaboratorCount !== collaboratorCount ? { ...doc, collaboratorCount } : doc));
     } catch {
       /* offline or no access: keep what we have */
     }
@@ -420,6 +423,7 @@ function WorkspaceApp() {
       starred: false,
       role: "owner",
       ownerName: user.name,
+      collaboratorCount: 0,
       pendingCreate: true,
     };
     // queue first (survives a refresh), then try to reach the server right away
