@@ -9,6 +9,7 @@ import {
   act,
   byLabel,
   click,
+  document,
   finish,
   installFetch as baseInstallFetch,
   key,
@@ -402,6 +403,10 @@ async function main() {
     // Owner deletes peer's message
     const delBtn = mustLabel(m.container, "Delete message (as owner)");
     await click(delBtn);
+    await click(must(document, '[role="dialog"] [data-cancel]'));
+    assert.equal(deleted, false, "cancelling keeps the message");
+    await click(delBtn);
+    await click(must(document, '[role="dialog"] button[type="submit"]'));
     await settle(50);
     assert.ok(deleted, "DELETE called for peer message by owner");
     assert.ok(m.container.textContent?.includes("This message was deleted"), "soft-delete text rendered");

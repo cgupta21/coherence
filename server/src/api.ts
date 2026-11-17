@@ -713,6 +713,29 @@ route("POST", "/api/workspaces", true, async ({ user, body }) => {
   return { workspace: ws };
 });
 
+route("DELETE", "/api/workspaces/:id", true, async ({ user, params }) => {
+  // Workspaces group documents by name. Preserve documents, and keep their
+  // assignment if another workspace with the same name remains for this owner.
+  const removed = await db.get<{ id: string; name: string; documents_unassigned: boolean }>(
+    `WITH removed AS (
+       DELETE FROM workspaces WHERE id = $1 AND owner_id = $2 RETURNING id, name
+     ), unassigned AS (
+       UPDATE documents SET workspace = ''
+       WHERE owner_id = $2 AND workspace IN (SELECT name FROM removed)
+         AND NOT EXISTS (
+           SELECT 1 FROM workspaces w WHERE w.owner_id = $2 AND w.name = documents.workspace AND w.id <> $1
+         )
+       RETURNING id
+     )
+     SELECT id, name, NOT EXISTS (
+       SELECT 1 FROM workspaces w WHERE w.owner_id = $2 AND w.name = removed.name AND w.id <> $1
+     ) AS documents_unassigned FROM removed`,
+    [params[0], user!.id]
+  );
+  if (!removed) throw notFound("Workspace not found");
+  return { id: removed.id, name: removed.name, documentsUnassigned: removed.documents_unassigned };
+});
+
 // --- documents ---
 route("GET", "/api/docs", true, async ({ user, url }) => {
   const trash = url.searchParams.get("trash") === "1";

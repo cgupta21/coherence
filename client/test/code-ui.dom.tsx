@@ -46,7 +46,7 @@ const withPath = (f: File, p: string) => {
 };
 
 async function main() {
-  win.confirm = () => true;
+  win.confirm = () => { throw new Error("Use app confirmations"); };
 
   await check("opens README.md automatically and shows it in the editor", async () => {
     const s = setup();
@@ -99,11 +99,11 @@ async function main() {
     assert.equal(q(m.container, '[data-path="lib/c.txt"]'), null, "children hidden when collapsed");
     await click(row(m.container, "lib"));
     assert.ok(q(m.container, '[data-path="lib/c.txt"]'));
-    win.confirm = () => false;
     await click(must(row(m.container, "lib/c.txt"), 'button[title="Delete file"]'));
+    await click(must(document, '[role="dialog"] [data-cancel]'));
     assert.ok(s.files().includes("lib/c.txt"), "cancelled delete keeps the file");
-    win.confirm = () => true;
     await click(must(row(m.container, "lib"), 'button[title="Delete folder"]'));
+    await click(must(document, '[role="dialog"] button[type="submit"]'));
     assert.deepEqual(s.files(), ["README.md"]);
     await m.unmount();
   });

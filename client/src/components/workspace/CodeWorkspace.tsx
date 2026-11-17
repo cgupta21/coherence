@@ -49,6 +49,7 @@ import {
 import { CodeEditor } from "./CodeEditor";
 import { AssetViewer } from "./AssetViewer";
 import { kindOf, uploadMany } from "@/lib/media";
+import { useAppDialog } from "@/components/common/AppDialog";
 
 interface Props {
   docId: string;
@@ -90,6 +91,7 @@ async function readDropped(items: DataTransferItemList): Promise<UploadEntry[]> 
 }
 
 export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit, isLight, peers, banner, onContent, toast }) => {
+  const { confirmDialog, dialog } = useAppDialog(isLight);
   const [version, setVersion] = useState(0);
   const [tabs, setTabs] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
@@ -219,10 +221,10 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
     else setDraft(null);
   };
 
-  const remove = (node: TreeNode) => {
+  const remove = async (node: TreeNode) => {
     if (!canEdit) return toast("You have view-only access to this workspace");
     const what = node.type === "folder" ? `the folder “${node.name}” and everything in it` : `“${node.name}”`;
-    if (window.confirm(`Delete ${what}? Your friends will see it disappear too.`)) deletePath(ydoc, node.path);
+    if (await confirmDialog({ title: node.type === "folder" ? "Delete folder?" : "Delete file?", description: `Delete ${what}? Your collaborators will see it disappear too.`, confirmLabel: "Delete", danger: true })) deletePath(ydoc, node.path);
   };
 
   const runImport = useCallback(
@@ -591,6 +593,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           </div>
         </div>
       )}
+      {dialog}
     </div>
   );
 };

@@ -19,11 +19,13 @@ import {
 } from "lucide-react";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { Toast } from "@/components/common/Toast";
+import { useAppDialog } from "@/components/common/AppDialog";
 import { useTheme
 } from "@/context/ThemeContext";
 
 export default function ProfilePage() {
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const { confirmDialog, promptDialog, dialog } = useAppDialog(resolvedTheme === "light");
 
   // Profile Form State
   const router = useRouter();
@@ -78,6 +80,7 @@ export default function ProfilePage() {
       }`}
     >
       <Toast message={toastMessage} />
+      {dialog}
 
       {/* Top Header */}
       <header
@@ -168,9 +171,7 @@ export default function ProfilePage() {
 
           <button
             onClick={async () => {
-              const url = window.prompt(
-                "Paste an image URL for your avatar (leave blank to remove it)"
-              );
+              const url = await promptDialog({ title: "Change avatar", description: "Paste an image URL, or leave it blank to remove your avatar.", inputLabel: "Image URL", inputType: "url", allowEmpty: true, maxLength: 2000, confirmLabel: "Save avatar" });
               if (url === null) return;
               try {
                 await updateProfile({ avatar: url.trim() || null });
@@ -473,11 +474,9 @@ export default function ProfilePage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      "Remove all offline copies from this device? Edits you made offline that have not synced yet will be lost."
-                    )
+                    await confirmDialog({ title: "Clear offline data?", description: "Remove all offline copies from this device? Edits that have not synced yet will be lost.", confirmLabel: "Clear offline data", danger: true })
                   ) {
                     wipeLocalData(true);
                     showToast("Local caches cleared");

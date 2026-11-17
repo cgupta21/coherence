@@ -173,6 +173,8 @@ export const api = {
   workspaces: () => request<{ workspaces: { id: string; name: string; color: string }[] }>("/api/workspaces"),
   createWorkspace: (name: string) =>
     request<{ workspace: { id: string; name: string; color: string } }>("/api/workspaces", "POST", { name }),
+  deleteWorkspace: (id: string) =>
+    request<{ id: string; name: string; documentsUnassigned: boolean }>(`/api/workspaces/${encodeURIComponent(id)}`, "DELETE"),
 
   docs: (trash = false) => request<{ docs: ApiDoc[] }>(`/api/docs${trash ? "?trash=1" : ""}`),
   createDoc: (b: { id?: string; title?: string; category: DocCategory; workspace: string; clientInitialized?: boolean }) =>

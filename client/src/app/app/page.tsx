@@ -8,6 +8,7 @@ import { DocumentBrowser } from "@/components/workspace/DocumentBrowser";
 import { DocumentEditor } from "@/components/workspace/DocumentEditor";
 import { DocumentMetaPanel } from "@/components/workspace/DocumentMetaPanel";
 import { Toast } from "@/components/common/Toast";
+import { useAppDialog } from "@/components/common/AppDialog";
 import { DocCategory, DocumentItem, WorkspaceFolder } from "@/types/workspace";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -50,11 +51,13 @@ function WorkspaceApp() {
   const { resolvedTheme } = useTheme();
   const { user, ready, validated } = useAuth();
   const isLight = resolvedTheme === "light";
+  const { confirmDialog, dialog } = useAppDialog(isLight);
 
   const [docs, setDocs] = useState<LocalDoc[]>([]);
   const [trashDocs, setTrashDocs] = useState<LocalDoc[]>([]);
   const [wsList, setWsList] = useState<WsInfo[]>([]);
   const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
+  const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>("all");
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
@@ -121,9 +124,12 @@ function WorkspaceApp() {
     setFocusMode(!focusMode);
   };
 
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   const showToast = useCallback((msg: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
+    toastTimer.current = setTimeout(() => setToastMessage(null), 2500);
   }, []);
 
   // ---- session guard ----
@@ -242,6 +248,10 @@ function WorkspaceApp() {
     const t = setTimeout(() => docCache.save(user.id, docs), 600);
     return () => clearTimeout(t);
   }, [docs, user, loaded]);
+
+  useEffect(() => {
+    if (user && loaded) wsCache.save(user.id, wsList);
+  }, [wsList, user, loaded]);
 
   // ---- derived lists ----
   const documents: DocumentItem[] = useMemo(
@@ -494,7 +504,7 @@ function WorkspaceApp() {
 
   const handlePurgeDocument = async (docId: string) => {
     if (!needOnline("deleting")) return;
-    if (!window.confirm("Delete this document forever? This cannot be undone.")) return;
+    if (!(await confirmDialog({ title: "Delete document forever?", description: "This document and its history will be permanently deleted. This cannot be undone.", confirmLabel: "Delete forever", danger: true }))) return;
     try {
       await api.purgeDoc(docId);
       setTrashDocs((prev) => prev.filter((d) => d.id !== docId));
@@ -515,6 +525,36 @@ function WorkspaceApp() {
     setWsList((prev) => [...prev, workspace]);
     setSelectedWorkspace(workspace.name);
     showToast("Workspace created");
+  };
+
+  const handleDeleteWorkspace = async (id: string) => {
+    const workspace = wsList.find((item) => item.id === id);
+    if (!workspace || deletingWorkspaceId || !needOnline("deleting a workspace")) return;
+    if (!(await confirmDialog({
+      title: "Delete workspace?",
+      description: `Delete “${workspace.name}” from your workspaces? Its documents will be kept in All Documents.`,
+      confirmLabel: "Delete workspace", danger: true,
+    }))) return;
+    setDeletingWorkspaceId(id);
+    try {
+      const result = await api.deleteWorkspace(id);
+      setWsList((prev) => prev.filter((item) => item.id !== id));
+      if (result.documentsUnassigned) {
+        const unassign = (items: LocalDoc[]) => items.map((doc) => doc.role === "owner" && doc.workspace === result.name ? { ...doc, workspace: "" } : doc);
+        setDocs(unassign);
+        setTrashDocs(unassign);
+        if (user) pendingCreates.save(user.id, pendingCreates.load(user.id).map((doc) => doc.workspace === result.name ? { ...doc, workspace: "" } : doc));
+        if (selectedWorkspace === result.name) {
+          setSelectedWorkspace("");
+          setCurrentTab("all");
+        }
+      }
+      showToast("Workspace deleted. Your documents are kept.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not delete the workspace");
+    } finally {
+      setDeletingWorkspaceId(null);
+    }
   };
 
   const handleToggleOnline = () => {
@@ -547,6 +587,7 @@ function WorkspaceApp() {
       }`}
     >
       <Toast message={toastMessage} />
+      {dialog}
       {showCreateWorkspace && (
         <CreateWorkspaceDialog
           isLight={isLight}
@@ -577,6 +618,8 @@ function WorkspaceApp() {
           onSelectWorkspace={setSelectedWorkspace}
           onNewDoc={handleCreateDocument}
           onNewWorkspace={handleNewWorkspace}
+          onDeleteWorkspace={handleDeleteWorkspace}
+          deletingWorkspaceId={deletingWorkspaceId}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           isOnline={isOnline}

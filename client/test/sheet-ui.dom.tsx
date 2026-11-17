@@ -6,7 +6,7 @@ import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { SheetEditor } from "../src/components/workspace/SheetEditor";
 import { cellsOf, fmtOf, getSheets, newSheetMap, parseStyle, readInfo, setCells } from "../src/lib/sheet/model";
 import { textField } from "../src/lib/sync/textFields";
-import { act, byLabel, check, choose, click, clipboard, dblclick, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer } from "./ui";
+import { act, byLabel, check, choose, click, clipboard, dblclick, document, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer } from "./ui";
 
 function setup(canEdit = true) {
   const ydoc = new Y.Doc();
@@ -316,8 +316,8 @@ async function main() {
     await setValue(mustLabel(m.container, "Sheet name"), "Sheet1");
     await key(mustLabel(m.container, "Sheet name"), "Enter");
     assert.ok(s.toasts.some((t) => /already has that name/.test(t)), "duplicate names are refused");
-    (globalThis as { window: Window }).window.confirm = () => true;
     await click(mustLabel(m.container, "Delete sheet Budget 2025"));
+    await click(must(document, '[role="dialog"] button[type="submit"]'));
     assert.equal(getSheets(s.ydoc).length, 1);
     await m.unmount();
   });

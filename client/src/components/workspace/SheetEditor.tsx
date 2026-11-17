@@ -70,6 +70,7 @@ import {
   type SheetStyle,
 } from "@/lib/sheet/model";
 import { importCsv, importXlsx, plainToMap } from "@/lib/sheet/xlsx";
+import { useAppDialog } from "@/components/common/AppDialog";
 
 interface Props {
   ydoc: Y.Doc;
@@ -112,6 +113,7 @@ const TB: React.FC<{ isLight: boolean; title: string; onClick: () => void; activ
 const Sep: React.FC<{ isLight: boolean }> = ({ isLight }) => <span className={`h-5 w-px mx-1 ${isLight ? "bg-black/10" : "bg-white/10"}`} />;
 
 export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight, peers, banner, onContent, toast, markEditing, onSheetChange }) => {
+  const { confirmDialog, dialog } = useAppDialog(isLight);
   const sheets = useMemo(() => getSheets(ydoc), [ydoc]);
   const [version, setVersion] = useState(0);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -566,11 +568,12 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       setAnchor({ r: 0, c: 0 });
       setActive({ r: 0, c: 0 });
     });
-  const removeSheet = (s: Y.Map<unknown>) => {
+  const removeSheet = async (s: Y.Map<unknown>) => {
     if (sheets.length <= 1) return toast("A spreadsheet needs at least one sheet");
-    if (!window.confirm(`Delete the sheet “${readInfo(s).name}”?`)) return;
+    if (!(await confirmDialog({ title: "Delete sheet?", description: `Delete “${readInfo(s).name}” and its cells? You can undo this change.`, confirmLabel: "Delete sheet", danger: true }))) return;
     apply(() => {
       const i = sheets.toArray().indexOf(s);
+      if (i < 0 || sheets.length <= 1) return;
       ydoc.transact(() => sheets.delete(i, 1), LOCAL);
     });
   };
@@ -1075,6 +1078,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
           {stats ? `Sum ${formatValue(stats.sum)} · Average ${formatValue(Math.round(stats.avg * 1e6) / 1e6)} · Count ${stats.n}` : `${info.nrows} rows × ${info.ncols} columns`}
         </div>
       </div>
+      {dialog}
     </div>
   );
 };

@@ -20,6 +20,7 @@ import {
   Trash2,
   Users,
   LogOut,
+  Loader2,
 } from "lucide-react";
 import { DocCategory, WorkspaceFolder } from "@/types/workspace";
 import { NewMenu } from "./NewMenu";
@@ -33,6 +34,8 @@ interface WorkspaceSidebarProps {
   onSelectWorkspace: (name: string) => void;
   onNewDoc: (category: DocCategory) => void;
   onNewWorkspace: () => void;
+  onDeleteWorkspace?: (id: string) => void;
+  deletingWorkspaceId?: string | null;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   isOnline: boolean;
@@ -52,6 +55,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   onSelectWorkspace,
   onNewDoc,
   onNewWorkspace,
+  onDeleteWorkspace,
+  deletingWorkspaceId,
   searchQuery,
   onSearchChange,
   isOnline,
@@ -303,34 +308,49 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           {workspaces.map((ws) => {
             const isSelected = selectedWorkspace === ws.name;
             return (
-              <button
-                key={ws.id}
-                onClick={() => onSelectWorkspace(ws.name)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] transition-colors group ${
-                  isSelected
-                    ? isLight
-                      ? "bg-black/8 text-[#1E1F1D] font-semibold"
-                      : "bg-[rgba(241,235,221,0.08)] text-[#F1EBDD] font-medium"
-                    : isLight
-                    ? "text-[#6B685F] hover:bg-black/4 hover:text-[#1E1F1D]"
-                    : "text-[#98958A] hover:bg-[rgba(241,235,221,0.03)] hover:text-[#F1EBDD]"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  <span
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: ws.color }}
-                  />
-                  <span className="truncate">{ws.name}</span>
-                </div>
-                <span
-                  className={`text-[11px] ${
-                    isLight ? "text-[#6B685F]/70" : "text-[#98958A]/70"
+              <div key={ws.id} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onSelectWorkspace(ws.name)}
+                  className={`flex-1 min-w-0 flex items-center justify-between px-3 py-2 rounded-lg text-[12.5px] transition-colors group ${
+                    isSelected
+                      ? isLight
+                        ? "bg-black/8 text-[#1E1F1D] font-semibold"
+                        : "bg-[rgba(241,235,221,0.08)] text-[#F1EBDD] font-medium"
+                      : isLight
+                      ? "text-[#6B685F] hover:bg-black/4 hover:text-[#1E1F1D]"
+                      : "text-[#98958A] hover:bg-[rgba(241,235,221,0.03)] hover:text-[#F1EBDD]"
                   }`}
                 >
-                  {ws.count}
-                </span>
-              </button>
+                  <div className="flex items-center gap-2.5 truncate">
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: ws.color }}
+                    />
+                    <span className="truncate">{ws.name}</span>
+                  </div>
+                  <span
+                    className={`text-[11px] ${
+                      isLight ? "text-[#6B685F]/70" : "text-[#98958A]/70"
+                    }`}
+                  >
+                    {ws.count}
+                  </span>
+                </button>
+                {onDeleteWorkspace && (
+                  <button
+                    type="button"
+                    aria-label={`Delete workspace ${ws.name}`}
+                    title={`Delete workspace ${ws.name}`}
+                    disabled={!isOnline || !!deletingWorkspaceId}
+                    aria-busy={deletingWorkspaceId === ws.id}
+                    onClick={() => onDeleteWorkspace(ws.id)}
+                    className={`shrink-0 rounded-lg p-1.5 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed ${isLight ? "text-[#6B685F]" : "text-[#98958A]"}`}
+                  >
+                    {deletingWorkspaceId === ws.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>

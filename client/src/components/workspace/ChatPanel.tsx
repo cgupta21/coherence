@@ -15,6 +15,7 @@ import {
 import { api, type ChatMessage } from "@/lib/api";
 import type { SyncProvider, ChatBroadcastEvent } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
+import { useAppDialog } from "@/components/common/AppDialog";
 
 export interface ClientMessage extends ChatMessage {
   localStatus?: "sending" | "sent" | "failed";
@@ -122,6 +123,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onUnreadChanged,
   onClose,
 }) => {
+  const { confirmDialog, showMessage, dialog } = useAppDialog(isLight);
   const [messages, setMessages] = useState<ClientMessage[]>([]);
   const [inputText, setInputText] = useState("");
   const [hasMore, setHasMore] = useState(false);
@@ -429,13 +431,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       setEditingId(null);
       setEditText("");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Could not edit message");
+      void showMessage({ title: "Could not edit message", description: err instanceof Error ? err.message : "Please try again." });
     }
   };
 
   // Delete message
   const handleDeleteMessage = async (messageId: string) => {
-    if (!window.confirm("Delete this message?")) return;
+    if (!(await confirmDialog({ title: "Delete message?", description: "This message will be removed from the conversation for everyone.", confirmLabel: "Delete message", danger: true }))) return;
     try {
       await api.deleteChat(docId, messageId);
       setMessages((prev) =>
@@ -444,7 +446,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         )
       );
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Could not delete message");
+      void showMessage({ title: "Could not delete message", description: err instanceof Error ? err.message : "Please try again." });
     }
   };
 
@@ -782,6 +784,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </button>
         </div>
       </form>
+      {dialog}
     </div>
   );
 };

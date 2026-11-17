@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { win } from "./ui";
+import { wsCache } from "../src/lib/offlineStore";
 
 // ---- environment the page expects from Next.js and the browser
 (win as unknown as { matchMedia: unknown }).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -261,6 +262,51 @@ async function main() {
     const requests = workspaceCalls.filter((call) => call.method === "POST");
     assert.equal(requests.length, 2, "one request per submission");
     assert.equal(JSON.parse(String(requests[1].body)).name, "Side project", "names are trimmed before sending");
+  });
+
+  await check("workspace deletion confirms, handles failures, and preserves documents", async () => {
+    win.confirm = () => { throw new Error("Workspace deletion must use an app dialog"); };
+    let failDelete = true;
+    const workspaceCalls = installFetch((cc) => {
+      const url = cc.url.replace("http://localhost:4000", "");
+      if (url === "/api/workspaces/w1" && cc.method === "DELETE") {
+        if (failDelete) return { __status: 503, error: "Workspace deletion unavailable" };
+        docs = docs.map((item) => item.workspace === "Work" ? { ...item, workspace: "" } : item);
+        return { id: "w1", name: "Work", documentsUnassigned: true };
+      }
+      return { docs, user, workspaces: [{ id: "w1", name: "Work", color: "#B86B3C" }, { id: "w2", name: "Side project", color: "#7A8B6F" }], doc: docs[0], collaborators: [], activity: [] };
+    });
+    // Select the folder before deleting, so a successful deletion returns to All Documents.
+    const trigger = mustLabel(c, "Delete workspace Work");
+    await click(trigger.previousElementSibling!);
+    await act(async () => trigger.focus());
+    await click(trigger);
+    let dialog = must(document, '[role="dialog"][aria-modal="true"]');
+    assert.match(dialog.textContent ?? "", /documents will be kept/);
+    assert.equal(document.activeElement, must(dialog, '[data-cancel]'), "cancel receives initial focus");
+    await key(document.activeElement!, "Escape");
+    assert.equal(q(document, '[role="dialog"]'), null);
+    assert.equal(document.activeElement, trigger, "focus returns after cancellation");
+    assert.equal(workspaceCalls.filter((call) => call.method === "DELETE").length, 0);
+
+    await click(trigger);
+    dialog = must(document, '[role="dialog"]');
+    await click(must(dialog, 'button[type="submit"]'));
+    await settle(80);
+    assert.ok(byLabel(c, "Delete workspace Work"), "failed deletion keeps the workspace");
+    assert.equal(workspaceCalls.filter((call) => call.method === "DELETE").length, 1, JSON.stringify(workspaceCalls));
+    assert.match(c.textContent ?? "", /Workspace deletion unavailable/, `status: ${q(c, '[role="status"]')?.textContent}`);
+
+    failDelete = false;
+    await click(trigger);
+    await click(must(document, '[role="dialog"] button[type="submit"]'));
+    await settle(80);
+    assert.equal(byLabel(c, "Delete workspace Work"), null, "deleted workspace leaves the sidebar");
+    assert.ok(byLabel(c, "Delete workspace Side project"), "other folders remain");
+    assert.ok(listShows(c, "Meeting notes") && listShows(c, "Idea"), "documents remain visible in All Documents");
+    assert.equal(workspaceCalls.filter((call) => call.method === "DELETE").length, 2);
+    assert.equal(workspaceCalls.filter((call) => call.method === "DELETE" && call.url.includes("/api/docs/")).length, 0, "no documents are deleted");
+    assert.ok(!wsCache.load(user.id).some((workspace) => workspace.id === "w1"), "deleted folder stays removed for offline startup");
   });
 
   void titles;

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { X, History, RotateCcw, Plus } from "lucide-react";
 import { api, type Role, type SnapshotInfo } from "@/lib/api";
 import { relativeTime } from "@/lib/time";
+import { useAppDialog } from "@/components/common/AppDialog";
 
 interface Props {
   docId: string;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline, onClose, toast }) => {
+  const { confirmDialog, dialog } = useAppDialog(isLight);
   const [snaps, setSnaps] = useState<SnapshotInfo[]>([]);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,9 +54,11 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
   const restore = async (s: SnapshotInfo) => {
     if (!isOnline) return toast("You're offline — restoring needs a connection");
     if (
-      !window.confirm(
-        `Restore “${s.name}”? The current text will be replaced for everyone (a safety snapshot of the current text is saved first).`
-      )
+      !(await confirmDialog({
+        title: "Restore snapshot?",
+        description: `Restore “${s.name}”? The current document will be replaced for everyone. A safety snapshot is saved first.`,
+        confirmLabel: "Restore snapshot",
+      }))
     )
       return;
     setBusy(true);
@@ -77,6 +81,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
 
   return (
     <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-4" onMouseDown={onClose}>
+      {dialog}
       <div
         role="dialog"
         aria-label="Version history"
