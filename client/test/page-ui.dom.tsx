@@ -28,7 +28,7 @@ const navPath = require.resolve("next/navigation");
 const langPath = require.resolve("../src/lib/code/languages");
 (require.cache as Record<string, unknown>)[langPath] = { id: langPath, filename: langPath, loaded: true, exports: { loadLanguage: async () => null } };
 
-import { check, click, document, finish, installFetch, mount, must, mustLabel, pointer, q, qa, setValue, settle, byLabel, act } from "./ui";
+import { check, click, document, finish, installFetch, key, mount, must, mustLabel, pointer, q, qa, setValue, settle, byLabel, act } from "./ui";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const Page = require("../src/app/app/page").default;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -218,16 +218,49 @@ async function main() {
     assert.ok(listShows(c, "Idea"), "restored into the list again");
   });
 
-  await check("a new workspace can be created", async () => {
-    (win as unknown as { prompt: () => string }).prompt = () => "Side project";
-    installFetch((cc) => {
+  await check("workspace creation uses an accessible app dialog with cancel, errors and retry", async () => {
+    win.prompt = () => { throw new Error("Workspace creation must not use a browser prompt"); };
+    let failWorkspace = true;
+    const workspaceCalls = installFetch((cc) => {
       const url = cc.url.replace("http://localhost:4000", "");
-      if (url === "/api/workspaces" && cc.method === "POST") return { workspace: { id: "w2", name: "Side project", color: "#7A8B6F" } };
+      if (url === "/api/workspaces" && cc.method === "POST") {
+        if (failWorkspace) return { __status: 503, error: "Please try again" };
+        return { workspace: { id: "w2", name: "Side project", color: "#7A8B6F" } };
+      }
       return { docs, user, workspaces: [], doc: docs[0], collaborators: [], activity: [] };
     });
-    await click(mustLabel(c, "Create Workspace"));
+    const trigger = mustLabel(c, "Create Workspace");
+    await act(async () => trigger.focus());
+    await click(trigger);
+    let dialog = must(document, '[role="dialog"][aria-modal="true"]');
+    let input = must<HTMLInputElement>(dialog, "input");
+    assert.equal(document.activeElement, input, "name input receives focus");
+    assert.equal(must<HTMLButtonElement>(dialog, 'button[type="submit"]').disabled, true, "blank names cannot be submitted");
+    await setValue(input, "Cancelled workspace");
+    await key(input, "Escape");
+    assert.equal(q(document, '[role="dialog"]'), null, "Escape dismisses the dialog");
+    assert.equal(document.activeElement, trigger, "focus returns to the create button");
+    assert.equal(workspaceCalls.filter((call) => call.method === "POST").length, 0, "cancel sends no creation request");
+
+    await click(trigger);
+    dialog = must(document, '[role="dialog"][aria-modal="true"]');
+    input = must<HTMLInputElement>(dialog, "input");
+    assert.equal(input.value, "", "reopening starts with a fresh form");
+    await setValue(input, "  Side project  ");
+    await click(must(dialog, 'button[type="submit"]'));
+    await settle(80);
+    assert.equal(must(dialog, '[role="alert"]').textContent, "Please try again");
+    assert.equal(input.value, "  Side project  ", "failed creation preserves the entered name");
+    assert.ok(dialog.isConnected, "errors keep the dialog open for retry");
+
+    failWorkspace = false;
+    await click(must(dialog, 'button[type="submit"]'));
     await settle(80);
     assert.ok(listShows(c, "Side project"));
+    assert.equal(q(document, '[role="dialog"]'), null, "successful creation closes the dialog");
+    const requests = workspaceCalls.filter((call) => call.method === "POST");
+    assert.equal(requests.length, 2, "one request per submission");
+    assert.equal(JSON.parse(String(requests[1].body)).name, "Side project", "names are trimmed before sending");
   });
 
   void titles;

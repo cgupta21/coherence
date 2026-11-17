@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkspaceSidebar } from "@/components/workspace/WorkspaceSidebar";
+import { CreateWorkspaceDialog } from "@/components/workspace/CreateWorkspaceDialog";
 import { DocumentBrowser } from "@/components/workspace/DocumentBrowser";
 import { DocumentEditor } from "@/components/workspace/DocumentEditor";
 import { DocumentMetaPanel } from "@/components/workspace/DocumentMetaPanel";
@@ -53,6 +54,7 @@ function WorkspaceApp() {
   const [docs, setDocs] = useState<LocalDoc[]>([]);
   const [trashDocs, setTrashDocs] = useState<LocalDoc[]>([]);
   const [wsList, setWsList] = useState<WsInfo[]>([]);
+  const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>("all");
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
@@ -502,17 +504,17 @@ function WorkspaceApp() {
     }
   };
 
-  const handleNewWorkspace = async () => {
+  const handleNewWorkspace = () => {
     if (!needOnline("creating a workspace")) return;
-    const name = window.prompt("Workspace name");
-    if (!name?.trim()) return;
-    try {
-      const { workspace } = await api.createWorkspace(name.trim());
-      setWsList((prev) => [...prev, workspace]);
-      setSelectedWorkspace(workspace.name);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : "Could not create the workspace");
-    }
+    setShowCreateWorkspace(true);
+  };
+
+  const createWorkspace = async (name: string) => {
+    if (!isOnline) throw new Error("You're offline. Connect to create a workspace.");
+    const { workspace } = await api.createWorkspace(name);
+    setWsList((prev) => [...prev, workspace]);
+    setSelectedWorkspace(workspace.name);
+    showToast("Workspace created");
   };
 
   const handleToggleOnline = () => {
@@ -545,6 +547,14 @@ function WorkspaceApp() {
       }`}
     >
       <Toast message={toastMessage} />
+      {showCreateWorkspace && (
+        <CreateWorkspaceDialog
+          isLight={isLight}
+          isOnline={isOnline}
+          onCreate={createWorkspace}
+          onClose={() => setShowCreateWorkspace(false)}
+        />
+      )}
 
       {sessionOffline && (
         <div
