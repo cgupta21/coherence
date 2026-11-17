@@ -1,6 +1,7 @@
 import type { NodeViewRenderer } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { resolveSrc } from "./media";
+import { mediaMoveHandle } from "./mediaMoveHandle";
 
 export const mediaWidth = (value: unknown): number | null => {
   const width = Number(value);
@@ -32,6 +33,7 @@ export function resizableMediaView(tag: "img" | "video"): NodeViewRenderer {
     }
     const controls = document.createElement("div");
     controls.className = "coh-media-size-controls";
+    const move = mediaMoveHandle({ editor, getPos, view }, dom, kind, controls);
     const label = document.createElement("span");
     label.textContent = "Width (px)";
     const input = document.createElement("input");
@@ -125,12 +127,12 @@ export function resizableMediaView(tag: "img" | "video"): NodeViewRenderer {
     apply();
     return {
       dom,
-      stopEvent: (event) => controls.contains(event.target as globalThis.Node) || handle.contains(event.target as globalThis.Node) || (tag === "video" && media.contains(event.target as globalThis.Node)),
+      stopEvent: (event) => move.button.contains(event.target as globalThis.Node) ? move.stopEvent(event) : controls.contains(event.target as globalThis.Node) || handle.contains(event.target as globalThis.Node) || (tag === "video" && media.contains(event.target as globalThis.Node)),
       ignoreMutation: () => true,
       selectNode: () => dom.classList.add("coh-media-selected"),
       deselectNode: () => dom.classList.remove("coh-media-selected"),
       update: (next) => { if (next.type !== node.type) return false; node = next; apply(); return true; },
-      destroy: () => { cancelDrag?.(); editor.off("transaction", apply); },
+      destroy: () => { cancelDrag?.(); move.destroy(); editor.off("transaction", apply); },
     };
   };
 }

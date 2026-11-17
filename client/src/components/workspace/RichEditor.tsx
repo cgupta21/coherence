@@ -122,7 +122,7 @@ export const RichEditor: React.FC<Props> = ({
       editable: canEdit,
       extensions: [
         // undo/redo is provided by Collaboration (it must only undo *your own* changes)
-        StarterKit.configure({ undoRedo: false, link: false }),
+        StarterKit.configure({ undoRedo: false, link: false, dropcursor: { color: "#B86B3C", width: 3 } }),
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         TaskList,
         TaskItem.configure({ nested: true }),

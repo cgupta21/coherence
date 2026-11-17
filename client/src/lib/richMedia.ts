@@ -1,6 +1,7 @@
-import { Node } from "@tiptap/core";
+import { Node, type NodeViewRenderer } from "@tiptap/core";
 import { formatBytes, resolveSrc } from "./media";
 import { mediaWidth, resizableMediaView, widthAttribute } from "./resizableMediaView";
+import { mediaMoveHandle } from "./mediaMoveHandle";
 
 /**
  * Media blocks for the rich-text editor. Files themselves live on the server (media table);
@@ -10,6 +11,7 @@ const common = {
   group: "block" as const,
   atom: true,
   selectable: true,
+  draggable: true,
   addAttributes() {
     return { src: { default: "" }, name: { default: "" }, size: { default: 0 }, alt: { default: "" } };
   },
@@ -18,7 +20,6 @@ const common = {
 export const MediaImage = Node.create({
   name: "image",
   ...common,
-  draggable: true,
   addAttributes: () => ({ ...common.addAttributes(), width: widthAttribute }),
   parseHTML: () => [{ tag: "img[src]" }],
   renderHTML: ({ node }) => [
@@ -34,8 +35,9 @@ export const MediaImage = Node.create({
   addNodeView: () => resizableMediaView("img"),
 });
 
-function playerView(tag: "video" | "audio", cls: string) {
-  return ({ node: initial }: { node: { attrs: Record<string, unknown>; type: unknown } }) => {
+function playerView(tag: "audio", cls: string): NodeViewRenderer {
+  return (props) => {
+    const { node: initial } = props;
     const dom = document.createElement("div");
     dom.className = `coh-media-block ${cls}`;
     dom.contentEditable = "false";
@@ -44,17 +46,19 @@ function playerView(tag: "video" | "audio", cls: string) {
     el.preload = "metadata";
     el.src = resolveSrc(String(initial.attrs.src));
     dom.appendChild(el);
+    const move = mediaMoveHandle(props, dom, "audio");
     return {
       dom,
       // clicks on the player's own controls must not be handled as editor selections
-      stopEvent: () => true,
+      stopEvent: (event) => move.button.contains(event.target as globalThis.Node) ? move.stopEvent(event) : true,
       ignoreMutation: () => true,
-      update: (n: { attrs: Record<string, unknown>; type: unknown }) => {
+      update: (n) => {
         if (n.type !== initial.type) return false;
         const next = resolveSrc(String(n.attrs.src));
         if (el.src !== next && !el.src.endsWith(String(n.attrs.src))) el.src = next;
         return true;
       },
+      destroy: move.destroy,
     };
   };
 }
@@ -76,7 +80,7 @@ export const MediaAudio = Node.create({
   parseHTML: () => [{ tag: "audio[src]" }],
   renderHTML: ({ node }) => ["audio", { controls: "true", src: resolveSrc(String(node.attrs.src)) }],
   addNodeView() {
-    return playerView("audio", "coh-audio") as never;
+    return playerView("audio", "coh-audio");
   },
 });
 
@@ -91,7 +95,8 @@ export const MediaAttachment = Node.create({
     `📎 ${node.attrs.name || "file"}${node.attrs.size ? ` · ${formatBytes(Number(node.attrs.size))}` : ""}`,
   ],
   addNodeView() {
-    return ({ node }) => {
+    return (props) => {
+      const { node } = props;
       const dom = document.createElement("div");
       dom.className = "coh-media-block";
       dom.contentEditable = "false";
@@ -107,7 +112,8 @@ export const MediaAttachment = Node.create({
       size.textContent = node.attrs.size ? formatBytes(Number(node.attrs.size)) : "";
       a.append(name, size);
       dom.appendChild(a);
-      return { dom, stopEvent: () => true, ignoreMutation: () => true };
+      const move = mediaMoveHandle(props, dom, "attachment");
+      return { dom, stopEvent: (event) => move.button.contains(event.target as globalThis.Node) ? move.stopEvent(event) : true, ignoreMutation: () => true, destroy: move.destroy };
     };
   },
 });

@@ -247,6 +247,75 @@ async function main() {
     await m.unmount();
   });
 
+  await check("media drag handles move whole blocks without uploading or duplicating, and moves sync and undo", async () => {
+    const calls = mediaServer();
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await act(async () => void ed().commands.setContent([
+      { type: "paragraph", content: [{ type: "text", text: "Before" }] },
+      { type: "image", attrs: { src: "/api/media/photo", name: "photo.png", width: 280 } },
+      { type: "video", attrs: { src: "/api/media/clip", name: "clip.webm", width: 480 } },
+      { type: "attachment", attrs: { src: "/api/media/pdf", name: "paper.pdf", size: 42 } },
+      { type: "paragraph", content: [{ type: "text", text: "After" }] },
+    ]));
+    await settle(650);
+    const original = json();
+    const replica = new Y.Doc();
+    Y.applyUpdate(replica, Y.encodeStateAsUpdate(s.ydoc));
+    s.ydoc.on("update", (update: Uint8Array) => Y.applyUpdate(replica, update));
+    for (const kind of ["image", "video", "attachment"]) {
+      const button = mustLabel<HTMLButtonElement>(m.container, `Move ${kind}`);
+      assert.equal(button.draggable, true);
+      const attrs = (json().content ?? []).find((node) => node.type === kind)!.attrs;
+      // Only replace coordinate lookup: dragstart and drop run through ProseMirror itself.
+      const posAtCoords = ed().view.posAtCoords;
+      const store: Record<string, string> = {};
+      const dataTransfer = { files: [], types: [], effectAllowed: "", clearData: () => {}, setData: (type: string, data: string) => { store[type] = data; }, getData: (type: string) => store[type] || "" };
+      await act(async () => {
+        button.dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, button: 0 }));
+        ed().view.posAtCoords = () => ({ pos: ed().state.selection.from, inside: -1 });
+        const start = new win.MouseEvent("dragstart", { bubbles: true, cancelable: true });
+        Object.defineProperty(start, "dataTransfer", { value: dataTransfer });
+        button.dispatchEvent(start);
+      });
+      assert.ok(ed().view.dragging, "dragstart reaches the editor instead of being swallowed by the controls");
+      assert.match(store["text/html"], kind === "attachment" ? /data-attachment/ : new RegExp(`<${kind === "image" ? "img" : "video"}`));
+      await act(async () => {
+        ed().view.posAtCoords = () => ({ pos: 0, inside: -1 });
+        const drop = new win.MouseEvent("drop", { bubbles: true, cancelable: true });
+        Object.defineProperty(drop, "dataTransfer", { value: dataTransfer });
+        ed().view.dom.dispatchEvent(drop);
+      });
+      ed().view.posAtCoords = posAtCoords;
+      assert.equal(json().content![0].type, kind, `${kind} moves before the first paragraph`);
+      assert.equal(json().content!.filter((node) => node.type === kind).length, 1);
+      assert.deepEqual(json().content![0].attrs, attrs, "source, filename and resized dimensions are kept");
+      assert.equal(replica.getXmlFragment("default").toJSON(), s.ydoc.getXmlFragment("default").toJSON(), "the new order reaches collaborators");
+      await act(async () => void ed().commands.undo());
+      assert.deepEqual(json(), original, "undo restores the original order in one step");
+      await settle(650);
+    }
+    assert.equal(calls.filter((call) => call.method === "POST").length, 0, "moving existing media does not upload it again");
+    const beforeCancel = json();
+    await act(async () => {
+      const button = mustLabel(m.container, "Move image");
+      const start = new win.MouseEvent("dragstart", { bubbles: true, cancelable: true });
+      Object.defineProperty(start, "dataTransfer", { value: { files: [], clearData() {}, setData() {} } });
+      ed().view.posAtCoords = () => ({ pos: 7, inside: -1 });
+      button.dispatchEvent(start);
+      button.dispatchEvent(new win.MouseEvent("dragend", { bubbles: true }));
+    });
+    await settle(80);
+    assert.deepEqual(json(), beforeCancel, "a cancelled drag leaves the document alone");
+    assert.equal(ed().view.dragging, null);
+    await key(mustLabel(m.container, "Move image"), "ArrowDown");
+    assert.deepEqual(types(), ["paragraph", "video", "image", "attachment", "paragraph"]);
+    await key(mustLabel(m.container, "Move image"), "ArrowUp");
+    assert.deepEqual(json(), original, "keyboard controls can move media in either direction");
+    await m.unmount(); replica.destroy();
+  });
+
   await check("files dropped on the page are uploaded and inserted", async () => {
     mediaServer();
     const s = setup();
@@ -312,6 +381,16 @@ async function main() {
     await setValue(resize, "500");
     await key(resize, "Enter");
     assert.equal((json().content ?? []).find((node) => node.type === "image")?.attrs?.width, null);
+    const mover = mustLabel<HTMLButtonElement>(m.container, "Move image");
+    assert.equal(mover.disabled, true);
+    assert.equal(mover.draggable, false);
+    const beforeMove = json();
+    await key(mover, "ArrowDown");
+    const start = new win.MouseEvent("dragstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(start, "dataTransfer", { value: { files: [], clearData() {}, setData() {} } });
+    await act(async () => void mover.dispatchEvent(start));
+    assert.equal(start.defaultPrevented, true, "viewers cannot start a native drag");
+    assert.deepEqual(json(), beforeMove);
     for (const l of ["Bold (Ctrl+B)", "Heading 1", "Insert image", "Attach any file (PDF, ZIP, Word…)", "Align center"]) assert.equal(mustLabel<HTMLButtonElement>(m.container, l).disabled, true, l);
     assert.equal(byLabel(m.container, "Undo (Ctrl+Z)") !== null, true);
     await m.unmount();
