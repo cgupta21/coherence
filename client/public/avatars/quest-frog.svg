@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Quest Frog gamer avatar">
+  <defs><clipPath id="circle"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+  <g clip-path="url(#circle)">
+    <path fill="#f5d78d" d="M0 0h256v256H0z"/>
+    <g fill="#e3b967"><circle cx="29" cy="119" r="5"/><circle cx="220" cy="180" r="7"/><path d="m207 40 4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/></g>
+    <path fill="#5d679e" stroke="#2c4641" stroke-width="6" d="M55 258v-29c0-37 31-62 73-62s73 25 73 62v29"/>
+    <path fill="#a9d686" stroke="#2c4641" stroke-width="6" d="M58 121c-3-18 1-40 21-50 15-8 35-4 49 12 14-16 34-20 49-12 20 10 24 32 21 50 22 41-6 71-70 71s-92-30-70-71z"/>
+    <ellipse cx="90" cy="103" rx="18" ry="21" fill="#fff6da"/><ellipse cx="166" cy="103" rx="18" ry="21" fill="#fff6da"/>
+    <ellipse cx="94" cy="105" rx="7" ry="12" fill="#2c4641"/><ellipse cx="162" cy="105" rx="7" ry="12" fill="#2c4641"/>
+    <ellipse cx="78" cy="148" rx="13" ry="8" fill="#e59d83"/><ellipse cx="178" cy="148" rx="13" ry="8" fill="#e59d83"/>
+    <path fill="none" stroke="#2c4641" stroke-width="5" stroke-linecap="round" d="M105 148q23 18 46 0"/>
+    <path fill="none" stroke="#2c4641" stroke-width="9" d="M48 123V97c0-59 160-59 160 0v26"/>
+    <rect x="37" y="110" width="24" height="45" rx="10" fill="#7c83bc" stroke="#2c4641" stroke-width="5"/>
+    <rect x="195" y="110" width="24" height="45" rx="10" fill="#7c83bc" stroke="#2c4641" stroke-width="5"/>
+    <path fill="none" stroke="#2c4641" stroke-width="5" stroke-linecap="round" d="M208 151q0 21-39 22"/>
+    <rect x="151" y="167" width="23" height="10" rx="5" fill="#2c4641"/>
+    <path fill="#f5d78d" d="m128 209 7 12 14 3-10 10 2 14-13-6-13 6 2-14-10-10 14-3z"/>
+  </g>
+</svg>

@@ -653,6 +653,18 @@ route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
 
 route("GET", "/api/me", true, (c) => ({ user: needUser(c) }));
 
+async function profileResponse(userId: string) {
+  const user = await getUser(userId);
+  if (!user) throw notFound("User not found");
+  return new Response(JSON.stringify({ user }), {
+    headers: {
+      "Content-Type": "application/json",
+      // Profile edits rotate token_version; renew the current session as well.
+      "Set-Cookie": createSessionCookie(createToken(user.id, user.token_version)),
+    },
+  });
+}
+
 route("PATCH", "/api/me", true, async ({ user, body }) => {
   const u = user!;
   const name = body.name !== undefined ? String(body.name).trim() : u.name;
@@ -663,8 +675,12 @@ route("PATCH", "/api/me", true, async ({ user, body }) => {
         ? String(body.avatar).trim().slice(0, 2000)
         : null
       : u.avatar;
+  if (avatar?.startsWith("/avatars/") && !/^\/avatars\/(pixel-cat|code-fox|space-bot|quest-frog)\.svg$/.test(avatar)) throw bad("Choose one of the available avatars");
+  if (avatar?.startsWith("/api/avatars/") && avatar !== u.avatar) throw bad("Upload your own avatar");
   await db.run(
-    "UPDATE users SET name = $1, bio = $2, organization = $3, location = $4, avatar = $5, token_version = token_version + 1 WHERE id = $6",
+    `WITH updated AS (
+      UPDATE users SET name = $1, bio = $2, organization = $3, location = $4, avatar = $5, token_version = token_version + 1 WHERE id = $6 RETURNING id
+    ) DELETE FROM user_avatars WHERE user_id IN (SELECT id FROM updated) AND $7::boolean`,
     [
       name.slice(0, 80),
       String(body.bio ?? u.bio).slice(0, 300),
@@ -672,9 +688,47 @@ route("PATCH", "/api/me", true, async ({ user, body }) => {
       String(body.location ?? u.location).slice(0, 80),
       avatar,
       u.id,
+      body.avatar !== undefined && avatar !== u.avatar,
     ]
   );
-  return { user: await getUser(u.id) };
+  return profileResponse(u.id);
+});
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const avatarBudget = new ByteBudget(24 * 1024 * 1024);
+route("PUT", "/api/me/avatar", true, async ({ req, user }) => {
+  const mime = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!["image/png", "image/jpeg", "image/webp"].includes(mime)) throw new HttpError(415, "Choose a PNG, JPEG or WebP image");
+  const release = avatarBudget.tryReserve(reservationBytes(Number(req.headers.get("content-length")), MAX_AVATAR_BYTES));
+  if (!release) throw new HttpError(503, "The server is busy receiving pictures. Please retry shortly.");
+  try {
+    let bytes: Uint8Array;
+    try { bytes = await readBodyBytes(req, MAX_AVATAR_BYTES); }
+    catch (error) { if (error instanceof BodyTooLargeError) throw new HttpError(413, "Avatar images can be up to 2 MB"); throw error; }
+    if (!bytes.length) throw bad("Choose a picture to upload");
+    if (!matchesDeclaredType(mime, bytes)) throw new HttpError(415, "The picture's contents don't match its type");
+    const revision = uid();
+    const avatar = `/api/avatars/${user!.id}?v=${revision}`;
+    await db.run(`WITH updated AS (
+      UPDATE users SET avatar = $2, token_version = token_version + 1 WHERE id = $1 RETURNING id
+    ) INSERT INTO user_avatars (user_id, mime, data, revision)
+      SELECT id, $3::text, $4::bytea, $5::text FROM updated
+      ON CONFLICT (user_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, revision = EXCLUDED.revision`,
+      [user!.id, avatar, mime, bytes, revision]);
+    return profileResponse(user!.id);
+  } finally { release(); }
+}, { raw: true });
+
+route("GET", "/api/avatars/:id", true, async ({ params, url }) => {
+  const avatar = await db.get<{ mime: string; data: Uint8Array; revision: string }>("SELECT mime, data, revision FROM user_avatars WHERE user_id = $1", [params[0]]);
+  if (!avatar || (url.searchParams.has("v") && url.searchParams.get("v") !== avatar.revision)) throw notFound("Avatar not found");
+  return new Response(avatar.data, { headers: {
+    "Content-Type": avatar.mime,
+    "Content-Length": String(avatar.data.byteLength),
+    "Cache-Control": "private, max-age=3600",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+    "Content-Security-Policy": "sandbox; default-src 'none'",
+  } });
 });
 
 // --- ws-ticket ---
@@ -1432,7 +1486,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
           return json({ error: "Too many document creations. Please slow down." }, 429);
         }
       }
-      if (path.startsWith("/api/docs/") && path.endsWith("/media") && req.method === "POST") {
+      if ((path.startsWith("/api/docs/") && path.endsWith("/media") && req.method === "POST") || (path === "/api/me/avatar" && req.method === "PUT")) {
         const rl = checkRateLimit("upload", ip, UPLOAD_RATE_LIMIT_MAX);
         if (!rl.allowed) {
           return json({ error: "Too many uploads. Please slow down." }, 429);

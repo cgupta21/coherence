@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Pixel Cat gamer avatar">
+  <defs><clipPath id="circle"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+  <g clip-path="url(#circle)">
+    <path fill="#ead9ff" d="M0 0h256v256H0z"/>
+    <path fill="#d2b3f2" d="M24 46h12v12H24zm184 18h16v16h-16zM20 172h16v16H20z"/>
+    <path fill="#34334e" d="M52 256v-46h22v-24h108v24h22v46z"/>
+    <path fill="#7475c8" d="M74 256v-50h22v-16h64v16h22v50z"/>
+    <path fill="#33344d" d="M54 66V34h20v12h20v20h68V46h20V34h20v120h-18v22H72v-22H54z"/>
+    <path fill="#f8d3a4" d="M66 76V54h12v22h18v-2h64v2h18V54h12v88h-18v22H84v-22H66z"/>
+    <path fill="#f392a1" d="M66 76V58h12v18zm112 0V58h12v18zM80 128h20v12H80zm76 0h20v12h-20z"/>
+    <path fill="#33344d" d="M88 102h16v24H88zm64 0h16v24h-16zm-34 28h20v8h-6v12h-8v-12h-6z"/>
+    <path fill="#fff" d="M88 102h6v6h-6zm64 0h6v6h-6z"/>
+    <path fill="none" stroke="#33344d" stroke-width="10" d="M48 118V90c0-40 160-40 160 0v28"/>
+    <path fill="#34334e" d="M40 100h24v42H40zm152 0h24v42h-24z"/>
+    <path fill="#96dfd4" d="M46 108h10v26H46zm154 0h10v26h-10z"/>
+    <path fill="#1e2639" d="M100 214h56v28h-56z"/>
+    <path fill="#96dfd4" d="M110 220h6v6h6v6h-6v6h-6v-6h-6v-6h6zm30 0h6v6h-6zm8 12h6v6h-6z"/>
+  </g>
+</svg>

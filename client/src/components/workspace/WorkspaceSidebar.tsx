@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import {
   Code2,
@@ -78,7 +78,6 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     { id: "shared", label: "Shared with me", icon: Users },
     { id: "trash", label: "Trash", icon: Trash2 },
   ];
-  const initial = userName.trim()[0]?.toUpperCase() ?? "?";
   let logout: (() => void) | undefined;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -153,11 +152,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             className="h-9 w-9 rounded-full bg-[#B86B3C] text-white grid place-items-center text-[12px] font-bold sora shadow-sm hover:opacity-90 transition-opacity overflow-hidden"
             title="Profile & Settings"
           >
-            {userAvatar ? (
-              <Image src={userAvatar} alt={userName} width={36} height={36} unoptimized className="h-9 w-9 object-cover" />
-            ) : (
-              initial
-            )}
+            <UserAvatar avatar={userAvatar} name={userName} size={36} />
           </Link>
           <Link
             href="/"
@@ -377,11 +372,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           title="Open Profile & Settings"
         >
           <div className="h-8 w-8 rounded-full bg-[#B86B3C] grid place-items-center text-[12px] font-bold text-white shadow-inner overflow-hidden">
-            {userAvatar ? (
-              <Image src={userAvatar} alt={userName} width={32} height={32} unoptimized className="h-8 w-8 object-cover" />
-            ) : (
-              initial
-            )}
+            <UserAvatar avatar={userAvatar} name={userName} size={32} />
           </div>
           <div className="flex-1 min-w-0 leading-tight">
             <div className="text-[12.5px] font-semibold truncate sora group-hover:text-[#B86B3C] transition-colors">

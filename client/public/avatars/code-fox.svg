@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Code Fox developer avatar">
+  <defs><clipPath id="circle"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+  <g clip-path="url(#circle)">
+    <path fill="#cce8dd" d="M0 0h256v256H0z"/>
+    <path fill="none" stroke="#96c3b0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m31 72-12 12 12 12m194 42 12 12-12 12"/>
+    <path fill="#304d54" d="M48 256v-28c0-44 36-66 80-66s80 22 80 66v28z"/>
+    <path fill="#497078" d="m92 178 36 34 36-34 24 30-20 48H88l-20-48z"/>
+    <path fill="#df8851" stroke="#503e36" stroke-width="6" stroke-linejoin="round" d="m64 103-6-63 47 34c16-7 30-7 46 0l47-34-6 63c22 53-22 82-64 83-42-1-86-30-64-83z"/>
+    <path fill="#754b42" d="m68 57 29 23-22 17zm120 0-29 23 22 17z"/>
+    <path fill="#fff0d4" d="M60 117c18 0 41 13 68 37 27-24 50-37 68-37-3 41-39 66-68 66s-65-25-68-66z"/>
+    <g fill="none" stroke="#303c42" stroke-width="6">
+      <rect x="73" y="103" width="43" height="29" rx="11"/><rect x="140" y="103" width="43" height="29" rx="11"/>
+      <path d="M116 113h24m-81-4 14 4m110 0 14-4"/>
+    </g>
+    <path fill="#303c42" d="M91 111h7v13h-7zm67 0h7v13h-7zm-41 35q11-7 22 0l-11 11z"/>
+    <path fill="none" stroke="#303c42" stroke-width="4" stroke-linecap="round" d="M128 155v9m-9 0q9 8 18 0"/>
+    <path fill="none" stroke="#d8eedb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m112 223-12 10 12 10m32-20 12 10-12 10m-18 11 6-22"/>
+  </g>
+</svg>

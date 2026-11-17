@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Space Bot avatar">
+  <defs><clipPath id="circle"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+  <g clip-path="url(#circle)">
+    <path fill="#3d3a64" d="M0 0h256v256H0z"/>
+    <g fill="#bbb0ee"><circle cx="35" cy="67" r="4"/><circle cx="216" cy="92" r="3"/><circle cx="203" cy="36" r="3"/><path d="m30 165 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>
+    <path fill="#c1f0dc" stroke="#1d343c" stroke-width="6" d="M62 258v-35c0-32 24-49 66-49s66 17 66 49v35"/>
+    <path fill="none" stroke="#1d343c" stroke-width="6" d="M128 72V46"/>
+    <circle cx="128" cy="40" r="10" fill="#f6bf77" stroke="#1d343c" stroke-width="6"/>
+    <rect x="41" y="103" width="25" height="42" rx="10" fill="#f6bf77" stroke="#1d343c" stroke-width="6"/>
+    <rect x="190" y="103" width="25" height="42" rx="10" fill="#f6bf77" stroke="#1d343c" stroke-width="6"/>
+    <rect x="58" y="70" width="140" height="111" rx="34" fill="#9edbc9" stroke="#1d343c" stroke-width="6"/>
+    <path fill="none" stroke="#d6f8e7" stroke-width="8" stroke-linecap="round" d="M76 96q5-11 20-11h56"/>
+    <rect x="75" y="102" width="106" height="56" rx="19" fill="#243540"/>
+    <path fill="none" stroke="#b5f7d3" stroke-width="8" stroke-linecap="round" d="M96 125v8m64-8v8m-43 11q11 8 22 0"/>
+    <path fill="none" stroke="#669b91" stroke-width="5" stroke-linecap="round" d="M87 215v32m82-32v32"/>
+    <rect x="106" y="206" width="44" height="34" rx="9" fill="#3d3a64"/>
+    <path fill="#f6bf77" d="m130 210-13 15h10l-2 12 14-16h-10z"/>
+  </g>
+</svg>

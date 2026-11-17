@@ -116,11 +116,6 @@ export const Footer: React.FC<FooterProps> = ({ onActionClick }) => {
                   Cookie Policy
                 </a>
               </li>
-              <li>
-                <a href="/refund-policy" className="hover:text-[#F1EBDD] transition-colors">
-                  Refund Policy
-                </a>
-              </li>
             </ul>
           </div>
 

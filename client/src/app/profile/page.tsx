@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { wipeLocalData } from "@/lib/offlineStore";
@@ -20,12 +19,15 @@ import {
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { Toast } from "@/components/common/Toast";
 import { useAppDialog } from "@/components/common/AppDialog";
+import { AvatarPicker } from "@/components/profile/AvatarPicker";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { useTheme
 } from "@/context/ThemeContext";
 
 export default function ProfilePage() {
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const { confirmDialog, promptDialog, dialog } = useAppDialog(resolvedTheme === "light");
+  const { confirmDialog, dialog } = useAppDialog(resolvedTheme === "light");
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   // Profile Form State
   const router = useRouter();
@@ -40,14 +42,19 @@ export default function ProfilePage() {
     if (ready && !user) router.replace("/login");
   }, [ready, user, router]);
 
+  const savedName = user?.name;
+  const savedEmail = user?.email;
+  const savedBio = user?.bio;
+  const savedOrganization = user?.organization;
+  const savedLocation = user?.location;
   useEffect(() => {
-    if (!user) return;
-    setFullName(user.name);
-    setEmail(user.email);
-    setBio(user.bio);
-    setOrganization(user.organization);
-    setLocation(user.location);
-  }, [user]);
+    if (savedName === undefined) return;
+    setFullName(savedName);
+    setEmail(savedEmail ?? "");
+    setBio(savedBio ?? "");
+    setOrganization(savedOrganization ?? "");
+    setLocation(savedLocation ?? "");
+  }, [savedName, savedEmail, savedBio, savedOrganization, savedLocation]);
 
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -81,6 +88,8 @@ export default function ProfilePage() {
     >
       <Toast message={toastMessage} />
       {dialog}
+      {avatarPickerOpen && <AvatarPicker avatar={user.avatar} name={user.name} isLight={isLight}
+        onClose={() => setAvatarPickerOpen(false)} onSaved={() => showToast("Avatar updated")} />}
 
       {/* Top Header */}
       <header
@@ -136,28 +145,10 @@ export default function ProfilePage() {
           }`}
         >
           <div className="flex items-center gap-5">
-            {user.avatar ? (
-              <Image
-                src={user.avatar}
-                alt={fullName}
-                width={64}
-                height={64}
-                unoptimized
-                className="h-16 w-16 rounded-full object-cover shadow-md ring-2 ring-[#B86B3C]/30"
-              />
-            ) : (
-              <div className="h-16 w-16 rounded-full bg-[#B86B3C] grid place-items-center text-white text-[24px] font-bold sora shadow-md">
-                {fullName.trim()[0]?.toUpperCase() ?? "?"}
-              </div>
-            )}
+            <UserAvatar avatar={user.avatar} name={fullName} size={64} className="shadow-md ring-2 ring-[#B86B3C]/30" />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="sora text-[20px] font-bold">{fullName}</h2>
-                <span className="px-2 py-0.5 rounded-full bg-[#7A8B6F]/20 text-[#7A8B6F] text-[11px] font-semibold">
-                  {user.provider && user.provider !== "local"
-                    ? `${user.provider[0].toUpperCase()}${user.provider.slice(1)} account`
-                    : "Pro Plan"}
-                </span>
               </div>
               <p
                 className={`text-[13px] mt-0.5 ${
@@ -170,16 +161,7 @@ export default function ProfilePage() {
           </div>
 
           <button
-            onClick={async () => {
-              const url = await promptDialog({ title: "Change avatar", description: "Paste an image URL, or leave it blank to remove your avatar.", inputLabel: "Image URL", inputType: "url", allowEmpty: true, maxLength: 2000, confirmLabel: "Save avatar" });
-              if (url === null) return;
-              try {
-                await updateProfile({ avatar: url.trim() || null });
-                showToast(url.trim() ? "Avatar updated" : "Avatar removed");
-              } catch (err) {
-                showToast(err instanceof Error ? err.message : "Could not update your avatar.");
-              }
-            }}
+            onClick={() => setAvatarPickerOpen(true)}
             className="px-4 py-2 rounded-xl bg-[#B86B3C] text-white text-[13px] font-semibold hover:bg-[#a75f35] transition-colors sora shadow-sm"
           >
             Change Avatar

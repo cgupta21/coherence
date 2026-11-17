@@ -1,5 +1,6 @@
 import { API_URL } from "./config";
 import type { DocCategory } from "@/types/workspace";
+import type { MediaProgress } from "./media";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -39,6 +40,26 @@ const isSessionCall = (path: string, method: string) => {
 export interface RequestOptions {
   skipUnauthorizedHandler?: boolean;
   timeoutMs?: number;
+  binary?: boolean;
+  onUploadProgress?: (progress: MediaProgress) => void;
+}
+
+function uploadResponse(path: string, method: string, file: Blob, signal: AbortSignal, progress?: (progress: MediaProgress) => void): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    const cleanup = () => signal.removeEventListener("abort", abort);
+    xhr.open(method, API_URL + path);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = (event) => progress?.({ loaded: event.loaded, total: event.lengthComputable ? event.total : 0, phase: "uploading" });
+    xhr.upload.onload = () => progress?.({ loaded: file.size, total: file.size, phase: "processing" });
+    xhr.onload = () => { cleanup(); resolve(new Response(xhr.responseText || null, { status: xhr.status })); };
+    xhr.onerror = () => { cleanup(); reject(new NetworkError("Cannot reach the Coherence server")); };
+    xhr.onabort = () => { cleanup(); reject(new DOMException("Upload cancelled", "AbortError")); };
+    signal.addEventListener("abort", abort, { once: true });
+    xhr.send(file);
+  });
 }
 
 export function warmServer(): void {
@@ -62,14 +83,17 @@ export async function request<T>(
 
   let res: Response;
   try {
-    res = await fetch(API_URL + path, {
+    if (options?.binary) options.onUploadProgress?.({ loaded: 0, total: (body as Blob).size, phase: "uploading" });
+    res = options?.binary && typeof XMLHttpRequest !== "undefined"
+      ? await uploadResponse(path, method, body as Blob, controller.signal, options.onUploadProgress)
+      : await fetch(API_URL + path, {
       method,
       signal: controller.signal,
       credentials: "include", // Send HttpOnly cookies cross-origin
       headers: {
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined ? { "Content-Type": options?.binary ? (body as Blob).type : "application/json" } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? options?.binary ? body as Blob : JSON.stringify(body) : undefined,
     });
   } catch (err: unknown) {
     if ((err as Error)?.name === "AbortError" || controller.signal.aborted) {
@@ -93,6 +117,7 @@ export async function request<T>(
     const errorMsg = (typeof data?.error === "string" ? data.error : null) ?? `Request failed (${res.status})`;
     throw new ApiError(res.status, errorMsg);
   }
+  if (options?.binary) options.onUploadProgress?.({ loaded: (body as Blob).size, total: (body as Blob).size, phase: "complete" });
   return data as T;
 }
 
@@ -171,6 +196,8 @@ export const api = {
     request<{ ticket: string }>("/api/ws-ticket", "POST", { docId }),
   updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>
     request<{ user: User }>("/api/me", "PATCH", b),
+  uploadAvatar: (file: Blob, onUploadProgress?: (progress: MediaProgress) => void) =>
+    request<{ user: User }>("/api/me/avatar", "PUT", file, { binary: true, onUploadProgress }),
 
   workspaces: () => request<{ workspaces: { id: string; name: string; color: string }[] }>("/api/workspaces"),
   createWorkspace: (name: string) =>

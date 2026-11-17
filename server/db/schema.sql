@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS users (
   token_version  INTEGER NOT NULL DEFAULT 0
 );
 
+-- Profile pictures are independent of documents; one uploaded picture per user.
+CREATE TABLE IF NOT EXISTS user_avatars (
+  user_id  TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  mime     TEXT NOT NULL,
+  data     BYTEA NOT NULL,
+  revision TEXT NOT NULL
+);
+
 -- Workspaces are folders in the sidebar (not part of the core ER diagram).
 CREATE TABLE IF NOT EXISTS workspaces (
   id         TEXT PRIMARY KEY,

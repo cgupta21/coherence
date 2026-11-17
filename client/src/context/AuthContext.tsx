@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useRouter } from "next/navigation";
 import { ApiError, NetworkError, api, setRemoteBlocked, setUnauthorizedHandler, type User } from "@/lib/api";
 import { identityStore, logoutPending } from "@/lib/offlineStore";
+import type { MediaProgress } from "@/lib/media";
 
 /**
  * - loading:   reading the session
@@ -26,6 +27,7 @@ interface AuthContextType {
   signup: (b: { name: string; email: string; password: string; workspaceName?: string }) => Promise<void>;
   logout: () => void;
   updateProfile: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) => Promise<void>;
+  uploadAvatar: (file: Blob, onProgress?: (progress: MediaProgress) => void) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -187,6 +189,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     updateProfile: async (b) => {
       const r = await api.updateMe(b);
+      accept(r.user);
+    },
+    uploadAvatar: async (file, onProgress) => {
+      const r = await api.uploadAvatar(file, onProgress);
       accept(r.user);
     },
   };

@@ -106,17 +106,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section>
-            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">8. Refunds</h2>
-            <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
-              The Service is currently offered without paid subscriptions. If
-              paid plans are introduced in the future, refund terms will be
-              disclosed before purchase. See our
-              <Link href="/refund-policy" className="text-[#B86B3C] hover:underline">Refund Policy</Link>.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">9. Governing Law &amp; Disputes</h2>
+            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">8. Governing Law &amp; Disputes</h2>
             <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
               These Terms are governed by the laws of India. Any dispute arising
               under these Terms shall be subject to the exclusive jurisdiction
@@ -127,7 +117,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section>
-            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">10. Changes to These Terms</h2>
+            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">9. Changes to These Terms</h2>
             <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
               We may revise these Terms at any time. We will notify you by email
               or through the Service before material changes take effect. Your
@@ -136,7 +126,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section>
-            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">11. Contact</h2>
+            <h2 className="sora text-[18px] font-bold text-[#F1EBDD] mt-2">10. Contact</h2>
             <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
               Coherence Inc.<br />
               Email: legal@coherence.example<br />
