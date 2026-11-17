@@ -5,7 +5,7 @@ import { SIDEBAR_NAV_ITEMS, WORKSPACES } from "@/constants/landing-data";
 export const MockupSidebar: React.FC = () => {
   return (
     <div className="hidden sm:flex w-[200px] shrink-0 flex-col border-r border-[rgba(241,235,221,0.06)] bg-[#191A18] p-4">
-      <CoherenceLogo size="sm" />
+      <CoherenceLogo size="sm" className="px-1 mb-5" />
 
       {/* Main navigation list */}
       <div className="space-y-1">

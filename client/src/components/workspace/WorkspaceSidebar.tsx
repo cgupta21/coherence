@@ -185,17 +185,20 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
     >
       {/* Top Brand Header */}
       <div
-        className={`p-4 border-b flex items-center justify-between shrink-0 ${
+        className={`p-4 border-b flex items-center justify-between gap-2 shrink-0 ${
           isLight ? "border-[rgba(0,0,0,0.08)]" : "border-[rgba(241,235,221,0.06)]"
         }`}
       >
-        <Link href="/" className="hover:opacity-90 transition-opacity">
+        <Link href="/" className="inline-flex items-center shrink-0 hover:opacity-90 transition-opacity">
           <CoherenceLogo size="sm" />
         </Link>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+            role="status"
+            aria-label={isOnline ? "Online" : "Offline"}
+            title={isOnline ? "Online" : "Offline"}
+            className={`h-5 flex items-center gap-1.5 px-2 rounded-full text-[10px] leading-none font-medium border ${
               isOnline
                 ? "bg-[#7A8B6F]/15 border-[#7A8B6F]/30 text-[#7A8B6F]"
                 : "bg-[#B86B3C]/15 border-[#B86B3C]/30 text-[#B86B3C]"
@@ -206,12 +209,12 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 isOnline ? "bg-[#7A8B6F] animate-pulse" : "bg-[#B86B3C]"
               }`}
             />
-            {isOnline ? "Online" : "Offline"}
+            <span className="hidden xl:inline">{isOnline ? "Online" : "Offline"}</span>
           </span>
 
           <button
             onClick={onToggleCollapse}
-            className={`p-1 rounded-lg transition-colors ${
+            className={`h-7 w-7 grid place-items-center shrink-0 rounded-lg transition-colors ${
               isLight
                 ? "hover:bg-black/5 text-[#6B685F]"
                 : "hover:bg-white/5 text-[#98958A]"

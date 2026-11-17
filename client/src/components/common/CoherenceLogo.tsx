@@ -16,7 +16,7 @@ export const CoherenceLogo: React.FC<CoherenceLogoProps> = ({
   const isSm = size === "sm";
 
   return (
-    <div className={cn("flex items-center", isSm ? "gap-2 px-1 pb-5" : "gap-[10px]", className)}>
+    <div className={cn("flex items-center", isSm ? "gap-2" : "gap-[10px]", className)}>
       <Image
         src="/logos/Coherence_Logo_Icon.svg"
         alt={showText ? "" : "Coherence"}
@@ -32,7 +32,7 @@ export const CoherenceLogo: React.FC<CoherenceLogoProps> = ({
       {showText && (
         <span
           className={cn(
-            "sora font-semibold text-current",
+            "sora font-semibold text-current whitespace-nowrap leading-none",
             isSm
               ? "text-[14px]"
               : "text-[19px] tracking-[-0.02em]"
