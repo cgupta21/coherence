@@ -350,7 +350,7 @@ export const RichEditor: React.FC<Props> = ({
 
       <FileTransferProgress transfers={transfers} isLight={isLight} />
       {/* Writing surface */}
-      <div className={`flex-1 overflow-y-auto p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
+      <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
         <div className="max-w-[760px] w-full mx-auto select-text">
           {children}
           <EditorContent editor={editor} />

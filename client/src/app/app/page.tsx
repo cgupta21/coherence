@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Menu, Files, Users } from "lucide-react";
+import { CoherenceLogo } from "@/components/common/CoherenceLogo";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { WorkspacePanel } from "@/components/workspace/WorkspacePanel";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { WorkspaceSidebar } from "@/components/workspace/WorkspaceSidebar";
 import { CreateWorkspaceDialog } from "@/components/workspace/CreateWorkspaceDialog";
 import { DocumentBrowser } from "@/components/workspace/DocumentBrowser";
@@ -72,6 +78,9 @@ function WorkspaceApp() {
   const [listCollapsed, setListCollapsed] = useState<boolean>(false);
   const [listWidth, setListWidth] = useState<number>(300);
   const [focusMode, setFocusMode] = useState<boolean>(false);
+  const compact = useMediaQuery("(max-width: 1279px)");
+  const [compactPanel, setCompactPanel] = useState<"navigation" | "documents" | "people" | null>(null);
+  useEffect(() => { if (!compact) setCompactPanel(null); }, [compact]);
   const beforeFocus = useRef({ sidebar: false, list: false, collab: false });
   const [clock, setClock] = useState(0);
   const [activityServer, setActivityServer] = useState<ActivityEntry[]>([]);
@@ -581,12 +590,12 @@ function WorkspaceApp() {
   }, [selectedWorkspace, currentTab, inTrash]);
 
   if (!ready || !user) {
-    return <div className={`h-screen w-screen ${isLight ? "bg-[#FAF8F5]" : "bg-[#101110]"}`} />;
+    return <div className={`h-dvh w-full ${isLight ? "bg-[#FAF8F5]" : "bg-[#101110]"}`} />;
   }
 
   return (
     <div
-      className={`h-screen w-screen overflow-hidden flex flex-col select-none transition-colors duration-200 ${
+      className={`workspace-app h-dvh w-full overflow-hidden flex flex-col select-none transition-colors duration-200 ${
         isLight ? "bg-[#FAF8F5] text-[#1E1F1D]" : "bg-[#101110] text-[#F1EBDD]"
       }`}
     >
@@ -613,33 +622,46 @@ function WorkspaceApp() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <header className={`flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-2 xl:hidden ${isLight ? "border-black/10 bg-white" : "border-white/10 bg-[#171816]"}`}>
+        <div className="flex items-center gap-1">
+          <button aria-label="Open workspace navigation" aria-expanded={compactPanel === "navigation"} onClick={() => setCompactPanel("navigation")} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-[#B86B3C]/10"><Menu className="h-5 w-5" /></button>
+          <CoherenceLogo size="sm" />
+        </div>
+        <div className="flex items-center gap-1">
+          <button aria-label="Open documents" aria-expanded={compactPanel === "documents"} onClick={() => setCompactPanel("documents")} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-[#B86B3C]/10"><Files className="h-5 w-5" /></button>
+          <button aria-label="Open people and chat" aria-expanded={compactPanel === "people"} onClick={() => setCompactPanel("people")} className="relative grid h-11 w-11 place-items-center rounded-xl hover:bg-[#B86B3C]/10"><Users className="h-5 w-5" />{unreadChatCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#B86B3C]" />}</button>
+          <Link href="/profile" aria-label="Profile & Settings" className="grid h-11 w-11 place-items-center"><UserAvatar name={user.name} avatar={user.avatar} size={28} /></Link>
+        </div>
+      </header>
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden">
+        <WorkspacePanel label="Workspace navigation" open={compactPanel === "navigation"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
         <WorkspaceSidebar
           currentTab={currentTab}
-          onTabChange={setCurrentTab}
+          onTabChange={(tab) => { setCurrentTab(tab); if (compact) setCompactPanel("documents"); }}
           workspaces={workspaces}
           selectedWorkspace={selectedWorkspace}
-          onSelectWorkspace={setSelectedWorkspace}
-          onNewDoc={handleCreateDocument}
-          onNewWorkspace={handleNewWorkspace}
-          onDeleteWorkspace={handleDeleteWorkspace}
+          onSelectWorkspace={(name) => { setSelectedWorkspace(name); if (compact) setCompactPanel("documents"); }}
+          onNewDoc={(kind) => { handleCreateDocument(kind); setCompactPanel(null); }}
+          onNewWorkspace={() => { setCompactPanel(null); handleNewWorkspace(); }}
+          onDeleteWorkspace={(id) => { setCompactPanel(null); void handleDeleteWorkspace(id); }}
           deletingWorkspaceId={deletingWorkspaceId}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           isOnline={isOnline}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          collapsed={compact ? false : sidebarCollapsed}
+          onToggleCollapse={() => compact ? setCompactPanel(null) : setSidebarCollapsed(!sidebarCollapsed)}
           isLight={isLight}
           userName={user.name}
           userEmail={user.email}
           userAvatar={user.avatar}
         />
-
+        </WorkspacePanel>
+        <WorkspacePanel label="Documents" open={compactPanel === "documents"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
         <DocumentBrowser
           documents={filteredDocuments}
           selectedDocId={activeDocument?.id || ""}
-          onSelectDoc={setSelectedDocId}
-          onNewDoc={handleCreateDocument}
+          onSelectDoc={(id) => { setSelectedDocId(id); setCompactPanel(null); }}
+          onNewDoc={(kind) => { handleCreateDocument(kind); setCompactPanel(null); }}
           onToggleStar={handleToggleStar}
           onDeleteDoc={handleDeleteDocument}
           activeFilterTitle={activeFilterTitle}
@@ -648,10 +670,12 @@ function WorkspaceApp() {
           onRestoreDoc={handleRestoreDocument}
           onPurgeDoc={handlePurgeDocument}
           loading={!loaded}
-          collapsed={listCollapsed}
-          onToggleCollapse={() => setListCollapsed(!listCollapsed)}
+          collapsed={compact ? false : listCollapsed}
+          onToggleCollapse={() => compact ? setCompactPanel(null) : setListCollapsed(!listCollapsed)}
           width={listWidth}
+          maxWidth={compact ? undefined : `calc(100vw - ${sidebarCollapsed ? 68 : 280}px - ${collabCollapsed ? 48 : 260}px - 400px)`}
         />
+        </WorkspacePanel>
         {!listCollapsed && (
           <div
             role="separator"
@@ -660,10 +684,11 @@ function WorkspaceApp() {
             onPointerDown={startResize}
             onDoubleClick={() => setListWidth(300)}
             title="Drag to resize · double-click to reset"
-            className="w-[5px] -ml-[3px] -mr-[2px] z-10 shrink-0 cursor-col-resize hover:bg-[#B86B3C]/40 active:bg-[#B86B3C]/60 transition-colors"
+            className="hidden xl:block w-[5px] -ml-[3px] -mr-[2px] z-10 shrink-0 cursor-col-resize hover:bg-[#B86B3C]/40 active:bg-[#B86B3C]/60 transition-colors"
           />
         )}
 
+        <div className="flex min-h-0 min-w-0 flex-1" inert={compact && compactPanel !== null}>
         <DocumentEditor
           document={activeDocument}
           onUpdateDocument={handleUpdateDocument}
@@ -687,16 +712,18 @@ function WorkspaceApp() {
           onOpenChat={() => {
             setCollabCollapsed(false);
             setRightPanelTab("chat");
+            if (compact) setCompactPanel("people");
           }}
           onUnreadChanged={setUnreadChatCount}
         />
-
+        </div>
+        <WorkspacePanel label="People & chat" side="right" open={compactPanel === "people"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
         <DocumentMetaPanel
           isOnline={isOnline}
           onToggleOnline={handleToggleOnline}
           isLight={isLight}
-          collapsed={collabCollapsed}
-          onToggleCollapse={() => setCollabCollapsed(!collabCollapsed)}
+          collapsed={compact ? false : collabCollapsed}
+          onToggleCollapse={() => compact ? setCompactPanel(null) : setCollabCollapsed(!collabCollapsed)}
           status={collab.status}
           pendingLocal={collab.pendingLocal}
           peers={collab.peers}
@@ -713,6 +740,7 @@ function WorkspaceApp() {
           onTabChange={setRightPanelTab}
           onUnreadChanged={setUnreadChatCount}
         />
+        </WorkspacePanel>
       </div>
     </div>
   );

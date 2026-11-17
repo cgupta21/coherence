@@ -516,7 +516,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
       {banner}
 
       {/* Toolbar */}
-      <div className={`shrink-0 border-b px-2 py-1.5 flex flex-wrap items-center gap-0.5 ${panel}`}>
+      <div className={`shrink-0 border-b px-2 py-1.5 flex md:flex-wrap items-center gap-0.5 overflow-x-auto toolbar-scroll [&>*]:shrink-0 ${panel}`}>
         <TB isLight={isLight} title="Undo (Ctrl+Z)" disabled={!canEdit} onClick={() => undo.current?.undo()}><Undo2 className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Redo (Ctrl+Y)" disabled={!canEdit} onClick={() => undo.current?.redo()}><Redo2 className="h-3.5 w-3.5" /></TB>
         <Sep isLight={isLight} />
@@ -629,9 +629,9 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
       </div>
 
       <FileTransferProgress transfers={transfers} isLight={isLight} />
-      <div className="flex-1 flex min-h-0 min-w-0">
+      <div className="slide-editor-body flex-1 flex flex-col md:flex-row min-h-0 min-w-0">
         {/* Slide list */}
-        <aside className={`w-[132px] xl:w-[160px] shrink-0 border-r flex flex-col min-h-0 ${panel}`}>
+        <aside className={`slide-filmstrip w-full md:w-[132px] xl:w-[160px] shrink-0 border-r flex flex-col min-h-0 ${panel}`}>
           <div className="flex items-center justify-between px-2 h-[34px] shrink-0">
             <span className={`text-[10.5px] font-semibold tracking-wider uppercase sora ${muted}`}>Slides · {deck.length}</span>
             <button disabled={!canEdit} onClick={addSlide} title="New slide" className="p-1 rounded text-[#B86B3C] hover:bg-[#B86B3C]/15 disabled:opacity-35">
@@ -644,7 +644,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
             <TB isLight={isLight} title="Duplicate slide" disabled={!canEdit || !current} onClick={duplicateSlide}><Copy className="h-3.5 w-3.5" /></TB>
             <TB isLight={isLight} title="Delete slide" disabled={!canEdit || !current} onClick={deleteSlide}><Trash2 className="h-3.5 w-3.5" /></TB>
           </div>
-          <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-2">
+          <div className="slide-thumbnails flex md:block gap-3 overflow-x-auto md:overflow-y-auto px-2 pb-3 md:space-y-2 max-md:max-h-[90px]">
             {deck.map((s, i) => {
               const here = peers.filter((p) => p.file === s.id);
               return (
@@ -655,7 +655,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
                     setSelectedId(null);
                     setEditingId(null);
                   }}
-                  className="w-full text-left block"
+                  className="w-[112px] md:w-full shrink-0 text-left block"
                   aria-label={`Slide ${i + 1}`}
                   data-slide={s.id}
                 >

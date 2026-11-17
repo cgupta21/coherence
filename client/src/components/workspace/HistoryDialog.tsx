@@ -85,7 +85,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
       <div
         role="dialog"
         aria-label="Version history"
-        className={`w-full max-w-[460px] rounded-2xl border p-5 shadow-2xl ${card}`}
+        className={`w-full max-w-[460px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border p-5 shadow-2xl ${card}`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-1">

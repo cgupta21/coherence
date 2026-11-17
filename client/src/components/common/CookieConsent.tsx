@@ -28,7 +28,7 @@ export function CookieConsent() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[1000] bg-[#161715] border border-[rgba(241,235,221,0.08)] p-6 sm:p-8 backdrop-blur-xl"
+      className="fixed bottom-0 left-0 right-0 z-[1000] max-h-[80dvh] overflow-y-auto bg-[#161715] border border-[rgba(241,235,221,0.08)] p-4 sm:p-8 backdrop-blur-xl"
       role="dialog"
       aria-modal="true"
       aria-label="Cookie consent"

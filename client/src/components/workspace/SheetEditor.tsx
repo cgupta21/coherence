@@ -725,7 +725,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       <input ref={importInput} type="file" accept=".xlsx,.csv,.tsv,.txt" className="hidden" onChange={onImport} />
 
       {/* Toolbar */}
-      <div className={`shrink-0 border-b px-2 py-1.5 flex flex-wrap items-center gap-0.5 ${panel}`} role="toolbar" aria-label="Spreadsheet toolbar">
+      <div className={`shrink-0 border-b px-2 py-1.5 flex md:flex-wrap items-center gap-0.5 overflow-x-auto toolbar-scroll [&>*]:shrink-0 ${panel}`} role="toolbar" aria-label="Spreadsheet toolbar">
         <TB isLight={isLight} title="Undo (Ctrl+Z)" disabled={!canEdit} onClick={() => undo.current?.undo()}><Undo2 className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Redo (Ctrl+Y)" disabled={!canEdit} onClick={() => undo.current?.redo()}><Redo2 className="h-3.5 w-3.5" /></TB>
         <Sep isLight={isLight} />
@@ -1034,7 +1034,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       </div>
 
       {/* Sheet tabs + selection stats */}
-      <div className={`shrink-0 h-[34px] flex items-center justify-between border-t px-2 gap-3 ${panel}`}>
+      <div className={`shrink-0 min-h-[34px] flex flex-col sm:flex-row sm:items-center justify-between border-t px-2 py-1 sm:py-0 gap-1 sm:gap-3 ${panel}`}>
         <div className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
           {sheetList.map((s) => {
             const isActive = s.id === info.id;

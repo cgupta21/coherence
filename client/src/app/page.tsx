@@ -65,12 +65,12 @@ export default function Home() {
       />
 
       {/* Main Content Area */}
-      <main className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8 flex-1">
+      <main className="relative z-10 mx-auto w-full min-w-0 max-w-[1360px] px-4 sm:px-6 lg:px-8 flex-1">
         {/* Hero Section & Interactive App Mockup Showcase */}
         <section
           id="hero"
           aria-label="Hero"
-          className="grid grid-cols-1 lg:grid-cols-[38%_62%] xl:grid-cols-[36%_64%] gap-8 lg:gap-12 pt-8 sm:pt-10 lg:pt-14 pb-16 lg:pb-24 items-center"
+          className="grid grid-cols-1 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)] xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)] gap-8 lg:gap-12 pt-8 sm:pt-10 lg:pt-14 pb-16 lg:pb-24 items-center"
         >
           <HeroSection onActionClick={showToast} />
           <AppMockup />

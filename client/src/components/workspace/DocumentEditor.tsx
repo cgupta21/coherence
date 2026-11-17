@@ -248,7 +248,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     ? "This document isn't on this device yet. Connect once to download it, then it works offline."
     : null;
 
-  const topButton = `flex items-center gap-1.5 h-[32px] px-3 rounded-lg border text-[12px] font-medium transition-colors sora ${
+  const topButton = `flex items-center justify-center gap-1.5 h-10 sm:h-[32px] px-3 rounded-lg border text-[12px] font-medium transition-colors sora ${
     isLight
       ? "border-[rgba(0,0,0,0.1)] bg-white text-[#1E1F1D] hover:bg-black/5"
       : "border-[rgba(241,235,221,0.08)] bg-[#1B1C19] text-[#F1EBDD] hover:bg-[rgba(241,235,221,0.05)]"
@@ -339,11 +339,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     >
       {/* Header */}
       <div
-        className={`h-[54px] border-b px-3 xl:px-5 gap-3 flex items-center justify-between shrink-0 ${
+        className={`min-h-[54px] border-b px-3 xl:px-5 gap-2 py-2 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between shrink-0 ${
           isLight ? "border-[rgba(0,0,0,0.08)] bg-white" : "border-[rgba(241,235,221,0.06)] bg-[#161715]"
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-0 sm:flex-1">
           <CollaborativeInput
             text={titleText}
             type="text"
@@ -372,12 +372,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
           <button onClick={handleSave} className={topButton} title="Save status">
             <Save className="h-3.5 w-3.5 text-[#B86B3C]" />
-            <span className="hidden xl:inline">Save</span>
+            <span className="hidden 2xl:inline">Save</span>
           </button>
 
           <button onClick={() => setHistoryOpen(true)} className={topButton} title="Version history">
             <History className="h-3.5 w-3.5 text-[#B86B3C]" />
-            <span className="hidden xl:inline">History</span>
+            <span className="hidden 2xl:inline">History</span>
           </button>
 
           <div className="relative">
@@ -389,7 +389,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               aria-expanded={exportOpen}
             >
               <Download className="h-3.5 w-3.5 text-[#B86B3C]" />
-              <span className="hidden xl:inline">Export</span>
+              <span className="hidden 2xl:inline">Export</span>
             </button>
             {exportOpen && (
               <div
@@ -418,7 +418,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
           <button
             onClick={() => setShareOpen(true)}
-            className="flex items-center gap-1.5 h-[32px] px-3.5 rounded-lg bg-[#B86B3C] text-[12px] font-semibold text-white hover:bg-[#a75f35] transition-colors sora shadow-[0_2px_10px_rgba(184,107,60,0.2)]"
+            className="flex items-center justify-center gap-1.5 h-10 sm:h-[32px] px-3.5 rounded-lg bg-[#B86B3C] text-[12px] font-semibold text-white hover:bg-[#a75f35] transition-colors sora shadow-[0_2px_10px_rgba(184,107,60,0.2)]"
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Share</span>
@@ -430,7 +430,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               title={focusMode ? "Leave focus mode" : "Focus mode — give the editor the whole screen"}
               aria-label={focusMode ? "Leave focus mode" : "Enter focus mode"}
               aria-pressed={focusMode}
-              className={`flex items-center gap-1.5 h-[32px] px-2.5 rounded-lg border text-[12px] font-medium transition-colors ${
+              className={`flex items-center justify-center gap-1.5 h-10 sm:h-[32px] px-2.5 rounded-lg border text-[12px] font-medium transition-colors ${
                 focusMode
                   ? "border-[#B86B3C] bg-[#B86B3C]/15 text-[#B86B3C]"
                   : isLight
@@ -439,7 +439,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               }`}
             >
               {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              <span className="hidden xl:inline">{focusMode ? "Exit focus" : "Focus"}</span>
+              <span className="hidden 2xl:inline">{focusMode ? "Exit focus" : "Focus"}</span>
             </button>
           )}
           {onToggleCollab && (
@@ -456,7 +456,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               aria-label="Toggle Collaborators Panel"
             >
               <Users className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline text-[11px]">Collab</span>
+              <span className="hidden 2xl:inline text-[11px]">Collab</span>
             </button>
           )}
         </div>
@@ -528,7 +528,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           {aboveText}
         </RichEditor>
       ) : (
-        <div className={`flex-1 overflow-y-auto p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
           <div className="max-w-[760px] w-full mx-auto">
             {aboveText}
             <div className="coh-prose whitespace-pre-wrap opacity-60">{document.content || "Loading…"}</div>

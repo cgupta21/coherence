@@ -5,7 +5,7 @@ import Link from "next/link";
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen w-full bg-[#101110] text-[#F1EBDD] flex flex-col">
-      <header className="sticky top-0 z-30 border-b px-6 py-4 flex items-center justify-between backdrop-blur-xl border-[rgba(241,235,221,0.06)] bg-[#101110]/90">
+      <header className="sticky top-0 z-30 border-b px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 backdrop-blur-xl border-[rgba(241,235,221,0.06)] bg-[#101110]/90">
         <div className="flex items-center gap-2">
           <Link
             href="/"
@@ -15,10 +15,10 @@ export default function PrivacyPolicyPage() {
           </Link>
         </div>
         <h1 className="sora text-[15px] font-bold text-[#F1EBDD]">Privacy Policy</h1>
-        <div className="w-8" />
+        <div className="hidden sm:block w-8" />
       </header>
 
-      <main className="max-w-[720px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 flex-1">
+      <main className="w-full min-w-0 max-w-[720px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 flex-1 break-words">
         <article className="space-y-6">
           <div className="text-[13px] text-[#98958A] sora">
             <p>Last updated: November 2026</p>
@@ -141,7 +141,7 @@ export default function PrivacyPolicyPage() {
               links, documents you own, and associated chat and activity data.
               Documents where you are a collaborator (but not the owner) will have
               your collaborator record removed. Local IndexedDB data on your device
-              can be purged from the Profile page (&quot;Purge Local Vault&quot;).
+              can be purged from the Profile page (&quot;Clear local data&quot;).
             </p>
           </section>
 
@@ -151,7 +151,7 @@ export default function PrivacyPolicyPage() {
               Passwords are hashed with Argon2id. Session tokens are JWT-signed and
               stored in HttpOnly cookies and localStorage. Data in transit is
               protected by TLS. Local IndexedDB copies are <strong>not encrypted</strong>;
-              use &quot;Purge Local Vault&quot; on shared computers. No system is 100% secure,
+              use &quot;Clear local data&quot; on shared computers. No system is 100% secure,
               and we cannot guarantee absolute security.
             </p>
           </section>

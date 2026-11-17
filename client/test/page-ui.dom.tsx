@@ -5,7 +5,14 @@ import { win } from "./ui";
 import { wsCache } from "../src/lib/offlineStore";
 
 // ---- environment the page expects from Next.js and the browser
-(win as unknown as { matchMedia: unknown }).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+let compactLayout = false;
+const mediaSubscribers = new Set<() => void>();
+(win as unknown as { matchMedia: unknown }).matchMedia = (query: string) => ({
+  matches: query === "(max-width: 1279px)" && compactLayout,
+  addEventListener(_event: string, callback: () => void) { if (query === "(max-width: 1279px)") mediaSubscribers.add(callback); },
+  removeEventListener(_event: string, callback: () => void) { mediaSubscribers.delete(callback); },
+  addListener() {}, removeListener() {},
+});
 (globalThis as { matchMedia: unknown }).matchMedia = (win as unknown as { matchMedia: unknown }).matchMedia;
 class FakeSocket {
   readyState = 3;
@@ -175,7 +182,7 @@ async function main() {
 
   await check("drag the divider to resize the list; the width is remembered; double-click resets", async () => {
     const handle = () => must(c, '[role="separator"]');
-    const width = () => (handle().previousElementSibling as HTMLElement).style.width;
+    const width = () => must<HTMLElement>(c, '[aria-label="Document browser"]').style.width;
     assert.equal(width(), "300px");
     await pointer(handle(), "pointerdown", { clientX: 400 });
     await act(async () => void win.dispatchEvent(Object.assign(new win.MouseEvent("pointermove", { clientX: 500 }), {})));
@@ -345,6 +352,34 @@ async function main() {
     assert.equal(workspaceCalls.filter((call) => call.method === "DELETE").length, 2);
     assert.equal(workspaceCalls.filter((call) => call.method === "DELETE" && call.url.includes("/api/docs/")).length, 0, "no documents are deleted");
     assert.ok(!wsCache.load(user.id).some((workspace) => workspace.id === "w1"), "deleted folder stays removed for offline startup");
+  });
+
+  await check("compact workspace drawers keep the editor mounted, close on selection and restore desktop panels", async () => {
+    await act(async () => { compactLayout = true; mediaSubscribers.forEach((notify) => notify()); });
+    const title = mustLabel(c, "Document title");
+    await click(mustLabel(c, "Open documents"));
+    let drawer = must(document, '[role="dialog"][aria-modal="true"]');
+    assert.equal(drawer.querySelector("h2")?.textContent, "Documents");
+    assert.equal(document.activeElement, mustLabel(drawer, "Close Documents"));
+    assert.ok(title.closest("[inert]"), "background editor is inert while a drawer is open");
+    assert.equal(mustLabel(c, "Document title"), title, "opening a drawer keeps the editing session mounted");
+    await key(drawer, "Escape");
+    assert.equal(q(document, '[role="dialog"]'), null);
+    assert.equal(title.closest("[inert]"), null);
+
+    await click(mustLabel(c, "Open workspace navigation"));
+    drawer = must(document, '[role="dialog"]');
+    await click(Array.from(drawer.querySelectorAll("button")).find((button) => button.textContent === "All Documents")!);
+    drawer = must(document, '[role="dialog"]');
+    assert.equal(drawer.querySelector("h2")?.textContent, "Documents");
+    await click(must(drawer, "h3"));
+    assert.equal(q(document, '[role="dialog"]'), null, "choosing a document returns to the editor");
+    await click(mustLabel(c, "Open people and chat"));
+    drawer = must(document, '[role="dialog"]');
+    assert.ok(byLabel(drawer, "Chat Tab"), "chat is available on small screens");
+    await act(async () => { compactLayout = false; mediaSubscribers.forEach((notify) => notify()); });
+    assert.equal(q(document, '[role="dialog"]'), null, "desktop panels are no longer modal after resize");
+    assert.ok(mustLabel(c, "Document title").isConnected);
   });
 
   void titles;

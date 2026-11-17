@@ -115,6 +115,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
   const assets = useMemo(() => getAssets(ydoc), [ydoc]);
   const { transfers, startTransfer } = useFileTransfers();
   const [preview, setPreview] = useState(false);
+  const [mobileExplorer, setMobileExplorer] = useState(false);
   const [previewText, setPreviewText] = useState("");
 
   // re-render the explorer when files/folders appear, disappear or move; report a summary for the list view
@@ -188,7 +189,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
   }, [activeText, preview]);
 
   // ---------- actions ----------
-  const openFile = (path: string) => setActive(path);
+  const openFile = (path: string) => { setActive(path); setMobileExplorer(false); };
   const closeTab = (path: string) => {
     const next = tabs.filter((p) => p !== path);
     setTabs(next);
@@ -408,7 +409,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
 
   return (
     <div
-      className="flex-1 flex min-h-0 min-w-0 relative"
+      className="flex-1 flex flex-col md:flex-row min-h-0 min-w-0 relative"
       onDragOver={(e) => {
         if (canEdit) {
           e.preventDefault();
@@ -433,7 +434,8 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
       <input ref={filesInput} type="file" multiple className="hidden" onChange={onPickFiles} />
 
       {/* Explorer */}
-      <aside className={`w-[210px] xl:w-[240px] shrink-0 border-r flex flex-col min-h-0 ${panel}`}>
+      <button type="button" aria-label="Toggle file explorer" aria-expanded={mobileExplorer} onClick={() => setMobileExplorer(!mobileExplorer)} className={`md:hidden flex h-10 shrink-0 items-center gap-2 border-b px-3 text-[12px] ${panel}`}><FolderOpen className="h-4 w-4 text-[#B86B3C]" />Files<ChevronDown className="ml-auto h-4 w-4" /></button>
+      <aside className={`${mobileExplorer ? "flex" : "hidden"} md:flex w-full md:w-[210px] xl:w-[240px] max-h-[220px] md:max-h-none shrink-0 border-r flex-col min-h-0 ${panel}`}>
         <div className="flex items-center justify-between px-3 h-[40px] shrink-0">
           <span className={`text-[11px] font-semibold tracking-wider uppercase sora ${muted}`}>Explorer</span>
           <div className="flex items-center">
@@ -520,8 +522,8 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           {active && activeAsset ? (
             <AssetViewer key={active} path={active} asset={activeAsset} isLight={isLight} />
           ) : active && activeText ? (
-            <div className="h-full flex min-h-0">
-              <div className={preview && canPreview ? "w-1/2 min-w-0 h-full" : "w-full h-full"}>
+            <div className="h-full flex flex-col md:flex-row min-h-0">
+              <div className={preview && canPreview ? "w-full md:w-1/2 min-w-0 h-1/2 md:h-full" : "w-full h-full"}>
                 <CodeEditor
                   provider={provider}
                   key={active}
@@ -538,7 +540,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
               </div>
               {preview && canPreview && (
                 <div
-                  className={`w-1/2 min-w-0 h-full border-l overflow-auto grid place-items-center ${isLight ? "border-black/10 bg-[#F4F1EA]" : "border-white/10 bg-[#0D0E0D]"}`}
+                  className={`w-full md:w-1/2 min-w-0 h-1/2 md:h-full border-l overflow-auto grid place-items-center ${isLight ? "border-black/10 bg-[#F4F1EA]" : "border-white/10 bg-[#0D0E0D]"}`}
                   aria-label="Preview"
                 >
                   {/\.svg$/i.test(active) ? (
@@ -568,7 +570,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
         </div>
 
         <div
-          className={`h-[26px] shrink-0 px-3 flex items-center justify-between text-[11px] border-t ${panel} ${muted}`}
+          className={`min-h-[32px] shrink-0 px-3 flex items-center justify-between gap-2 text-[11px] border-t overflow-x-auto whitespace-nowrap ${panel} ${muted}`}
         >
           <span className="flex items-center gap-3">
             <span>{active ? (activeAsset ? "Binary file" : LANG_LABEL[langFromPath(active)]) : "—"}</span>

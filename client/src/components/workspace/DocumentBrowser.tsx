@@ -33,6 +33,7 @@ interface DocumentBrowserProps {
   onToggleCollapse?: () => void;
   /** pixel width when expanded (drag handle in the page changes it) */
   width?: number;
+  maxWidth?: string;
 }
 
 export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
@@ -51,10 +52,12 @@ export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
   collapsed = false,
   onToggleCollapse,
   width = 300,
+  maxWidth,
 }) => {
   if (collapsed) {
     return (
       <div
+        role="region" aria-label="Document browser"
         className={`w-[44px] shrink-0 border-r flex flex-col items-center py-3 gap-3 h-full ${
           isLight ? "border-[rgba(0,0,0,0.08)] bg-[#F4F1EA]" : "border-[rgba(241,235,221,0.06)] bg-[#171816]"
         }`}
@@ -78,7 +81,8 @@ export const DocumentBrowser: React.FC<DocumentBrowserProps> = ({
   }
   return (
     <div
-      style={{ width }}
+      role="region" aria-label="Document browser"
+      style={{ width, maxWidth }}
       className={`shrink-0 border-r flex flex-col h-full select-none transition-colors duration-200 ${
         isLight
           ? "border-[rgba(0,0,0,0.08)] bg-[#F4F1EA] text-[#1E1F1D]"
