@@ -1,9 +1,14 @@
 /* Coherence service worker — app-shell caching so the workspace opens offline.
    Document content is NOT handled here: it lives in IndexedDB (Yjs) and syncs over WebSocket. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `coherence-static-${VERSION}`;
 const PAGES = `coherence-pages-${VERSION}`;
-const PRECACHE = ["/", "/app", "/login", "/signup", "/manifest.webmanifest", "/icon-192.png"];
+const PRECACHE = [
+  "/", "/app", "/login", "/signup", "/manifest.webmanifest",
+  "/favicon.ico", "/favicon.svg", "/favicon-32x32.png", "/apple-touch-icon.png",
+  "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
+  "/logos/Coherence_Logo_Icon.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

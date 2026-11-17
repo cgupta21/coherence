@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/utils/cn";
 
 interface CoherenceLogoProps {
@@ -16,29 +17,17 @@ export const CoherenceLogo: React.FC<CoherenceLogoProps> = ({
 
   return (
     <div className={cn("flex items-center", isSm ? "gap-2 px-1 pb-5" : "gap-[10px]", className)}>
-      <div
+      <Image
+        src="/logos/Coherence_Logo_Icon.svg"
+        alt={showText ? "" : "Coherence"}
+        width={600}
+        height={600}
+        unoptimized
         className={cn(
-          "relative",
-          isSm ? "h-[22px] w-[28px]" : "h-[28px] w-[36px]"
+          "shrink-0",
+          isSm ? "h-6 w-6" : "h-8 w-8"
         )}
-      >
-        <div
-          className={cn(
-            "absolute left-0 top-0 rounded-full",
-            isSm
-              ? "h-[18px] w-[18px] border-[2px] border-[#B86B3C]"
-              : "h-[24px] w-[24px] border-[3px] border-[#B86B3C]"
-          )}
-        />
-        <div
-          className={cn(
-            "absolute rounded-full",
-            isSm
-              ? "left-[9px] top-[3px] h-[18px] w-[18px] border-[2px] border-[#7A8B6F]"
-              : "left-[12px] top-[4px] h-[24px] w-[24px] border-[3px] border-[#7A8B6F]"
-          )}
-        />
-      </div>
+      />
 
       {showText && (
         <span
@@ -49,7 +38,7 @@ export const CoherenceLogo: React.FC<CoherenceLogoProps> = ({
               : "text-[19px] tracking-[-0.02em]"
           )}
         >
-          Coherence
+          coherence
         </span>
       )}
     </div>

@@ -141,7 +141,9 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
 
   // ---- document -> state
   const sheetList = useMemo(
-    () => sheets.toArray().map((s) => readInfo(s)),
+    // Offline and server starter sheets can share an ID until the cleanup
+    // effect runs. Show each logical sheet once during that merge as well.
+    () => sheets.toArray().map((s) => readInfo(s)).filter((s, i, list) => list.findIndex((other) => other.id === s.id) === i),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sheets, version]
   );

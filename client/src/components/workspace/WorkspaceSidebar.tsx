@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import {
   Code2,
@@ -83,9 +84,6 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
 
   const handleSignOut = () => {
     logout?.();
-    if (typeof window !== "undefined") {
-      window.location.assign("/");
-    }
   };
 
   if (collapsed) {
@@ -147,12 +145,13 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             title="Profile & Settings"
           >
             {userAvatar ? (
-              <img src={userAvatar} alt={userName} className="h-9 w-9 object-cover" />
+              <Image src={userAvatar} alt={userName} width={36} height={36} unoptimized className="h-9 w-9 object-cover" />
             ) : (
               initial
             )}
           </Link>
-          <button
+          <Link
+            href="/"
             onClick={handleSignOut}
             className={`h-8 w-8 rounded-lg grid place-items-center transition-colors ${
               isLight ? "text-[#6B685F] hover:text-[#1E1F1D] hover:bg-black/5" : "text-[#98958A] hover:text-[#F1EBDD] hover:bg-white/5"
@@ -161,7 +160,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             aria-label="Sign out"
           >
             <LogOut className="h-4 w-4" />
-          </button>
+          </Link>
         </div>
       </aside>
     );
@@ -350,7 +349,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         >
           <div className="h-8 w-8 rounded-full bg-[#B86B3C] grid place-items-center text-[12px] font-bold text-white shadow-inner overflow-hidden">
             {userAvatar ? (
-              <img src={userAvatar} alt={userName} className="h-8 w-8 object-cover" />
+              <Image src={userAvatar} alt={userName} width={32} height={32} unoptimized className="h-8 w-8 object-cover" />
             ) : (
               initial
             )}
@@ -369,7 +368,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           </div>
           <Settings className="h-4 w-4 opacity-50 group-hover:opacity-100 transition-opacity" />
         </Link>
-        <button
+        <Link
+          href="/"
           onClick={handleSignOut}
           className={`flex items-center justify-center gap-2 w-full py-1.5 px-3 rounded-lg text-[12px] font-medium transition-colors ${
             isLight
@@ -380,7 +380,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Sign out</span>
-        </button>
+        </Link>
       </div>
     </aside>
   );

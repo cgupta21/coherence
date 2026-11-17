@@ -21,7 +21,13 @@ const sora = Sora({
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: { url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" },
+  },
   appleWebApp: { capable: true, title: "Coherence", statusBarStyle: "black-translucent" },
   title: "Coherence — Work Together. Stay in Sync.",
   description:

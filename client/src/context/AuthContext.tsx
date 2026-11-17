@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ApiError, NetworkError, api, setRemoteBlocked, setUnauthorizedHandler, type User } from "@/lib/api";
 import { identityStore, logoutPending } from "@/lib/offlineStore";
 
@@ -36,6 +37,7 @@ const RETRY_MIN_MS = 3_000;
 const RETRY_MAX_MS = 60_000;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>("loading");
   const [ready, setReady] = useState(false);
@@ -74,9 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleExpired = useCallback(() => {
     clearSession();
     if (typeof window !== "undefined") {
-      window.location.assign("/login?expired=1");
+      router.replace("/login?expired=1");
     }
-  }, [clearSession]);
+  }, [clearSession, router]);
 
   useEffect(() => {
     setUnauthorizedHandler(handleExpired);

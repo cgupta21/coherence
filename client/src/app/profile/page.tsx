@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { wipeLocalData } from "@/lib/offlineStore";
@@ -106,9 +107,7 @@ export default function ProfilePage() {
           <button
             onClick={() => {
               logout();
-              if (typeof window !== "undefined") {
-                window.location.assign("/");
-              }
+              router.replace("/");
             }}
             className={`flex items-center gap-1.5 text-[13px] font-medium transition-colors ${
               isLight ? "text-[#6B685F] hover:text-[#1E1F1D]" : "text-[#98958A] hover:text-[#F1EBDD]"
@@ -135,9 +134,12 @@ export default function ProfilePage() {
         >
           <div className="flex items-center gap-5">
             {user.avatar ? (
-              <img
+              <Image
                 src={user.avatar}
                 alt={fullName}
+                width={64}
+                height={64}
+                unoptimized
                 className="h-16 w-16 rounded-full object-cover shadow-md ring-2 ring-[#B86B3C]/30"
               />
             ) : (

@@ -71,7 +71,9 @@ describe("two real servers on one embedded data directory", () => {
 
     a.kill();
     await a.exited;
-    expect(existsSync(`${dir}.lock`)).toBe(false); // removed on exit
+    // Windows terminates subprocesses forcibly, without running exit handlers.
+    // The next server must recover its stale PID lock in that case.
+    if (process.platform !== "win32") expect(existsSync(`${dir}.lock`)).toBe(false);
 
     const c = start(4733, dir);
     let up = false;
