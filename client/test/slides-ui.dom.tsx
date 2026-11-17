@@ -268,8 +268,33 @@ async function main() {
     assert.equal(calls.filter((c) => c.method === "POST").length, postsBefore);
     assert.ok(qa(m.container, "video").length === 1 && elOf(m.container, els[els.length - 1].id).querySelector("video"), "video element is drawn");
     assert.equal(revoked, 3, "all picture preview URLs are released");
+    const previous = els[els.length - 1];
+    const widthInput = mustLabel<HTMLInputElement>(m.container, "Video width (pixels)");
+    await setValue(widthInput, "");
+    await setValue(widthInput, "3");
+    assert.equal(widthInput.value, "3", "partial typing does not clamp the field");
+    assert.equal(s.deck()[0].elements.at(-1)!.w, previous.w, "typing waits for Enter or blur");
+    await setValue(widthInput, "320");
+    await key(widthInput, "Enter");
+    const resized = s.deck()[0].elements.at(-1)!;
+    assert.equal(resized.w, 320);
+    assert.equal(resized.h, previous.h * 320 / previous.w, "numeric resizing preserves aspect ratio");
     // GIF, SVG and video uploaded; the PNG was not.
     assert.equal(calls.filter((c) => c.method === "POST").length, 3);
+    await m.unmount();
+  });
+
+  await check("a slow presentation video upload shows progress through the server response", async () => {
+    let resolveUpload!: (value: unknown) => void;
+    installFetch(() => new Promise((resolve) => { resolveUpload = resolve; }));
+    const s = setup();
+    const m = await mount(s.el);
+    await pickFiles(must(m.container, 'input[accept="video/*"]'), [new win.File(["clip"], "slow.webm", { type: "video/webm" })]);
+    assert.match(must(m.container, '[role="progressbar"]').getAttribute("aria-label") ?? "", /Uploading slow.webm/);
+    await act(async () => resolveUpload({ media: { id: "slow", name: "slow.webm", mime: "video/webm", size: 4 } }));
+    await settle();
+    assert.equal(q(m.container, '[role="progressbar"]'), null);
+    assert.equal(s.deck()[0].elements.at(-1)?.type, "video");
     await m.unmount();
   });
 

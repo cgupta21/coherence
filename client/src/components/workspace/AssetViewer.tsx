@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Download, File as FileIcon, FileText } from "lucide-react";
 import { formatBytes, kindOf, mediaPath, resolveSrc } from "@/lib/media";
 import type { AssetRef } from "@/lib/code/files";
+import { MediaWidthInput } from "./MediaWidthInput";
 
 /** API responses forbid framing. A local PDF blob lets the browser's PDF viewer display authenticated bytes. */
 function PdfPreview({ src, name }: { src: string; name: string }) {
@@ -40,6 +41,7 @@ export const AssetViewer: React.FC<{ path: string; asset: AssetRef; isLight: boo
   const src = resolveSrc(mediaPath(asset.id));
   const [dims, setDims] = useState<string>("");
   const [broken, setBroken] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState<number | null>(null);
   const muted = isLight ? "text-[#6B685F]" : "text-[#98958A]";
 
   return (
@@ -60,6 +62,17 @@ export const AssetViewer: React.FC<{ path: string; asset: AssetRef; isLight: boo
           Download
         </a>
       </div>
+      {(kind === "image" || kind === "video") && (
+        <div className={`shrink-0 flex items-center gap-2 px-4 py-1.5 border-b text-[11px] ${muted} ${isLight ? "border-black/10" : "border-white/10"}`}>
+          <label className="flex items-center gap-2">
+            Preview width (px)
+            <MediaWidthInput min={80} max={2000} value={previewWidth} allowAuto
+              label="Media preview width (pixels)" onCommit={setPreviewWidth}
+              className="w-20 rounded border border-current/20 bg-transparent px-1.5 py-1 outline-none" />
+          </label>
+          <button type="button" className="text-[#B86B3C]" onClick={() => setPreviewWidth(null)}>Reset preview size</button>
+        </div>
+      )}
       <div
         className="flex-1 min-h-0 overflow-auto grid place-items-center p-4"
         style={
@@ -83,10 +96,10 @@ export const AssetViewer: React.FC<{ path: string; asset: AssetRef; isLight: boo
             alt={asset.name}
             onError={() => setBroken(true)}
             onLoad={(e) => setDims(`${e.currentTarget.naturalWidth}×${e.currentTarget.naturalHeight}`)}
-            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            style={previewWidth ? { width: previewWidth, maxWidth: "none", height: "auto", justifySelf: "start" } : { maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
           />
         ) : kind === "video" ? (
-          <video src={src} controls preload="metadata" onError={() => setBroken(true)} style={{ maxWidth: "100%", maxHeight: "100%" }} />
+          <video src={src} controls preload="metadata" onError={() => setBroken(true)} style={previewWidth ? { width: previewWidth, maxWidth: "none", height: "auto", justifySelf: "start" } : { maxWidth: "100%", maxHeight: "100%" }} />
         ) : kind === "audio" ? (
           <audio src={src} controls preload="metadata" onError={() => setBroken(true)} style={{ width: "min(560px, 100%)" }} />
         ) : kind === "pdf" ? (

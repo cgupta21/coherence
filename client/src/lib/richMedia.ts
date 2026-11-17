@@ -1,5 +1,6 @@
 import { Node } from "@tiptap/core";
 import { formatBytes, resolveSrc } from "./media";
+import { mediaWidth, resizableMediaView, widthAttribute } from "./resizableMediaView";
 
 /**
  * Media blocks for the rich-text editor. Files themselves live on the server (media table);
@@ -18,6 +19,7 @@ export const MediaImage = Node.create({
   name: "image",
   ...common,
   draggable: true,
+  addAttributes: () => ({ ...common.addAttributes(), width: widthAttribute }),
   parseHTML: () => [{ tag: "img[src]" }],
   renderHTML: ({ node }) => [
     "img",
@@ -26,8 +28,10 @@ export const MediaImage = Node.create({
       src: resolveSrc(String(node.attrs.src)),
       alt: String(node.attrs.alt || node.attrs.name || ""),
       loading: "lazy",
+      ...(mediaWidth(node.attrs.width) ? { width: mediaWidth(node.attrs.width), style: `width:${mediaWidth(node.attrs.width)}px;max-width:100%;height:auto` } : {}),
     },
   ],
+  addNodeView: () => resizableMediaView("img"),
 });
 
 function playerView(tag: "video" | "audio", cls: string) {
@@ -58,10 +62,11 @@ function playerView(tag: "video" | "audio", cls: string) {
 export const MediaVideo = Node.create({
   name: "video",
   ...common,
+  addAttributes: () => ({ ...common.addAttributes(), width: widthAttribute }),
   parseHTML: () => [{ tag: "video[src]" }],
-  renderHTML: ({ node }) => ["video", { controls: "true", src: resolveSrc(String(node.attrs.src)) }],
+  renderHTML: ({ node }) => ["video", { controls: "true", src: resolveSrc(String(node.attrs.src)), ...(mediaWidth(node.attrs.width) ? { width: mediaWidth(node.attrs.width), style: `width:${mediaWidth(node.attrs.width)}px;max-width:100%;height:auto` } : {}) }],
   addNodeView() {
-    return playerView("video", "coh-video") as never;
+    return resizableMediaView("video");
   },
 });
 

@@ -49,6 +49,7 @@ import {
 import { CodeEditor } from "./CodeEditor";
 import { AssetViewer } from "./AssetViewer";
 import { kindOf, uploadMany } from "@/lib/media";
+import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
 import { useAppDialog } from "@/components/common/AppDialog";
 
 interface Props {
@@ -112,7 +113,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
   const files = useMemo(() => getFiles(ydoc), [ydoc]);
   const folders = useMemo(() => getFolders(ydoc), [ydoc]);
   const assets = useMemo(() => getAssets(ydoc), [ydoc]);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const { transfers, startTransfer } = useFileTransfers();
   const [preview, setPreview] = useState(false);
   const [previewText, setPreviewText] = useState("");
 
@@ -232,11 +233,15 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
       if (!canEdit) return toast("You have view-only access to this workspace");
       if (!entries.length) return toast("No files found");
       setBusy(true);
+      const transfer = startTransfer(`Reading ${entries.length} file${entries.length === 1 ? "" : "s"}…`);
       try {
         const r = await importFiles(ydoc, entries, async (items) => {
-          setProgress({ done: 0, total: items.length });
-          const out = await uploadMany(docId, items, (done) => setProgress({ done, total: items.length }));
-          setProgress(null);
+          let done = 0;
+          transfer.update(`Uploading ${items.length} file${items.length === 1 ? "" : "s"}…`, 0);
+          const out = await uploadMany(docId, items, (count) => { done = count; }, 4, (progress) => {
+            const label = progress.phase === "complete" ? "Adding uploaded files…" : progress.phase === "processing" ? "Processing uploaded files…" : `Uploading files (${done}/${items.length})…`;
+            transfer.update(label, progress.phase !== "uploading" ? undefined : progress.total ? Math.min(99, Math.round(progress.loaded / progress.total * 100)) : undefined);
+          });
           return out;
         });
         const parts = [`Imported ${r.added} file${r.added === 1 ? "" : "s"}`];
@@ -251,10 +256,10 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
         if (first) setActive(first);
       } finally {
         setBusy(false);
-        setProgress(null);
+        transfer.finish();
       }
     },
-    [ydoc, docId, canEdit, toast]
+    [ydoc, docId, canEdit, toast, startTransfer]
   );
 
   const onPickFolder = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,7 +276,17 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
     e.preventDefault();
     setDragging(false);
     if (!e.dataTransfer.items?.length) return;
-    runImport(await readDropped(e.dataTransfer.items));
+    if (!canEdit) return;
+    const transfer = startTransfer("Reading dropped files…");
+    try {
+      const entries = await readDropped(e.dataTransfer.items);
+      transfer.finish();
+      await runImport(entries);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not read the dropped files");
+    } finally {
+      transfer.finish();
+    }
   };
 
   // ---------- rendering ----------
@@ -452,11 +467,6 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
         </div>
 
         <div className={`px-3 py-2 text-[10.5px] leading-snug border-t ${muted} ${isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"}`}>
-          {progress && (
-            <div className="mb-1 text-[#B86B3C] font-medium" aria-live="polite">
-              Uploading {progress.done}/{progress.total}…
-            </div>
-          )}
           {filePaths.length + assetPaths.length} file{filePaths.length + assetPaths.length === 1 ? "" : "s"} · up to {LIMITS.maxFiles} files, {LIMITS.maxFileBytes / 1024} KB per text file; pictures, video and PDFs up to 25 MB each. node_modules and .git are skipped.
         </div>
       </aside>
@@ -464,6 +474,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
       {/* Editor area */}
       <section className="flex-1 flex flex-col min-w-0 min-h-0">
         {banner}
+        <FileTransferProgress transfers={transfers} isLight={isLight} />
         <div
           role="tablist"
           onWheel={(e) => {

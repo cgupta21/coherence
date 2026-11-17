@@ -70,9 +70,44 @@ export function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export async function uploadMedia(docId: string, file: File): Promise<MediaRef> {
+export interface MediaProgress {
+  loaded: number;
+  total: number;
+  phase: "uploading" | "processing" | "complete";
+}
+
+type UploadResponse = { media?: MediaRef & { url: string }; error?: string };
+
+export async function uploadMedia(docId: string, file: File, onProgress?: (progress: MediaProgress) => void): Promise<MediaRef> {
   if (file.size > MAX_MEDIA_BYTES) throw new Error(`“${file.name}” is larger than ${MAX_MEDIA_BYTES / 1024 / 1024} MB`);
   if (file.size === 0) throw new Error(`“${file.name}” is empty`);
+  onProgress?.({ loaded: 0, total: file.size, phase: "uploading" });
+  // Fetch does not expose upload progress. XHR reports actual bytes sent by the browser.
+  if (onProgress && typeof XMLHttpRequest !== "undefined") {
+    return new Promise<MediaRef>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_URL}/api/docs/${encodeURIComponent(docId)}/media`);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("Content-Type", fileMime(file));
+      xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+      xhr.upload.onprogress = (event) => onProgress({ loaded: event.loaded, total: event.lengthComputable ? event.total : 0, phase: "uploading" });
+      xhr.upload.onload = () => onProgress({ loaded: file.size, total: file.size, phase: "processing" });
+      xhr.onerror = () => reject(new NetworkError("Uploading files needs a connection"));
+      xhr.onabort = () => reject(new NetworkError("Upload cancelled"));
+      xhr.onload = () => {
+        let data: UploadResponse | null = null;
+        try { data = JSON.parse(xhr.responseText) as UploadResponse; } catch { /* invalid server response */ }
+        if (xhr.status < 200 || xhr.status >= 300 || !data?.media) {
+          reject(new ApiError(xhr.status, data?.error ?? "Upload failed"));
+          return;
+        }
+        const { id, name, mime, size } = data.media;
+        onProgress({ loaded: file.size, total: file.size, phase: "complete" });
+        resolve({ id, name, mime, size });
+      };
+      xhr.send(file);
+    });
+  }
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/docs/${encodeURIComponent(docId)}/media`, {
@@ -90,6 +125,7 @@ export async function uploadMedia(docId: string, file: File): Promise<MediaRef> 
   const data = (await res.json().catch(() => null)) as { media?: MediaRef & { url: string }; error?: string } | null;
   if (!res.ok || !data?.media) throw new ApiError(res.status, data?.error ?? "Upload failed");
   const { id, name, mime, size } = data.media;
+  onProgress?.({ loaded: file.size, total: file.size, phase: "complete" });
   return { id, name, mime, size };
 }
 
@@ -105,20 +141,33 @@ export async function uploadMany<T extends { file: File }>(
   docId: string,
   items: T[],
   onEach?: (done: number) => void,
-  limit = 4
+  limit = 4,
+  onProgress?: (progress: MediaProgress) => void
 ): Promise<(MediaRef | Error)[]> {
   const out: (MediaRef | Error)[] = new Array(items.length);
   let next = 0;
   let done = 0;
+  const loaded = items.map(() => 0);
+  const phases: MediaProgress["phase"][] = items.map(() => "uploading");
+  const total = items.reduce((sum, item) => sum + item.file.size, 0);
+  const report = () => onProgress?.({ loaded: loaded.reduce((sum, n) => sum + n, 0), total, phase: done === items.length ? "complete" : phases.every((phase) => phase !== "uploading") ? "processing" : "uploading" });
   const worker = async () => {
     while (next < items.length) {
       const i = next++;
       try {
-        out[i] = await uploadMedia(docId, items[i].file);
+        out[i] = await uploadMedia(docId, items[i].file, onProgress ? (progress) => {
+          loaded[i] = Math.min(items[i].file.size, progress.loaded);
+          phases[i] = progress.phase;
+          report();
+        } : undefined);
       } catch (e) {
         out[i] = e instanceof Error ? e : new Error("Upload failed");
       }
-      onEach?.(++done);
+      done++;
+      onEach?.(done);
+      loaded[i] = items[i].file.size;
+      phases[i] = "complete";
+      report();
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));

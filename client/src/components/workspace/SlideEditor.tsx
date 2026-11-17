@@ -56,6 +56,8 @@ import { parsePptx } from "@/lib/slides/pptx";
 import { uploadMedia, mediaPath, fileMime, kindOf } from "@/lib/media";
 import { ElementView, StaticSlide } from "./slides/SlideView";
 import { Presenter } from "./slides/Presenter";
+import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
+import { MediaWidthInput } from "./MediaWidthInput";
 
 interface Props {
   ydoc: Y.Doc;
@@ -142,6 +144,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const { transfers, startTransfer } = useFileTransfers();
   const closePresentation = useCallback(() => setPresenting(false), []);
   const [scale, setScale] = useState(0.7);
   const [preview, setPreview] = useState<({ id: string } & Geometry) | null>(null);
@@ -321,12 +324,14 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !canEdit || !current) return;
+    const transfer = startTransfer(file.name);
     try {
       const mime = fileMime(file);
       if (kindOf(mime, file.name) !== "image") throw new Error("Choose an image file");
       // GIFs (animation), SVGs and big photos stay on the server; small pictures are embedded so they work offline
       if (mime === "image/gif" || mime === "image/svg+xml" || file.size > 2 * 1024 * 1024) {
-        const ref = await uploadMedia(docId, file);
+        const ref = await uploadMedia(docId, file, transfer.upload);
+        transfer.update(`Preparing ${file.name}…`);
         const url = URL.createObjectURL(file);
         let dims: { w: number; h: number };
         try {
@@ -341,11 +346,15 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
         }
         pushElement(presetElement("image", mediaPath(ref.id), dims));
       } else {
+        transfer.update(`Preparing ${file.name}…`);
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         const pic = await pictureToDataUrl(file);
         pushElement(presetElement("image", pic.src, { w: pic.w, h: pic.h }));
       }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not add the image");
+    } finally {
+      transfer.finish();
     }
   };
 
@@ -353,20 +362,25 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !canEdit || !current) return;
+    const transfer = startTransfer(file.name);
     try {
       if (kindOf(fileMime(file), file.name) !== "video") throw new Error("Choose a video file");
-      const ref = await uploadMedia(docId, file);
+      const ref = await uploadMedia(docId, file, transfer.upload);
       pushElement(presetElement("video", mediaPath(ref.id)));
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not add the file");
+    } finally {
+      transfer.finish();
     }
   };
 
   const onPickPptx = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !canEdit) return;
+    const transfer = startTransfer(`Importing ${file.name}…`);
     try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
       const { slides: imported, warnings } = parsePptx(new Uint8Array(await file.arrayBuffer()), new DOMParser());
       const room = Math.max(0, 100 - deck.length);
       run(() => slides.push(imported.slice(0, room).map(slideFromData)));
@@ -376,6 +390,8 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
       );
     } catch (err) {
       toast(err instanceof Error ? err.message : "Could not read that file");
+    } finally {
+      transfer.finish();
     }
   };
 
@@ -509,6 +525,17 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
         <TB isLight={isLight} title="Add ellipse" disabled={!canEdit || !current} onClick={() => addElement("ellipse")}><Circle className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Add picture (PNG, JPG, GIF, SVG…)" disabled={!canEdit || !current} onClick={() => imageInput.current?.click()}><ImageIcon className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Add video (plays in the slideshow)" disabled={!canEdit || !current} onClick={() => clipInput.current?.click()}><Film className="h-3.5 w-3.5" /></TB>
+        {sel && (sel.type === "image" || sel.type === "video") && (
+          <label className="flex items-center gap-1 px-1 text-[11px]">
+            Width (px)
+            <MediaWidthInput key={sel.id} min={20} max={SLIDE_W} value={sel.w} disabled={!canEdit}
+              label={`${sel.type === "image" ? "Image" : "Video"} width (pixels)`}
+              onCommit={(w) => {
+                if (w !== null && w !== sel.w) patchEl(sel.id, { w, h: sel.h * w / sel.w });
+              }} className={`h-[28px] w-20 rounded-md border px-1.5 outline-none ${field}`} />
+            <span className="text-[10px] opacity-70">or drag a corner</span>
+          </label>
+        )}
         <Sep isLight={isLight} />
         <select
           aria-label="Font"
@@ -601,6 +628,7 @@ export const SlideEditor: React.FC<Props> = ({ docId, ydoc, provider, canEdit, i
         </button>
       </div>
 
+      <FileTransferProgress transfers={transfers} isLight={isLight} />
       <div className="flex-1 flex min-h-0 min-w-0">
         {/* Slide list */}
         <aside className={`w-[132px] xl:w-[160px] shrink-0 border-r flex flex-col min-h-0 ${panel}`}>

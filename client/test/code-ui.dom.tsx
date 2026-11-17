@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as Y from "yjs";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { getAssets, getFiles, getFolders } from "../src/lib/code/files";
-import { check, click, dblclick, document, finish, installFetch, mount, must, mustLabel, pickFiles, q, qa, setValue, key, win, settle, byLabel } from "./ui";
+import { act, check, click, dblclick, document, finish, installFetch, mount, must, mustLabel, pickFiles, q, qa, setValue, key, win, settle, byLabel } from "./ui";
 
 // language packs are loaded with import() in the browser; in Node that would load a second copy of CodeMirror
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -156,6 +156,10 @@ async function main() {
     assert.ok(s.toasts.some((t) => /Imported 1 file · 5 picture\/media/.test(t)), s.toasts.join("|"));
     await click(row(m.container, "logo.png"));
     assert.match(must<HTMLImageElement>(m.container, 'img[alt="logo.png"]').getAttribute("src") ?? "", /\/api\/media\/media\d+/);
+    await setValue(mustLabel(m.container, "Media preview width (pixels)"), "400");
+    await key(mustLabel(m.container, "Media preview width (pixels)"), "Enter");
+    assert.equal(must<HTMLImageElement>(m.container, 'img[alt="logo.png"]').style.width, "400px");
+    assert.equal(getAssets(s.ydoc).get("logo.png")?.size, 3, "preview resizing keeps the asset unchanged");
     await click(row(m.container, "clip.mp4"));
     assert.ok(q(m.container, "video"), "video player");
     await click(row(m.container, "song.mp3"));
@@ -199,6 +203,21 @@ async function main() {
     assert.ok(s.files().includes("a.txt"));
     assert.deepEqual(s.assets(), []);
     assert.ok(s.toasts.some((t) => /skipped 1 \(Uploading files needs a connection\)/.test(t)), s.toasts.join("|"));
+    await m.unmount();
+  });
+
+  await check("a pending media batch keeps a visible progress bar, then clears it", async () => {
+    let resolveUpload!: (value: unknown) => void;
+    installFetch(() => new Promise((resolve) => { resolveUpload = resolve; }));
+    const s = setup();
+    const m = await mount(s.el);
+    await pickFiles(filePicker(m.container), [F("slow.png", new Uint8Array([1]), "image/png")]);
+    assert.match(must(m.container, '[role="progressbar"]').getAttribute("aria-label") ?? "", /Uploading files/);
+    assert.equal(mustLabel<HTMLButtonElement>(m.container, "Upload files").disabled, true);
+    await act(async () => resolveUpload({ media: { id: "slow", name: "slow.png", mime: "image/png", size: 1 } }));
+    await settle();
+    assert.equal(q(m.container, '[role="progressbar"]'), null);
+    assert.ok(s.assets().includes("slow.png"));
     await m.unmount();
   });
 

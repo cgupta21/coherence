@@ -35,8 +35,15 @@ async function main() {
     assert.equal(qa(m.container, 'input[accept*="image"]').length, 0);
     await click(mustLabel(m.container, "Import an .xlsx or .csv file as new sheets"));
     const csv = new win.File(["Name,Count\nTea,4"], "Inventory.csv");
-    Object.defineProperty(csv, "text", { value: async () => "Name,Count\nTea,4" });
+    let resolveCsv!: (text: string) => void;
+    Object.defineProperty(csv, "text", { value: () => new Promise<string>((resolve) => { resolveCsv = resolve; }) });
     await pickFiles(picker, [csv]);
+    const progress = must(m.container, '[role="progressbar"]');
+    assert.match(progress.getAttribute("aria-label") ?? "", /Importing Inventory.csv/);
+    assert.equal(progress.getAttribute("aria-valuenow"), null, "local parsing uses an activity bar without a guessed percentage");
+    await act(async () => resolveCsv("Name,Count\nTea,4"));
+    await settle();
+    assert.equal(q(m.container, '[role="progressbar"]'), null);
     assert.equal(getSheets(s.ydoc).length, 1, "empty starter replaced");
     assert.equal(s.raw("B2"), "4");
     const workbook = new ExcelJS.Workbook();

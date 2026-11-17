@@ -6,7 +6,7 @@ import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { RichEditor } from "../src/components/workspace/RichEditor";
 import { jsonToMarkdown, parseBlocks, type RichNode } from "../src/lib/export";
 import { fragmentText } from "../src/lib/richText";
-import { act, check, click, finish, installFetch, mount, must, mustLabel, pickFiles, settle, win, byLabel, q, qa } from "./ui";
+import { act, check, click, finish, installFetch, mount, must, mustLabel, pickFiles, settle, win, byLabel, q, qa, setValue, key, pointer } from "./ui";
 
 let editor: Editor | null = null;
 function setup(canEdit = true) {
@@ -188,6 +188,65 @@ async function main() {
     await m.unmount();
   });
 
+  await check("image and video resizing updates shared content, supports dragging and reset", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await act(async () => void ed().commands.insertContent([
+      { type: "image", attrs: { src: "/api/media/photo", name: "photo.png" } },
+      { type: "video", attrs: { src: "/api/media/clip", name: "clip.webm" } },
+    ]));
+    await click(must(m.container, "img.coh-media-img"));
+    assert.ok(q(m.container, ".coh-media-selected"), "clicking a photo reveals its resize controls");
+    const field = mustLabel<HTMLInputElement>(m.container, "Image width (pixels)");
+    await setValue(field, "280");
+    await key(field, "Enter");
+    assert.equal((json().content ?? []).find((node) => node.type === "image")?.attrs?.width, 280);
+    assert.match(ed().getHTML(), /width="280"/);
+    const replica = new Y.Doc();
+    Y.applyUpdate(replica, Y.encodeStateAsUpdate(s.ydoc));
+    const sharedImage = replica.getXmlFragment("default").toArray().find((node) => node instanceof Y.XmlElement && node.nodeName === "image") as Y.XmlElement;
+    assert.equal(String(sharedImage.getAttribute("width")), "280", "collaborators receive the width");
+    await pointer(mustLabel(m.container, "Resize image"), "pointerdown", { clientX: 280 });
+    await act(async () => {
+      win.document.dispatchEvent(new win.MouseEvent("pointermove", { clientX: 330 }));
+      win.document.dispatchEvent(new win.MouseEvent("pointerup", { clientX: 330 }));
+    });
+    assert.equal((json().content ?? []).find((node) => node.type === "image")?.attrs?.width, 330);
+    await setValue(mustLabel(m.container, "Video width (pixels)"), "480");
+    await key(mustLabel(m.container, "Video width (pixels)"), "Enter");
+    assert.equal((json().content ?? []).find((node) => node.type === "video")?.attrs?.width, 480);
+    await click(mustLabel(m.container, "Reset image size"));
+    assert.equal((json().content ?? []).find((node) => node.type === "image")?.attrs?.width, null);
+    assert.match(String((json().content ?? []).find((node) => node.type === "image")?.attrs?.src), /photo$/);
+    await m.unmount(); replica.destroy();
+  });
+
+  await check("slow photo upload shows progress until success; failure clears it", async () => {
+    let resolveUpload!: (value: unknown) => void;
+    installFetch(() => new Promise((resolve) => { resolveUpload = resolve; }));
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    const picker = must(m.container, 'input[type="file"]');
+    await pickFiles(picker, [F("slow.png", [1, 2], "image/png")]);
+    const progress = must(m.container, '[role="progressbar"]');
+    assert.match(progress.getAttribute("aria-label") ?? "", /Uploading slow.png/);
+    assert.equal(progress.getAttribute("aria-valuenow"), "0");
+    assert.ok(!types().includes("image"), "no finished image before the server acknowledges it");
+    await act(async () => resolveUpload({ media: { id: "slow", name: "slow.png", mime: "image/png", size: 2 } }));
+    await settle();
+    assert.equal(q(m.container, '[role="progressbar"]'), null);
+    assert.ok(types().includes("image"));
+    await pickFiles(picker, [F("failed.png", [1], "image/png")]);
+    assert.ok(q(m.container, '[role="progressbar"]'));
+    await act(async () => resolveUpload({ __status: 413, error: "Too large" }));
+    await settle();
+    assert.equal(q(m.container, '[role="progressbar"]'), null);
+    assert.ok(s.toasts.includes("Too large"));
+    await m.unmount();
+  });
+
   await check("files dropped on the page are uploaded and inserted", async () => {
     mediaServer();
     const s = setup();
@@ -247,6 +306,12 @@ async function main() {
     const m = await mount(s.el);
     await settle(50);
     assert.equal(ed().isEditable, false);
+    await act(async () => void ed().commands.insertContent({ type: "image", attrs: { src: "/api/media/view-only" } }));
+    const resize = mustLabel<HTMLInputElement>(m.container, "Image width (pixels)");
+    assert.equal(resize.disabled, true);
+    await setValue(resize, "500");
+    await key(resize, "Enter");
+    assert.equal((json().content ?? []).find((node) => node.type === "image")?.attrs?.width, null);
     for (const l of ["Bold (Ctrl+B)", "Heading 1", "Insert image", "Attach any file (PDF, ZIP, Word…)", "Align center"]) assert.equal(mustLabel<HTMLButtonElement>(m.container, l).disabled, true, l);
     assert.equal(byLabel(m.container, "Undo (Ctrl+Z)") !== null, true);
     await m.unmount();

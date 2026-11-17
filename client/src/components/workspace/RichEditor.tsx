@@ -38,6 +38,7 @@ import { flushRichInput } from "@/lib/sync/pendingInput";
 import { countWords, fragmentText } from "@/lib/richText";
 import { mediaExtensions } from "@/lib/richMedia";
 import { kindOf, uploadMedia } from "@/lib/media";
+import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
 
 interface Props {
   ydoc: Y.Doc;
@@ -110,7 +111,7 @@ export const RichEditor: React.FC<Props> = ({
   toast,
 }) => {
   const [stats, setStats] = useState({ words: 0, chars: 0 });
-  const [uploading, setUploading] = useState(0);
+  const { transfers, startTransfer } = useFileTransfers();
   const fileInput = useRef<HTMLInputElement>(null);
   // editor props are created once; they call through this ref to always reach the latest upload function
   const uploadRef = useRef<(files: File[]) => void>(() => {});
@@ -220,10 +221,10 @@ export const RichEditor: React.FC<Props> = ({
   const insertFiles = useCallback(
     async (files: File[]) => {
       if (!editor || !canEdit || !files.length) return;
-      setUploading((n) => n + files.length);
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        const transfer = startTransfer(`${file.name}${files.length > 1 ? ` (${index + 1}/${files.length})` : ""}`);
         try {
-          const ref = await uploadMedia(docId, file);
+          const ref = await uploadMedia(docId, file, transfer.upload);
           const kind = kindOf(file.type || ref.mime, file.name);
           const src = `/api/media/${ref.id}`;
           const type = kind === "image" ? "image" : kind === "video" ? "video" : "attachment";
@@ -235,11 +236,11 @@ export const RichEditor: React.FC<Props> = ({
         } catch (e) {
           toast(e instanceof Error ? e.message : "Could not add the file");
         } finally {
-          setUploading((n) => n - 1);
+          transfer.finish();
         }
       }
     },
-    [editor, canEdit, docId, toast]
+    [editor, canEdit, docId, toast, startTransfer]
   );
   useEffect(() => {
     uploadRef.current = insertFiles;
@@ -328,7 +329,6 @@ export const RichEditor: React.FC<Props> = ({
         <Btn isLight={isLight} title="Attach any file (PDF, ZIP, Word…)" disabled={off} onClick={() => pick("*/*")}>
           <Paperclip className={icon} />
         </Btn>
-        {uploading > 0 && <span className="ml-2 text-[11px] text-[#B86B3C] shrink-0">Uploading {uploading}…</span>}
         <input
           ref={fileInput}
           type="file"
@@ -348,6 +348,7 @@ export const RichEditor: React.FC<Props> = ({
         </div>
       </div>
 
+      <FileTransferProgress transfers={transfers} isLight={isLight} />
       {/* Writing surface */}
       <div className={`flex-1 overflow-y-auto p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
         <div className="max-w-[760px] w-full mx-auto select-text">

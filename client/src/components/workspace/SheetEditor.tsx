@@ -70,6 +70,7 @@ import {
   type SheetStyle,
 } from "@/lib/sheet/model";
 import { importCsv, importXlsx, plainToMap } from "@/lib/sheet/xlsx";
+import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
 import { useAppDialog } from "@/components/common/AppDialog";
 
 interface Props {
@@ -116,6 +117,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
   const { confirmDialog, dialog } = useAppDialog(isLight);
   const sheets = useMemo(() => getSheets(ydoc), [ydoc]);
   const [version, setVersion] = useState(0);
+  const { transfers, startTransfer } = useFileTransfers();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<Pos>({ r: 0, c: 0 });
   const [active, setActive] = useState<Pos>({ r: 0, c: 0 });
@@ -592,7 +594,9 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     e.target.value = "";
     if (!file) return;
     if (!canEdit) return toast("You have view-only access to this spreadsheet");
+    const transfer = startTransfer(`Importing ${file.name}…`);
     try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
       const incoming = /\.xlsx$/i.test(file.name)
         ? await importXlsx(new Uint8Array(await file.arrayBuffer()))
         : { sheets: [importCsv(await file.text(), file.name.replace(/\.[^.]+$/, "").slice(0, 31) || "Imported", parseTsv)], warnings: [] as string[] };
@@ -605,6 +609,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       toast(`Imported ${incoming.sheets.length} sheet${incoming.sheets.length === 1 ? "" : "s"}${incoming.warnings.length ? " · " + incoming.warnings[0] : ""}`);
     } catch (err) {
       toast(err instanceof Error ? `Could not read the file: ${err.message}` : "Could not read the file");
+    } finally {
+      transfer.finish();
     }
   };
 
@@ -763,6 +769,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
         <TB isLight={isLight} title="Import an .xlsx or .csv file as new sheets" disabled={!canEdit} onClick={() => importInput.current?.click()}><FileUp className="h-3.5 w-3.5" /></TB>
       </div>
 
+      <FileTransferProgress transfers={transfers} isLight={isLight} />
       {/* Formula bar */}
       <div className={`shrink-0 flex items-center gap-2 px-2 py-1 border-b ${panel}`}>
         <input
