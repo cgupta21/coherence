@@ -139,6 +139,43 @@ describe("WebSocket authentication", () => {
     expect(await live.closed).toBe(4401);
     expect((await open(`${WS}/ws?doc=${id}`, { ...cookie(u.token), Origin: ORIGIN })).result).toBe("rejected");
   });
+
+  test("profile saves and avatar changes keep existing editor sockets and session credentials valid", async () => {
+    const u = await signup("WsProfile");
+    const id = await mkdoc(u.token);
+    const headers = { ...cookie(u.token), Origin: ORIGIN };
+    const live = await open(`${WS}/ws?doc=${id}`, headers, true);
+    expect(live.result).toBe("open");
+    let ended = false;
+    void live.closed.then(() => { ended = true; });
+    try {
+      const changes = [
+        { path: "/api/me", method: "PATCH", type: "application/json", body: JSON.stringify({ name: "Updated", bio: "Still editing", organization: "Team", location: "India" }) },
+        { path: "/api/me", method: "PATCH", type: "application/json", body: JSON.stringify({ avatar: "/avatars/code-fox.svg" }) },
+        { path: "/api/me/avatar", method: "PUT", type: "image/png", body: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]) },
+        { path: "/api/me", method: "PATCH", type: "application/json", body: JSON.stringify({ avatar: null }) },
+      ];
+      for (const change of changes) {
+        const saved = await fetch(`${BASE}${change.path}`, {
+          method: change.method, headers: { ...headers, "Content-Type": change.type }, body: change.body,
+        });
+        expect(saved.status).toBe(200);
+        expect(saved.headers.get("Set-Cookie")).toBeNull();
+        expect((await fetch(`${BASE}/api/me`, { headers })).status).toBe(200);
+        expect((await fetch(`${BASE}/api/docs`, { headers: bearer(u.token) })).status).toBe(200);
+        // Let the real server's periodic session check run against the open editor.
+        await Bun.sleep(600);
+        expect(ended).toBe(false);
+        expect(live.ws.readyState).toBe(WebSocket.OPEN);
+      }
+      expect((await open(`${WS}/ws?doc=${id}`, headers)).result).toBe("open");
+      const out = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers });
+      expect(out.status).toBe(200);
+      expect(await live.closed).toBe(4401);
+    } finally {
+      live.ws.close();
+    }
+  });
 });
 
 /**

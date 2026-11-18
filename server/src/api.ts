@@ -656,13 +656,9 @@ route("GET", "/api/me", true, (c) => ({ user: needUser(c) }));
 async function profileResponse(userId: string) {
   const user = await getUser(userId);
   if (!user) throw notFound("User not found");
-  return new Response(JSON.stringify({ user }), {
-    headers: {
-      "Content-Type": "application/json",
-      // Profile edits rotate token_version; renew the current session as well.
-      "Set-Cookie": createSessionCookie(createToken(user.id, user.token_version)),
-    },
-  });
+  // Display profile edits keep existing cookies, API tokens and live sockets valid.
+  // Session version rotation and cookies are managed by authentication routes.
+  return { user };
 }
 
 route("PATCH", "/api/me", true, async ({ user, body }) => {
@@ -679,7 +675,7 @@ route("PATCH", "/api/me", true, async ({ user, body }) => {
   if (avatar?.startsWith("/api/avatars/") && avatar !== u.avatar) throw bad("Upload your own avatar");
   await db.run(
     `WITH updated AS (
-      UPDATE users SET name = $1, bio = $2, organization = $3, location = $4, avatar = $5, token_version = token_version + 1 WHERE id = $6 RETURNING id
+      UPDATE users SET name = $1, bio = $2, organization = $3, location = $4, avatar = $5 WHERE id = $6 RETURNING id
     ) DELETE FROM user_avatars WHERE user_id IN (SELECT id FROM updated) AND $7::boolean`,
     [
       name.slice(0, 80),
@@ -710,7 +706,7 @@ route("PUT", "/api/me/avatar", true, async ({ req, user }) => {
     const revision = uid();
     const avatar = `/api/avatars/${user!.id}?v=${revision}`;
     await db.run(`WITH updated AS (
-      UPDATE users SET avatar = $2, token_version = token_version + 1 WHERE id = $1 RETURNING id
+      UPDATE users SET avatar = $2 WHERE id = $1 RETURNING id
     ) INSERT INTO user_avatars (user_id, mime, data, revision)
       SELECT id, $3::text, $4::bytea, $5::text FROM updated
       ON CONFLICT (user_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, revision = EXCLUDED.revision`,
