@@ -4,9 +4,6 @@ import React, { useState } from "react";
 import {
   Users,
   Activity,
-  Shield,
-  Wifi,
-  HardDrive,
   PanelRightClose,
   MessageSquare,
 } from "lucide-react";
@@ -28,12 +25,10 @@ interface PersonRow {
 
 interface DocumentMetaPanelProps {
   isOnline: boolean;
-  onToggleOnline: () => void;
   isLight: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   status: SyncStatus;
-  pendingLocal: boolean;
   peers: Peer[];
   members: Collaborator[];
   currentUserId: string;
@@ -52,12 +47,10 @@ interface DocumentMetaPanelProps {
 
 export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   isOnline,
-  onToggleOnline,
   isLight,
   collapsed = false,
   onToggleCollapse,
   status,
-  pendingLocal,
   peers,
   members,
   currentUserId,
@@ -168,16 +161,10 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       })),
   ];
 
-  const statusText: Record<SyncStatus, string> = {
-    offline: "Working offline. Changes are saved on this device and will sync automatically.",
-    connecting: "Connecting to the sync server…",
-    syncing: "Syncing changes with your collaborators…",
-    synced: "Connected. Changes stream in real-time.",
-  };
   if (collapsed) {
     return (
       <aside
-        className={`w-[48px] shrink-0 border-l hidden xl:flex flex-col h-full select-none items-center py-3.5 justify-between transition-all duration-200 ${
+        className={`w-[48px] shrink-0 border-l hidden xl:flex flex-col h-full select-none items-center py-3.5 transition-all duration-200 ${
           isLight
             ? "border-[rgba(0,0,0,0.08)] bg-[#EDE9E1] text-[#1E1F1D]"
             : "border-[rgba(241,235,221,0.06)] bg-[#141513] text-[#F1EBDD]"
@@ -251,21 +238,6 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
           >
             <Activity className="h-4 w-4" />
           </div>
-        </div>
-
-        {/* Bottom Online / SQLite indicator */}
-        <div className="flex flex-col items-center gap-2">
-          <button
-            onClick={onToggleOnline}
-            className={`p-1.5 rounded-lg transition-colors ${
-              isOnline
-                ? "text-[#7A8B6F] hover:bg-[#7A8B6F]/20"
-                : "text-[#B86B3C] hover:bg-[#B86B3C]/20"
-            }`}
-            title={isOnline ? "Online Sync (Click to toggle)" : "Offline Mode (Click to toggle)"}
-          >
-            {isOnline ? <Wifi className="h-4 w-4" /> : <HardDrive className="h-4 w-4" />}
-          </button>
         </div>
       </aside>
     );
@@ -458,61 +430,6 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
             </div>
           </div>
 
-          {/* Network & Local Vault Simulation Card */}
-          <div className="p-4 mt-auto space-y-3">
-            <div
-              className={`rounded-xl border p-3.5 space-y-2 transition-colors ${
-                isLight
-                  ? "border-[rgba(0,0,0,0.08)] bg-white text-[#1E1F1D] shadow-sm"
-                  : "border-[rgba(241,235,221,0.08)] bg-[#191A18] text-[#F1EBDD]"
-              }`}
-            >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className={isLight ? "text-[#6B685F]" : "text-[#98958A]"}>
-                  Connection Mode
-                </span>
-                <button
-                  onClick={onToggleOnline}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
-                    isOnline
-                      ? "bg-[#7A8B6F]/20 text-[#7A8B6F] hover:bg-[#7A8B6F]/30"
-                      : "bg-[#B86B3C]/20 text-[#B86B3C] hover:bg-[#B86B3C]/30"
-                  }`}
-                >
-                  {isOnline ? "Go offline" : "Go online"}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 text-[12px] font-semibold sora">
-                <HardDrive
-                  className={`h-3.5 w-3.5 ${
-                    isLight ? "text-[#B86B3C]" : "text-[#D8C7A5]"
-                  }`}
-                />
-                <span>Local Vault (IndexedDB)</span>
-              </div>
-
-              <p
-                className={`text-[11px] leading-[1.4] ${
-                  isLight ? "text-[#6B685F]" : "text-[#98958A]"
-                }`}
-              >
-                {statusText[status]}
-                {pendingLocal && status !== "synced" ? " Unsynced edits are waiting." : ""}
-              </p>
-            </div>
-
-            <div
-              className={`rounded-xl border p-2.5 flex items-center gap-2 text-[11px] transition-colors ${
-                isLight
-                  ? "border-[rgba(0,0,0,0.08)] bg-[#E6E1D8] text-[#3B5B30]"
-                  : "border-[rgba(241,235,221,0.06)] bg-[#111210] text-[#7A8B6F]"
-              }`}
-            >
-              <Shield className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-medium">Every edit is saved on this device first</span>
-            </div>
-          </div>
         </div>
       )}
     </aside>

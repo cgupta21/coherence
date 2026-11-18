@@ -188,10 +188,9 @@ async function main() {
   });
 
   // ================================================================= right panel
-  await check("right panel: shows people, sync state and the offline switch", async () => {
-    let toggled = 0;
+  await check("right panel: shows people and sync activity", async () => {
     const m = await mount(
-      <DocumentMetaPanel isOnline onToggleOnline={() => toggled++} isLight={false} status="synced" pendingLocal={false}
+      <DocumentMetaPanel isOnline isLight={false} status="synced"
         peers={[{ clientId: 2, userId: "u2", name: "Asha Rao", color: "#5C7A9A", editing: true, file: undefined }]} members={[{ userId: "u3", name: "Ravi K", email: "r@x", role: "viewer" }]}
         currentUserId="u1" currentUserName="Chandan K" activity={[{ who: "Asha edited", time: "Just now" }]} />
     );
@@ -202,8 +201,6 @@ async function main() {
     assert.match(text, /Ravi K/);
     assert.match(text, /Away|Offline/);
     assert.match(text, /Asha edited/);
-    await click(qa(m.container, "button").find((b) => b.textContent === "Go offline")!);
-    assert.equal(toggled, 1);
     await m.unmount();
   });
 
@@ -211,10 +208,8 @@ async function main() {
     const m = await mount(
       <DocumentMetaPanel
         isOnline
-        onToggleOnline={() => {}}
         isLight={false}
         status="synced"
-        pendingLocal={false}
         peers={[{ clientId: 2, userId: "u2", name: "Alice Smith", color: "#5C7A9A", editing: false, file: undefined }]}
         members={[{ userId: "u2", name: "Alice Smith", email: "alice@x", role: "editor" }]}
         currentUserId="u1"

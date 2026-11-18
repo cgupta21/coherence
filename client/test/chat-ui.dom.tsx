@@ -507,12 +507,10 @@ async function main() {
         docId="d1"
         role="editor"
         isOnline={true}
-        onToggleOnline={() => {}}
         isLight={false}
         collapsed={false}
         onToggleCollapse={() => {}}
         status="synced"
-        pendingLocal={false}
         peers={[]}
         members={[]}
         currentUserId="u1"
@@ -588,11 +586,9 @@ async function main() {
           docId="d1"
           role="viewer"
           isOnline={true}
-          onToggleOnline={() => {}}
           isLight={false}
           collapsed={false}
           status="synced"
-          pendingLocal={false}
           peers={[]}
           members={[]}
           currentUserId="u1"
@@ -625,14 +621,12 @@ async function main() {
         docId="d1"
         role="viewer"
         isOnline={true}
-        onToggleOnline={() => {}}
         isLight={false}
         collapsed={true}
         onToggleCollapse={() => {
           toggled = true;
         }}
         status="synced"
-        pendingLocal={false}
         peers={[]}
         members={[]}
         currentUserId="u1"

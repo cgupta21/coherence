@@ -72,7 +72,6 @@ function WorkspaceApp() {
   const [selectedDocId, setSelectedDocId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [forcedOffline, setForcedOffline] = useState<boolean>(false);
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [collabCollapsed, setCollabCollapsed] = useState<boolean>(false);
@@ -93,7 +92,7 @@ function WorkspaceApp() {
   // A profile restored from this device is not a validated session: behave as offline (no remote
   // calls, no WebSocket) until the server confirms the real session.
   const sessionOffline = !validated;
-  const isOnline = browserOnline && !forcedOffline && !sessionOffline;
+  const isOnline = browserOnline && !sessionOffline;
   const inTrash = currentTab === "trash";
 
   // remember how wide the user made the list
@@ -324,7 +323,7 @@ function WorkspaceApp() {
     docId: activeId,
     user,
     enabled: !!activeDocument && !activeDocument.pendingCreate,
-    forcedOffline: forcedOffline || sessionOffline,
+    forcedOffline: sessionOffline,
     seed: activeDocument?.pendingCreate
       ? { title: activeDocument.title, tags: activeDocument.tags }
       : null,
@@ -587,12 +586,6 @@ function WorkspaceApp() {
     }
   };
 
-  const handleToggleOnline = () => {
-    const next = !forcedOffline;
-    setForcedOffline(next);
-    showToast(next ? "Switched to Offline mode — edits are saved on this device" : "Back online — syncing…");
-  };
-
   const activeFilterTitle = useMemo(() => {
     if (inTrash) return "Trash";
     if (selectedWorkspace) return selectedWorkspace;
@@ -752,12 +745,10 @@ function WorkspaceApp() {
         <WorkspacePanel label="People & chat" side="right" open={compactPanel === "people"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
         <DocumentMetaPanel
           isOnline={isOnline}
-          onToggleOnline={handleToggleOnline}
           isLight={isLight}
           collapsed={compact ? false : collabCollapsed}
           onToggleCollapse={() => compact ? setCompactPanel(null) : setCollabCollapsed(!collabCollapsed)}
           status={collab.status}
-          pendingLocal={collab.pendingLocal}
           peers={collab.peers}
           members={members}
           currentUserId={user.id}

@@ -98,8 +98,8 @@ function Harness({ user, instance = user.id }: { user: User; instance?: string }
   current.set(instance, collab);
   return <>
     <span data-loaded>{String(collab.hasState)}</span>
-    <DocumentMetaPanel isOnline isLight={false} onToggleOnline={() => {}}
-      status={collab.status} pendingLocal={collab.pendingLocal} peers={collab.peers}
+    <DocumentMetaPanel isOnline isLight={false}
+      status={collab.status} peers={collab.peers}
       members={users.map((member) => ({ userId: member.id, name: member.name, email: member.email, avatar: member.avatar, role: "editor" }))}
       currentUserId={user.id} currentUserName={user.name} currentUserAvatar={user.avatar} activity={[]} />
   </>;
@@ -164,8 +164,8 @@ async function main() {
   console.log("✓ editing, typing, duplicate tabs, disconnect and reconnect update immediately");
 
   const members = users.map((member) => ({ userId: member.id, name: member.name, email: member.email, avatar: member.avatar, role: "editor" as const }));
-  const compact = await mount(<DocumentMetaPanel isOnline isLight={false} collapsed onToggleOnline={() => {}}
-    status="synced" pendingLocal={false} peers={[]} members={members} currentUserId={users[0].id}
+  const compact = await mount(<DocumentMetaPanel isOnline isLight={false} collapsed
+    status="synced" peers={[]} members={members} currentUserId={users[0].id}
     currentUserName={users[0].name} currentUserAvatar={users[0].avatar} activity={[]} />);
   assert.ok(image(compact.container, "Ann (You)").src.endsWith(users[0].avatar));
   assert.ok(image(compact.container, "Bob").src.endsWith(users[1].avatar));
