@@ -115,10 +115,11 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
   const muted = isLight ? "text-[#6B685F]" : "text-[#ADA99F]";
   const border = isLight ? "border-black/10" : "border-[rgba(241,235,221,0.1)]";
   const subtle = isLight ? "bg-[#FAF8F5]" : "bg-[#1D1E1B]";
-  const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B86B3C] focus-visible:ring-offset-2";
+  const rowHover = isLight ? "hover:bg-[#FAF8F5]" : "hover:bg-[#F1EBDD]/[0.03]";
+  const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B86B3C]";
 
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 backdrop-blur-sm p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {dialog}
       <div
         ref={panel}
@@ -127,7 +128,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
         aria-label="Version history"
         aria-describedby={`${id}-description`}
         tabIndex={-1}
-        className={`w-full max-w-[560px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl outline-none ${card}`}
+        className={`flex w-full max-w-[600px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border shadow-2xl outline-none ${card}`}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); }
@@ -140,107 +141,113 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
           }
         }}
       >
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#B86B3C]/15 text-[#B86B3C]">
-              <History className="h-5 w-5" />
+        <header className={`flex shrink-0 items-start justify-between gap-3 border-b px-5 py-5 sm:px-6 ${border}`}>
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#B86B3C]/10 text-[#B86B3C]">
+              <History aria-hidden="true" className="h-[18px] w-[18px]" />
             </div>
-            <h2 className="sora text-[20px] font-semibold">Version history</h2>
+            <div className="min-w-0">
+              <h2 className="sora text-[18px] font-semibold leading-6 tracking-tight">Version history</h2>
+              <p id={`${id}-description`} className={`mt-1 text-[12px] leading-5 ${muted}`}>
+                Save and restore earlier versions of your document.
+              </p>
+            </div>
           </div>
-          <button onClick={onClose} className={`p-2 rounded-lg hover:bg-[#B86B3C]/10 ${muted} ${focus}`} aria-label="Close version history">
-            <X className="h-5 w-5" />
+          <button onClick={onClose} className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors hover:bg-[#B86B3C]/10 ${muted} ${focus}`} aria-label="Close version history">
+            <X aria-hidden="true" className="h-[18px] w-[18px]" />
           </button>
-        </div>
-        <p id={`${id}-description`} className={`text-[13px] leading-relaxed mb-5 ${muted}`}>
-          Save a copy of your document here so you can return to it later. A saved copy is called a version (or snapshot).
-        </p>
+        </header>
 
-        {!isOnline && (
-          <p role="status" className={`flex items-start gap-2 rounded-xl border p-3 mb-4 text-[13px] leading-relaxed ${border} ${subtle}`}>
-            <WifiOff className="h-4 w-4 shrink-0 mt-0.5" />
-            You’re offline. Connect to the internet to view, save, restore or delete versions.
-          </p>
-        )}
-
-        {isOwner ? (
-          <form onSubmit={create} className={`rounded-xl border p-4 mb-5 ${border} ${subtle}`}>
-            <h3 className="text-[14px] font-semibold mb-1">Save your current document</h3>
-            <p id={`${id}-name-help`} className={`text-[12px] leading-relaxed mb-3 ${muted}`}>
-              Versions are saved when you choose “Save version”. Give it a name you’ll recognize, or leave it blank for a date and time.
+        <div className="sidebar-scroll min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+          {!isOnline && (
+            <p role="status" className={`flex items-start gap-2 rounded-lg border p-3 mb-4 text-[12px] leading-5 ${border} ${subtle}`}>
+              <WifiOff aria-hidden="true" className="h-4 w-4 shrink-0 mt-0.5" />
+              You’re offline. Connect to the internet to view, save, restore or delete versions.
             </p>
-            <label htmlFor={`${id}-name`} className="block text-[12px] font-medium mb-1.5">Version name <span className={muted}>(optional)</span></label>
-            <div className="flex flex-col min-[420px]:flex-row gap-2">
-              <input
-                id={`${id}-name`}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Before review or Final draft"
-                maxLength={80}
-                disabled={disabled}
-                aria-describedby={`${id}-name-help`}
-                className={`flex-1 min-w-0 h-11 rounded-lg border px-3 text-[13px] outline-none focus:ring-2 focus:ring-[#B86B3C]/40 disabled:opacity-60 ${field}`}
-              />
-              <button type="submit" disabled={disabled} className={`flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#B86B3C] px-4 text-[13px] font-semibold text-white hover:bg-[#a75f35] disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
-                {pending?.kind === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                {pending?.kind === "save" ? "Saving…" : "Save version"}
-              </button>
+          )}
+
+          {isOwner ? (
+            <form onSubmit={create} className={`mb-5 border-b pb-5 ${border}`}>
+              <label htmlFor={`${id}-name`} className="mb-2 block text-[13px] font-medium">Version name <span className={`ml-1 text-[12px] font-normal ${muted}`}>(optional)</span></label>
+              <div className="flex flex-col min-[480px]:flex-row gap-2">
+                <input
+                  id={`${id}-name`}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Before review"
+                  maxLength={80}
+                  disabled={disabled}
+                  aria-describedby={`${id}-name-help`}
+                  className={`flex-1 min-w-0 h-10 rounded-lg border px-3 text-[13px] outline-none transition-shadow placeholder:text-[#8A877E] focus:border-[#B86B3C]/60 focus:ring-2 focus:ring-[#B86B3C]/20 disabled:opacity-60 ${field}`}
+                />
+                <button type="submit" disabled={disabled} className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#B86B3C] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#a75f35] disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
+                  {pending?.kind === "save" ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
+                  {pending?.kind === "save" ? "Saving…" : "Save version"}
+                </button>
+              </div>
+              <p id={`${id}-name-help`} className={`mt-2 text-[11px] leading-4 ${muted}`}>
+                Leave blank to use the date and time.
+              </p>
+            </form>
+          ) : (
+            <p className={`mb-5 border-b pb-4 text-[12px] leading-5 ${border} ${muted}`}>
+              Only the document owner can save, restore or delete versions.
+            </p>
+          )}
+
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[13px] font-semibold">Saved versions</h3>
+              {snaps.length > 0 && <span className={`rounded-md px-1.5 py-0.5 text-[11px] leading-4 ${subtle} ${muted}`}>{snaps.length}</span>}
             </div>
-          </form>
-        ) : (
-          <p className={`text-[13px] rounded-xl border p-3 mb-5 leading-relaxed ${border} ${subtle} ${muted}`}>
-            You can view saved versions. Only the document owner can save, restore or delete them.
-          </p>
-        )}
-
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <h3 className="text-[14px] font-semibold">Saved versions{snaps.length > 0 ? ` (${snaps.length})` : ""}</h3>
-          <span className={`text-[11px] ${muted}`}>Newest first</span>
-        </div>
-        {snaps.length > 0 && <p className={`text-[12px] leading-relaxed mb-3 ${muted}`}>Restore brings back a saved copy. Delete removes only that copy.</p>}
-
-        {loading && snaps.length === 0 ? (
-          <p role="status" className={`flex items-center justify-center gap-2 text-[13px] py-8 ${muted}`}><Loader2 className="h-4 w-4 animate-spin" />Loading saved versions…</p>
-        ) : loadError && isOnline ? (
-          <div role="alert" className={`rounded-xl border p-4 mb-3 text-[13px] ${border}`}>
-            <p className={muted}>Couldn’t load saved versions. Please try again.</p>
-            <button onClick={() => void load()} disabled={loading || !!pending} className={`mt-2 rounded-lg px-3 py-2 font-semibold text-[#B86B3C] hover:bg-[#B86B3C]/10 disabled:opacity-50 ${focus}`}>{loading ? "Loading…" : "Try again"}</button>
+            <span className={`text-[11px] ${muted}`}>Newest first</span>
           </div>
-        ) : snaps.length === 0 && isOnline ? (
-          <div className={`rounded-xl border border-dashed p-6 text-center ${border}`}>
-            <History className={`h-6 w-6 mx-auto mb-2 ${muted}`} />
-            <p className="text-[14px] font-medium mb-1">No saved versions yet</p>
-            <p className={`text-[12px] leading-relaxed ${muted}`}>{isOwner ? "Save your first version above before making big changes." : "Saved versions will appear here when the owner creates one."}</p>
-          </div>
-        ) : null}
 
-        {snaps.length > 0 && (
-          <ul aria-label="Saved versions" className="space-y-2 max-h-[320px] overflow-y-auto">
-            {snaps.map((s) => (
-              <li key={s.id} className={`rounded-xl border p-3.5 ${border}`}>
-                <div className="text-[14px] font-semibold break-words">{s.name}</div>
-                <p className={`text-[12px] mt-1 leading-relaxed ${muted}`}>
-                  <time dateTime={new Date(s.createdAt).toISOString()} title={new Date(s.createdAt).toLocaleString()}>{relativeTime(s.createdAt, now)}</time> · Saved by {s.createdBy}
-                </p>
-                {isOwner && (
-                  <div className="flex flex-wrap items-center gap-2 mt-3">
-                    <button onClick={() => void restore(s)} disabled={disabled} aria-label={`Restore version: ${s.name}`} className={`flex h-9 items-center gap-1.5 rounded-lg border border-[#B86B3C]/40 px-3 text-[12px] font-medium text-[#B86B3C] hover:bg-[#B86B3C]/10 disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {pending?.kind === "restore" && pending.id === s.id ? "Restoring…" : "Restore version"}
-                    </button>
-                    <button onClick={() => void remove(s)} disabled={disabled} aria-label={`Delete version: ${s.name}`} className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50 disabled:cursor-not-allowed ${muted} ${focus}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {pending?.kind === "delete" && pending.id === s.id ? "Deleting…" : "Delete"}
-                    </button>
+          {loading && snaps.length === 0 ? (
+            <p role="status" className={`flex items-center justify-center gap-2 text-[12px] py-8 ${muted}`}><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />Loading saved versions…</p>
+          ) : loadError && isOnline ? (
+            <div role="alert" className={`rounded-lg border p-4 mb-3 text-[12px] ${border}`}>
+              <p className={muted}>Couldn’t load saved versions. Please try again.</p>
+              <button onClick={() => void load()} disabled={loading || !!pending} className={`mt-2 rounded-lg px-3 py-2 font-semibold text-[#B86B3C] hover:bg-[#B86B3C]/10 disabled:opacity-50 ${focus}`}>{loading ? "Loading…" : "Try again"}</button>
+            </div>
+          ) : snaps.length === 0 && isOnline ? (
+            <div className={`rounded-lg border border-dashed px-4 py-8 text-center ${border}`}>
+              <History aria-hidden="true" className={`h-6 w-6 mx-auto mb-3 ${muted}`} />
+              <p className="text-[13px] font-medium mb-1">No saved versions yet</p>
+              <p className={`text-[12px] leading-relaxed ${muted}`}>{isOwner ? "Save your first version above before making big changes." : "Saved versions will appear here when the owner creates one."}</p>
+            </div>
+          ) : null}
+
+          {snaps.length > 0 && (
+            <ul aria-label="Saved versions" className={`overflow-hidden rounded-xl border ${border}`}>
+              {snaps.map((s) => (
+                <li key={s.id} className={`flex min-w-0 flex-col gap-3 border-b px-4 py-3.5 last:border-b-0 min-[540px]:flex-row min-[540px]:items-center min-[540px]:justify-between transition-colors ${border} ${rowHover}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-medium leading-5 [overflow-wrap:anywhere]">{s.name}</div>
+                    <p className={`text-[11px] mt-1 leading-4 [overflow-wrap:anywhere] ${muted}`}>
+                      <time dateTime={new Date(s.createdAt).toISOString()} title={new Date(s.createdAt).toLocaleString()}>{relativeTime(s.createdAt, now)}</time> · {s.createdBy}
+                    </p>
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className={`flex items-start gap-2 text-[12px] leading-relaxed mt-4 ${muted}`}>
-          <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#B86B3C]" />
-          Restoring saves a backup of your current document first. You can restore that backup if you change your mind.
-        </p>
+                  {isOwner && (
+                    <div className="flex shrink-0 items-center gap-1 self-end min-[540px]:self-auto">
+                      <button onClick={() => void restore(s)} disabled={disabled} aria-label={`Restore version: ${s.name}`} className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium text-[#B86B3C] transition-colors hover:bg-[#B86B3C]/10 disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
+                        {pending?.kind === "restore" && pending.id === s.id ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
+                        {pending?.kind === "restore" && pending.id === s.id ? "Restoring…" : "Restore"}
+                      </button>
+                      <button onClick={() => void remove(s)} disabled={disabled} aria-label={`Delete version: ${s.name}`} title={`Delete version: ${s.name}`} className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50 disabled:cursor-not-allowed ${muted} ${focus}`}>
+                        {pending?.kind === "delete" && pending.id === s.id ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <footer className={`flex shrink-0 items-start gap-2 border-t px-5 py-3 text-[11px] leading-5 sm:px-6 ${border} ${subtle} ${muted}`}>
+          <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#B86B3C]" />
+          Your current document is backed up before restoring a version.
+        </footer>
       </div>
     </div>
   );
