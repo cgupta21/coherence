@@ -12,43 +12,42 @@
   --foreground: #F1EBDD;
 }
 
-/* Frosted glass for version history, with opaque fallbacks. */
-.history-glass-overlay { background: rgba(8, 10, 14, 0.32); }
+/* Subtle frosted version history using the workspace palette. */
+.history-glass-overlay { background: rgba(0, 0, 0, 0.55); }
 .history-glass-panel {
-  --history-fill: rgba(30, 31, 34, 0.72);
-  --history-solid: #242529;
-  --history-sheen: rgba(255, 255, 255, 0.1);
-  --history-edge: rgba(255, 255, 255, 0.22);
-  --history-divider: rgba(255, 255, 255, 0.11);
-  --history-muted: #D6D2CA;
-  --history-field: rgba(0, 0, 0, 0.18);
-  --history-surface: rgba(255, 255, 255, 0.045);
-  --history-hover: rgba(255, 255, 255, 0.08);
-  --history-highlight: rgba(255, 255, 255, 0.2);
+  --history-fill: rgba(23, 24, 22, 0.94);
+  --history-solid: #171816;
+  --history-edge: rgba(241, 235, 221, 0.1);
+  --history-divider: rgba(241, 235, 221, 0.08);
+  --history-muted: #98958A;
+  --history-field: rgba(16, 17, 16, 0.88);
+  --history-field-border: rgba(241, 235, 221, 0.12);
+  --history-surface: rgba(16, 17, 16, 0.28);
+  --history-hover: rgba(241, 235, 221, 0.045);
+  --history-highlight: rgba(241, 235, 221, 0.035);
   color: #F1EBDD;
   background-color: var(--history-solid);
-  background-image: linear-gradient(135deg, var(--history-sheen), transparent 48%, rgba(255, 255, 255, 0.025));
   border-color: var(--history-edge);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 var(--history-highlight), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--history-highlight);
 }
 .history-glass-panel[data-theme="light"] {
-  --history-fill: rgba(250, 250, 248, 0.72);
-  --history-solid: #F7F7F5;
-  --history-sheen: rgba(255, 255, 255, 0.65);
-  --history-edge: rgba(255, 255, 255, 0.75);
-  --history-divider: rgba(30, 31, 29, 0.1);
-  --history-muted: #5B5852;
-  --history-field: rgba(255, 255, 255, 0.4);
-  --history-surface: rgba(255, 255, 255, 0.22);
-  --history-hover: rgba(255, 255, 255, 0.42);
-  --history-highlight: rgba(255, 255, 255, 0.8);
+  --history-fill: rgba(250, 248, 245, 0.96);
+  --history-solid: #FAF8F5;
+  --history-edge: rgba(0, 0, 0, 0.1);
+  --history-divider: rgba(0, 0, 0, 0.08);
+  --history-muted: #6B685F;
+  --history-field: rgba(255, 255, 255, 0.85);
+  --history-field-border: rgba(0, 0, 0, 0.12);
+  --history-surface: rgba(237, 233, 225, 0.45);
+  --history-hover: rgba(0, 0, 0, 0.035);
+  --history-highlight: rgba(255, 255, 255, 0.4);
   color: #1E1F1D;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .history-glass-panel {
     background-color: var(--history-fill);
-    -webkit-backdrop-filter: blur(32px) saturate(160%);
-    backdrop-filter: blur(32px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(105%);
+    backdrop-filter: blur(16px) saturate(105%);
   }
 }
 .history-glass-muted { color: var(--history-muted); }
@@ -56,26 +55,14 @@
 .history-glass-surface { background-color: var(--history-surface); }
 .history-glass-field {
   background-color: var(--history-field);
-  border-color: var(--history-divider);
+  border-color: var(--history-field-border);
 }
 .history-glass-field::placeholder { color: var(--history-muted); opacity: 0.8; }
 .history-glass-field:focus { border-color: rgba(184, 107, 60, 0.65); }
-.history-glass-icon {
-  background: linear-gradient(145deg, rgba(209, 138, 89, 0.2), rgba(209, 138, 89, 0.07));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-.history-glass-panel[data-theme="light"] .history-glass-icon { color: #A75F35; }
-.history-glass-control { background-color: var(--history-surface); }
-.history-glass-control:hover, .history-glass-row:hover { background-color: var(--history-hover); }
-.history-glass-primary {
-  background: linear-gradient(180deg, #A75F35, #914E2D);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-.history-glass-primary:hover:not(:disabled) { background: linear-gradient(180deg, #AB6338, #9C5530); }
+.history-glass-row:hover { background-color: var(--history-hover); }
 @media (prefers-reduced-transparency: reduce) {
   .history-glass-panel {
     background-color: var(--history-solid);
-    background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
