@@ -110,16 +110,13 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
     }
   };
 
-  const card = isLight ? "bg-white text-[#1E1F1D] border-black/10" : "bg-[#171816] text-[#F1EBDD] border-[rgba(241,235,221,0.1)]";
-  const field = isLight ? "border-black/12 bg-white" : "border-[rgba(241,235,221,0.12)] bg-[#101110]";
-  const muted = isLight ? "text-[#6B685F]" : "text-[#ADA99F]";
-  const border = isLight ? "border-black/10" : "border-[rgba(241,235,221,0.1)]";
-  const subtle = isLight ? "bg-[#FAF8F5]" : "bg-[#1D1E1B]";
-  const rowHover = isLight ? "hover:bg-[#FAF8F5]" : "hover:bg-[#F1EBDD]/[0.03]";
+  const muted = "history-glass-muted";
+  const border = "history-glass-divider";
+  const subtle = "history-glass-surface";
   const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B86B3C]";
 
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 backdrop-blur-sm p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="history-glass-overlay fixed inset-0 z-[90] grid place-items-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {dialog}
       <div
         ref={panel}
@@ -127,8 +124,9 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
         aria-modal="true"
         aria-label="Version history"
         aria-describedby={`${id}-description`}
+        data-theme={isLight ? "light" : "dark"}
         tabIndex={-1}
-        className={`flex w-full max-w-[600px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border shadow-2xl outline-none ${card}`}
+        className="history-glass-panel flex w-full max-w-[600px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[28px] border outline-none"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); }
@@ -143,7 +141,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
       >
         <header className={`flex shrink-0 items-start justify-between gap-3 border-b px-5 py-5 sm:px-6 ${border}`}>
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#B86B3C]/10 text-[#B86B3C]">
+            <div className="history-glass-icon grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#D18A59]">
               <History aria-hidden="true" className="h-[18px] w-[18px]" />
             </div>
             <div className="min-w-0">
@@ -153,7 +151,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
               </p>
             </div>
           </div>
-          <button onClick={onClose} className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors hover:bg-[#B86B3C]/10 ${muted} ${focus}`} aria-label="Close version history">
+          <button onClick={onClose} className={`history-glass-control grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors ${muted} ${focus}`} aria-label="Close version history">
             <X aria-hidden="true" className="h-[18px] w-[18px]" />
           </button>
         </header>
@@ -178,9 +176,9 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
                   maxLength={80}
                   disabled={disabled}
                   aria-describedby={`${id}-name-help`}
-                  className={`flex-1 min-w-0 h-10 rounded-lg border px-3 text-[13px] outline-none transition-shadow placeholder:text-[#8A877E] focus:border-[#B86B3C]/60 focus:ring-2 focus:ring-[#B86B3C]/20 disabled:opacity-60 ${field}`}
+                  className="history-glass-field flex-1 min-w-0 h-10 rounded-xl border px-3 text-[13px] outline-none transition-shadow focus:ring-2 focus:ring-[#B86B3C]/30 disabled:opacity-60"
                 />
-                <button type="submit" disabled={disabled} className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#B86B3C] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#a75f35] disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
+                <button type="submit" disabled={disabled} className={`history-glass-primary flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-4 text-[13px] font-medium text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${focus}`}>
                   {pending?.kind === "save" ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
                   {pending?.kind === "save" ? "Saving…" : "Save version"}
                 </button>
@@ -211,7 +209,7 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
               <button onClick={() => void load()} disabled={loading || !!pending} className={`mt-2 rounded-lg px-3 py-2 font-semibold text-[#B86B3C] hover:bg-[#B86B3C]/10 disabled:opacity-50 ${focus}`}>{loading ? "Loading…" : "Try again"}</button>
             </div>
           ) : snaps.length === 0 && isOnline ? (
-            <div className={`rounded-lg border border-dashed px-4 py-8 text-center ${border}`}>
+            <div className={`rounded-2xl border px-4 py-8 text-center ${border} ${subtle}`}>
               <History aria-hidden="true" className={`h-6 w-6 mx-auto mb-3 ${muted}`} />
               <p className="text-[13px] font-medium mb-1">No saved versions yet</p>
               <p className={`text-[12px] leading-relaxed ${muted}`}>{isOwner ? "Save your first version above before making big changes." : "Saved versions will appear here when the owner creates one."}</p>
@@ -219,9 +217,9 @@ export const HistoryDialog: React.FC<Props> = ({ docId, role, isLight, isOnline,
           ) : null}
 
           {snaps.length > 0 && (
-            <ul aria-label="Saved versions" className={`overflow-hidden rounded-xl border ${border}`}>
+            <ul aria-label="Saved versions" className={`overflow-hidden rounded-2xl border ${border} ${subtle}`}>
               {snaps.map((s) => (
-                <li key={s.id} className={`flex min-w-0 flex-col gap-3 border-b px-4 py-3.5 last:border-b-0 min-[540px]:flex-row min-[540px]:items-center min-[540px]:justify-between transition-colors ${border} ${rowHover}`}>
+                <li key={s.id} className={`history-glass-row flex min-w-0 flex-col gap-3 border-b px-4 py-3.5 last:border-b-0 min-[540px]:flex-row min-[540px]:items-center min-[540px]:justify-between transition-colors ${border}`}>
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-medium leading-5 [overflow-wrap:anywhere]">{s.name}</div>
                     <p className={`text-[11px] mt-1 leading-4 [overflow-wrap:anywhere] ${muted}`}>
