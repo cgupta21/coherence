@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:history": "tsx test/history-ui.dom.tsx",
     "test:sync": "tsx test/provider.e2e.ts && tsx test/chat.e2e.ts",
     "test:collab": "tsx test/provider.unit.ts && tsx test/text-fields.e2e.ts && tsx test/concurrent-editors.dom.tsx && tsx test/collaborative-input.dom.tsx",
     "test:logic": "tsx test/media.e2e.ts && tsx test/code-files.e2e.ts && tsx test/slides.e2e.ts && tsx test/render.e2e.tsx && tsx test/formula.e2e.ts && tsx test/sheet-model.e2e.ts",

@@ -229,6 +229,8 @@ export const api = {
     request<{ ok: true }>(`/api/docs/${id}/snapshots`, "POST", { name }),
   restoreSnapshot: (id: string, sid: string) =>
     request<{ ok: true }>(`/api/docs/${id}/snapshots/${sid}/restore`, "POST", {}),
+  deleteSnapshot: (id: string, sid: string) =>
+    request<{ ok: true }>(`/api/docs/${id}/snapshots/${sid}`, "DELETE"),
 
   activity: (id: string) => request<{ activity: ActivityEntry[] }>(`/api/docs/${id}/activity`),
 

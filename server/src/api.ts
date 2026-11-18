@@ -1024,8 +1024,8 @@ async function createSnapshot(docId: string, userId: string, name: string) {
 
 route("POST", "/api/docs/:id/snapshots", true, async ({ user, params, body }) => {
   const id = params[0];
-  if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can create snapshots");
-  const name = String(body.name ?? "").trim().slice(0, 80) || `Snapshot ${new Date().toLocaleString("en-GB")}`;
+  if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can save versions");
+  const name = String(body.name ?? "").trim().slice(0, 80) || `Saved version ${new Date().toLocaleString("en-GB")}`;
   await createSnapshot(id, user!.id, name);
   await logActivity(id, user!.id, `${user!.name} created snapshot "${name}"`);
   return { ok: true };
@@ -1033,7 +1033,7 @@ route("POST", "/api/docs/:id/snapshots", true, async ({ user, params, body }) =>
 
 route("POST", "/api/docs/:id/snapshots/:sid/restore", true, async ({ user, params }) => {
   const [id, sid] = params;
-  if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can restore snapshots");
+  if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can restore versions");
   const snap = await db.get<{
     name: string;
     title: string;
@@ -1043,10 +1043,22 @@ route("POST", "/api/docs/:id/snapshots/:sid/restore", true, async ({ user, param
     "SELECT name, title, text, document_state FROM snapshots WHERE id = $1 AND doc_id = $2",
     [sid, id]
   );
-  if (!snap) throw notFound("Snapshot not found");
-  await createSnapshot(id, user!.id, `Auto-saved before restoring "${snap.name}"`);
+  if (!snap) throw notFound("Saved version not found");
+  await createSnapshot(id, user!.id, `Backup before restoring "${snap.name}"`);
   await applySnapshot(id, snap);
   await logActivity(id, user!.id, `${user!.name} restored "${snap.name}"`);
+  return { ok: true };
+});
+
+route("DELETE", "/api/docs/:id/snapshots/:sid", true, async ({ user, params }) => {
+  const [id, sid] = params;
+  if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can delete saved versions");
+  const snap = await db.get<{ name: string }>(
+    "DELETE FROM snapshots WHERE id = $1 AND doc_id = $2 RETURNING name",
+    [sid, id]
+  );
+  if (!snap) throw notFound("Saved version not found");
+  await logActivity(id, user!.id, `${user!.name} deleted saved version "${snap.name}"`);
   return { ok: true };
 });
 

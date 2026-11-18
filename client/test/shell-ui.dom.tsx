@@ -279,7 +279,7 @@ async function main() {
     await settle();
     assert.match(m.container.textContent ?? "", /Before review/);
     await click(qa(m.container, "button").find((b) => b.textContent?.includes("Restore"))!);
-    const confirmation = must(document, '[role="dialog"][aria-modal="true"]');
+    const confirmation = must(document, '[role="dialog"][aria-modal="true"]:not([aria-label="Version history"])');
     // Real mouse-downs on the portal must not dismiss the underlying history.
     await act(async () => void confirmation.dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true })));
     await click(must(confirmation, 'button[type="submit"]'));

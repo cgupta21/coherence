@@ -260,6 +260,38 @@ describe("coherence server", () => {
     b.disconnect();
   });
 
+  test("snapshot deletion is owner-only, scoped to its document, and leaves current content intact", async () => {
+    const created = await api("/api/docs", owner, "POST", { category: "doc", workspace: "", title: "Deletion test" });
+    const id = created.data.doc.id;
+    expect((await api(`/api/docs/${id}/collaborators`, owner, "POST", { email: "editor@test.dev", role: "editor" })).status).toBe(200);
+    expect((await api(`/api/docs/${id}/collaborators`, owner, "POST", { email: "viewer@test.dev", role: "viewer" })).status).toBe(200);
+    await api(`/api/docs/${id}/snapshots`, owner, "POST", { name: "Keep this" });
+    await api(`/api/docs/${id}/snapshots`, owner, "POST", { name: "Remove this" });
+    const snaps = (await api(`/api/docs/${id}/snapshots`, owner)).data.snapshots;
+    const target = snaps.find((s: any) => s.name === "Remove this");
+    const before = (await api(`/api/docs/${id}`, owner)).data.doc;
+
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, undefined, "DELETE")).status).toBe(401);
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, editor, "DELETE")).status).toBe(403);
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, viewer, "DELETE")).status).toBe(403);
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, stranger, "DELETE")).status).toBe(403);
+    // The owner also owns docId; a valid snapshot ID from another document must not be deleted.
+    expect((await api(`/api/docs/${docId}/snapshots/${target.id}`, owner, "DELETE")).status).toBe(404);
+    expect((await api(`/api/docs/${id}/snapshots`, owner)).data.snapshots.length).toBe(2);
+
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, owner, "DELETE")).status).toBe(200);
+    const remaining = (await api(`/api/docs/${id}/snapshots`, owner)).data.snapshots;
+    expect(remaining.map((s: any) => s.name)).toEqual(["Keep this"]);
+    const after = (await api(`/api/docs/${id}`, owner)).data.doc;
+    expect(after.content).toBe(before.content);
+    expect(after.title).toBe(before.title);
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}`, owner, "DELETE")).status).toBe(404);
+    expect((await api(`/api/docs/${id}/snapshots/${target.id}/restore`, owner, "POST")).status).toBe(404);
+    expect((await api(`/api/docs/${id}/snapshots`, owner)).data.snapshots.length).toBe(1);
+    const activity = (await api(`/api/docs/${id}/activity`, owner)).data.activity;
+    expect(activity.some((a: any) => a.text.includes('deleted saved version "Remove this"'))).toBe(true);
+  });
+
   test("welcome doc is seeded as rich text and searchable", async () => {
     const list = (await api("/api/docs", stranger)).data.docs;
     const welcome = list.find((d: any) => d.title === "Welcome to Coherence");
