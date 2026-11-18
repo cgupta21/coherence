@@ -15,10 +15,12 @@ import type { SyncProvider } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
 import type { Collaborator } from "@/lib/api";
 import { ChatPanel } from "./ChatPanel";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 interface PersonRow {
   key: string;
   name: string;
+  avatar?: string | null;
   status: string;
   color: string;
   dot: string;
@@ -36,6 +38,7 @@ interface DocumentMetaPanelProps {
   members: Collaborator[];
   currentUserId: string;
   currentUserName: string;
+  currentUserAvatar?: string | null;
   activity: { who: string; time: string }[];
   docId?: string;
   role?: "owner" | "editor" | "viewer";
@@ -59,6 +62,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   members,
   currentUserId,
   currentUserName,
+  currentUserAvatar,
   activity,
   docId,
   role = "viewer",
@@ -81,6 +85,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   const activeRemoteUsers = new Map<string, {
     userId: string;
     name: string;
+    avatar?: string | null;
     color: string;
     editing: boolean;
     typing: boolean;
@@ -93,22 +98,26 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       activeRemoteUsers.set(p.userId, {
         userId: p.userId,
         name: p.name,
+        avatar: p.avatar,
         color: p.color || colorFor(p.userId),
         editing: !!p.editing,
         typing: !!p.typing,
       });
     } else {
+      if (existing.avatar === undefined && p.avatar !== undefined) existing.avatar = p.avatar;
       if (p.editing) existing.editing = true;
       if (p.typing) existing.typing = true;
     }
   }
 
-  type KnownUser = { userId: string; name: string; color: string };
+  const membersById = new Map(members.map((member) => [member.userId, member]));
+  type KnownUser = { userId: string; name: string; avatar?: string | null; color: string };
   const knownUsers = new Map<string, KnownUser>();
   for (const u of activeRemoteUsers.values()) {
     knownUsers.set(u.userId, {
       userId: u.userId,
       name: u.name,
+      avatar: u.avatar !== undefined ? u.avatar : membersById.get(u.userId)?.avatar,
       color: u.color,
     });
   }
@@ -117,6 +126,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       knownUsers.set(m.userId, {
         userId: m.userId,
         name: m.name,
+        avatar: m.avatar,
         color: colorFor(m.userId),
       });
     }
@@ -133,6 +143,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
     {
       key: "me",
       name: `${currentUserName.split(" ")[0] || "You"} (You)`,
+      avatar: currentUserAvatar,
       status: meOnline ? "Online" : status === "connecting" ? "Connecting…" : "Offline",
       color: colorFor(currentUserId),
       dot: meOnline ? GREEN : GREY,
@@ -140,6 +151,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
     ...Array.from(activeRemoteUsers.values()).map((p) => ({
       key: `user-${p.userId}`,
       name: p.name,
+      avatar: p.avatar !== undefined ? p.avatar : membersById.get(p.userId)?.avatar,
       status: p.editing ? "Editing..." : "Online",
       color: p.color,
       dot: p.editing ? TERRA : GREEN,
@@ -149,6 +161,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       .map((u: KnownUser) => ({
         key: `offline-${u.userId}`,
         name: u.name,
+        avatar: u.avatar,
         status: "Offline",
         color: u.color,
         dot: GREY,
@@ -220,12 +233,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
                 className="relative group cursor-pointer"
                 title={`${user.name} (${user.status})`}
               >
-                <div
-                  className="h-6 w-6 rounded-full grid place-items-center text-[9px] font-bold text-[#101110]"
-                  style={{ backgroundColor: user.color }}
-                >
-                  {user.name[0]}
-                </div>
+                <UserAvatar avatar={user.avatar} name={user.name} size={24} />
                 <span
                   className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-[#141513]"
                   style={{ backgroundColor: user.dot }}
@@ -375,12 +383,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
                 <div key={user.key} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="relative">
-                      <div
-                        className="h-7 w-7 rounded-full grid place-items-center text-[10px] font-bold text-[#101110]"
-                        style={{ backgroundColor: user.color }}
-                      >
-                        {user.name[0]}
-                      </div>
+                      <UserAvatar avatar={user.avatar} name={user.name} size={28} />
                       <span
                         className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-[#141513]"
                         style={{ backgroundColor: user.dot }}

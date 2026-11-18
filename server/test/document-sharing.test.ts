@@ -20,6 +20,28 @@ async function request<T = { ok: boolean }>(path: string, token: string, method 
 }
 
 describe("Document sharing metadata", () => {
+  test("collaborator lists return saved avatars for the owner and offline members", async () => {
+    const owner = await user();
+    const editor = await user();
+    const stranger = await user();
+    await request("/api/me", owner.token, "PATCH", { avatar: "/avatars/pixel-cat.svg" });
+    await request("/api/me", editor.token, "PATCH", { avatar: "/avatars/code-fox.svg" });
+    const created = await request<{ doc: DocumentInfo }>("/api/docs", owner.token, "POST", { category: "doc" });
+    const path = `/api/docs/${created.data.doc.id}/collaborators`;
+    await request(path, owner.token, "POST", { email: editor.email, role: "editor" });
+    type Members = { collaborators: { userId: string; avatar: string | null; role: string }[] };
+    const members = await request<Members>(path, editor.token);
+    expect(members.status).toBe(200);
+    expect(members.data.collaborators).toMatchObject([
+      { userId: owner.id, role: "owner", avatar: "/avatars/pixel-cat.svg" },
+      { userId: editor.id, role: "editor", avatar: "/avatars/code-fox.svg" },
+    ]);
+    // Profile changes must be reflected in subsequent lists, even without a live socket.
+    await request("/api/me", editor.token, "PATCH", { avatar: null });
+    expect((await request<Members>(path, owner.token)).data.collaborators[1].avatar).toBeNull();
+    expect((await request(path, stranger.token)).status).toBe(404);
+  });
+
   test("list and document endpoints distinguish personal and shared documents as access changes", async () => {
     const owner = await user();
     const editor = await user();

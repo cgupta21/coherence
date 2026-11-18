@@ -730,6 +730,7 @@ function WorkspaceApp() {
           members={members}
           currentUserId={user.id}
           currentUserName={user.name}
+          currentUserAvatar={user.avatar}
           activity={activity}
           docId={activeDocument?.id}
           role={activeDocument?.role}

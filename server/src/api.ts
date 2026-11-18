@@ -904,12 +904,12 @@ route("DELETE", "/api/docs/:id/permanent", true, async ({ user, params }) => {
 route("GET", "/api/docs/:id/collaborators", true, async ({ user, params }) => {
   const id = params[0];
   await getDocFor(id, user!.id);
-  const owner = await db.get<{ userId: string; name: string; email: string }>(
-    "SELECT u.id AS \"userId\", u.name, u.email FROM documents d JOIN users u ON u.id = d.owner_id WHERE d.id = $1",
+  const owner = await db.get<{ userId: string; name: string; email: string; avatar: string | null }>(
+    "SELECT u.id AS \"userId\", u.name, u.email, u.avatar FROM documents d JOIN users u ON u.id = d.owner_id WHERE d.id = $1",
     [id]
   );
-  const others = await db.query<{ userId: string; name: string; email: string; role: string }>(
-    `SELECT u.id AS "userId", u.name, u.email, c.role
+  const others = await db.query<{ userId: string; name: string; email: string; avatar: string | null; role: string }>(
+    `SELECT u.id AS "userId", u.name, u.email, u.avatar, c.role
        FROM document_collaborators c
        JOIN users u ON u.id = c.user_id
       WHERE c.doc_id = $1

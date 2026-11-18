@@ -12,6 +12,8 @@ import * as decoding from "lib0/decoding";
 import type { CollabState } from "../src/lib/sync/useCollabDoc";
 import type { User } from "../src/lib/api";
 import { DocumentMetaPanel } from "../src/components/workspace/DocumentMetaPanel";
+import { ShareDialog } from "../src/components/workspace/ShareDialog";
+import { DEFAULT_AVATAR } from "../src/lib/avatars";
 import { act, finish, installFetch, mount, settle } from "./ui";
 
 // Plain tsx tests do not run React Compiler and cannot detect stale memoized awareness.
@@ -87,8 +89,8 @@ class Socket {
 (globalThis as { WebSocket: unknown }).WebSocket = Socket;
 installFetch(() => ({ ticket: "presence-test" }));
 const users = [
-  { id: "presence-ann", name: "Ann", email: "ann@test.dev", bio: "", organization: "", location: "" },
-  { id: "presence-bob", name: "Bob", email: "bob@test.dev", bio: "", organization: "", location: "" },
+  { id: "presence-ann", name: "Ann", email: "ann@test.dev", bio: "", organization: "", location: "", avatar: "/avatars/pixel-cat.svg" },
+  { id: "presence-bob", name: "Bob", email: "bob@test.dev", bio: "", organization: "", location: "", avatar: "/avatars/code-fox.svg" },
 ];
 const current = new Map<string, CollabState>();
 function Harness({ user, instance = user.id }: { user: User; instance?: string }) {
@@ -98,8 +100,8 @@ function Harness({ user, instance = user.id }: { user: User; instance?: string }
     <span data-loaded>{String(collab.hasState)}</span>
     <DocumentMetaPanel isOnline isLight={false} onToggleOnline={() => {}}
       status={collab.status} pendingLocal={collab.pendingLocal} peers={collab.peers}
-      members={users.map((member) => ({ userId: member.id, name: member.name, email: member.email, role: "editor" }))}
-      currentUserId={user.id} currentUserName={user.name} activity={[]} />
+      members={users.map((member) => ({ userId: member.id, name: member.name, email: member.email, avatar: member.avatar, role: "editor" }))}
+      currentUserId={user.id} currentUserName={user.name} currentUserAvatar={user.avatar} activity={[]} />
   </>;
 }
 
@@ -116,6 +118,22 @@ async function main() {
     assert.doesNotMatch(panel.container.textContent ?? "", /Offline/);
   }
   console.log("✓ production-compiled hook shows both people Online and 2 Active");
+
+  const image = (container: HTMLElement, name: string) => container.querySelector<HTMLImageElement>(`img[alt="${name} avatar"]`)!;
+  assert.ok(image(ann.container, "Ann (You)").src.endsWith(users[0].avatar));
+  assert.ok(image(ann.container, "Bob").src.endsWith(users[1].avatar));
+  assert.ok(image(bob.container, "Ann").src.endsWith(users[0].avatar));
+  const originalProvider = current.get(users[1].id)!.provider;
+  // Change the actual user prop: the hook must broadcast it without reconnecting.
+  await act(async () => bob.root.render(<Harness user={{ ...users[1], avatar: "/avatars/quest-frog.svg" }} />));
+  await settle(100);
+  assert.equal(current.get(users[1].id)!.provider, originalProvider);
+  assert.equal(sockets.length, 2);
+  assert.ok(image(ann.container, "Bob").src.endsWith("/avatars/quest-frog.svg"));
+  await act(async () => bob.root.render(<Harness user={{ ...users[1], avatar: null }} />));
+  await settle(100);
+  assert.ok(image(ann.container, "Bob").src.endsWith(DEFAULT_AVATAR), "an explicit reset takes priority over an older member-list avatar");
+  console.log("✓ chosen avatars and resets update on both devices without reconnecting");
 
   await act(async () => current.get(users[1].id)!.markEditing());
   assert.match(ann.container.textContent ?? "", /Editing\.\.\./, "editing updates without replacing the provider");
@@ -142,7 +160,24 @@ async function main() {
   await bobTab.unmount();
   assert.match(ann.container.textContent ?? "", /1 Active/);
   assert.match(ann.container.textContent ?? "", /BobOffline/, "the final disconnect updates the row");
+  assert.ok(image(ann.container, "Bob").src.endsWith(users[1].avatar), "offline members show their saved profile avatar");
   console.log("✓ editing, typing, duplicate tabs, disconnect and reconnect update immediately");
+
+  const members = users.map((member) => ({ userId: member.id, name: member.name, email: member.email, avatar: member.avatar, role: "editor" as const }));
+  const compact = await mount(<DocumentMetaPanel isOnline isLight={false} collapsed onToggleOnline={() => {}}
+    status="synced" pendingLocal={false} peers={[]} members={members} currentUserId={users[0].id}
+    currentUserName={users[0].name} currentUserAvatar={users[0].avatar} activity={[]} />);
+  assert.ok(image(compact.container, "Ann (You)").src.endsWith(users[0].avatar));
+  assert.ok(image(compact.container, "Bob").src.endsWith(users[1].avatar));
+  await compact.unmount();
+  installFetch(() => ({ collaborators: members }));
+  const sharing = await mount(<ShareDialog docId="presence-document" role="viewer" currentUserId={users[0].id}
+    isLight={false} isOnline onClose={() => {}} onChanged={() => {}} toast={() => {}} />);
+  await settle();
+  assert.ok(image(sharing.container, "Ann").src.endsWith(users[0].avatar));
+  assert.ok(image(sharing.container, "Bob").src.endsWith(users[1].avatar));
+  await sharing.unmount();
+  console.log("✓ compact collaborators panel and sharing dialog show chosen avatars");
 
   await ann.unmount();
   serverAwareness.destroy(); serverDoc.destroy();

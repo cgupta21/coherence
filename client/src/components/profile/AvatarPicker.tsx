@@ -3,9 +3,9 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { Upload, X, Check } from "lucide-react";
+import { X, Check } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { AVATAR_ACCEPT, AVATAR_PRESETS, DEFAULT_AVATAR, prepareAvatar } from "@/lib/avatars";
+import { AVATAR_PRESETS, DEFAULT_AVATAR } from "@/lib/avatars";
 import { FileTransferProgress, useFileTransfers } from "@/components/workspace/FileTransferProgress";
 import { UserAvatar } from "@/components/common/UserAvatar";
 
@@ -16,9 +16,8 @@ export function AvatarPicker({ avatar, name, isLight, onClose, onSaved }: {
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { updateProfile, uploadAvatar, validated } = useAuth();
+  const { updateProfile, validated } = useAuth();
   const panel = useRef<HTMLElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -31,20 +30,14 @@ export function AvatarPicker({ avatar, name, isLight, onClose, onSaved }: {
     return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
   }, []);
 
-  const save = async (file?: File, preset?: string | null) => {
+  const save = async (preset: string | null) => {
     if (pending.current || !validated) return;
     pending.current = true;
     setBusy(true);
     setError("");
-    const transfer = startTransfer(file ? file.name : "Saving avatar…");
+    const transfer = startTransfer("Saving avatar…");
     try {
-      if (file) {
-        transfer.update(`Preparing ${file.name}…`);
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        await uploadAvatar(await prepareAvatar(file), transfer.upload);
-      } else {
-        await updateProfile({ avatar: preset ?? null });
-      }
+      await updateProfile({ avatar: preset });
       onSaved();
       onClose();
     } catch (err) {
@@ -75,7 +68,7 @@ export function AvatarPicker({ avatar, name, isLight, onClose, onSaved }: {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id={`${id}-title`} className="sora text-[21px] font-semibold">Choose your avatar</h2>
-            <p id={`${id}-description`} className={`mt-2 text-[13px] leading-relaxed ${muted}`}>Pick a character or upload your own picture.</p>
+            <p id={`${id}-description`} className={`mt-2 text-[13px] leading-relaxed ${muted}`}>Pick a character to use across your workspace.</p>
           </div>
           <button type="button" aria-label="Close avatar picker" disabled={busy} onClick={onClose}
             className={`rounded-lg p-1.5 hover:bg-[#B86B3C]/10 disabled:opacity-40 ${muted}`}><X className="h-4 w-4" /></button>
@@ -88,7 +81,7 @@ export function AvatarPicker({ avatar, name, isLight, onClose, onSaved }: {
           {AVATAR_PRESETS.map((preset) => {
             const selected = (avatar || DEFAULT_AVATAR) === preset.src;
             return <button key={preset.src} type="button" aria-label={`Use ${preset.name} avatar`} aria-pressed={selected}
-              disabled={busy || !validated} onClick={() => void save(undefined, preset.src)}
+              disabled={busy || !validated} onClick={() => void save(preset.src)}
               className={`relative flex flex-col items-center gap-2 rounded-xl border p-3 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 selected ? "border-[#B86B3C] bg-[#B86B3C]/10" : isLight ? "border-black/10 hover:border-[#B86B3C]" : "border-white/10 hover:border-[#B86B3C]"
               }`}>
@@ -99,15 +92,8 @@ export function AvatarPicker({ avatar, name, isLight, onClose, onSaved }: {
           })}
         </div>
         <div className={`mt-6 pt-5 border-t ${isLight ? "border-black/10" : "border-white/10"}`}>
-          <input ref={picker} type="file" accept={AVATAR_ACCEPT} tabIndex={-1} className="hidden" aria-label="Upload avatar image"
-            onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void save(file); }} />
-          <button type="button" disabled={busy || !validated} onClick={() => picker.current?.click()}
-            className="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-3 bg-[#B86B3C] text-white text-[13px] font-semibold hover:bg-[#a75f35] disabled:opacity-50 disabled:cursor-not-allowed">
-            <Upload className="h-4 w-4" />Upload a picture
-          </button>
-          <p className={`mt-2 text-center text-[11px] leading-relaxed ${muted}`}>PNG, JPG, WebP, GIF or AVIF · up to 10 MB. Pictures are cropped to a square.</p>
-          <button type="button" disabled={busy || !validated} onClick={() => void save(undefined, null)}
-            className={`block mx-auto mt-4 text-[12px] hover:text-[#B86B3C] disabled:opacity-50 ${muted}`}>Use default avatar</button>
+          <button type="button" disabled={busy || !validated} onClick={() => void save(null)}
+            className={`block mx-auto text-[12px] hover:text-[#B86B3C] disabled:opacity-50 ${muted}`}>Use default avatar</button>
         </div>
         <div className="mt-4 overflow-hidden rounded-lg"><FileTransferProgress transfers={transfers} isLight={isLight} /></div>
         {!validated && <p role="status" className="mt-4 text-[12px] text-[#B86B3C]">Connect to the internet to update your avatar.</p>}

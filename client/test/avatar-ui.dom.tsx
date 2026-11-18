@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { act, check, click, document, finish, key, mount, must, mustLabel, pickFiles, settle, win } from "./ui";
+import { act, check, click, document, finish, key, mount, must, mustLabel, settle } from "./ui";
 import React, { useState } from "react";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -12,7 +12,7 @@ const { AvatarPicker } = require("../src/components/profile/AvatarPicker") as ty
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { UserAvatar } = require("../src/components/common/UserAvatar") as typeof import("../src/components/common/UserAvatar");
 import { api, ApiError, NetworkError, request, setRemoteBlocked, setUnauthorizedHandler } from "../src/lib/api";
-import { DEFAULT_AVATAR, prepareAvatar } from "../src/lib/avatars";
+import { DEFAULT_AVATAR } from "../src/lib/avatars";
 
 let serverUser = { id: "avatar-user", name: "Alex", email: "alex@test.dev", bio: "", location: "", organization: "", avatar: null as string | null };
 let failure = false;
@@ -87,49 +87,15 @@ async function main() {
     assert.ok(must<HTMLImageElement>(document, "img").src.endsWith("/avatars/code-fox.svg"));
     assert.ok(localStorage.getItem("coherence_identity")?.includes("/avatars/code-fox.svg"));
   });
-  await check("picture preparation rejects invalid input, crops square and shows real upload progress", async () => {
-    await assert.rejects(prepareAvatar(new File(["x"], "text.txt", { type: "text/plain" })), /Choose a/);
-    await assert.rejects(prepareAvatar(new File([], "empty.png", { type: "image/png" })), /empty/);
-    const originalCreate = document.createElement.bind(document);
-    let crop: unknown[] = [];
-    const context = { drawImage: (...args: unknown[]) => { crop = args.slice(1); } };
-    document.createElement = ((tag: string, options?: ElementCreationOptions) => {
-      const el = originalCreate(tag, options);
-      if (tag === "canvas") {
-        (el as HTMLCanvasElement).getContext = (() => context) as never;
-        (el as HTMLCanvasElement).toBlob = (cb) => cb(new Blob(["prepared"], { type: "image/webp" }));
-      }
-      return el;
-    }) as typeof document.createElement;
-    let released = false;
-    URL.createObjectURL = () => "blob:test-avatar";
-    URL.revokeObjectURL = () => { released = true; };
-    (globalThis as { Image: unknown }).Image = class {
-      naturalWidth = 800; naturalHeight = 600; onload: (() => void) | null = null;
-      set src(_value: string) { queueMicrotask(() => this.onload?.()); }
-    };
+  await check("default avatar restores the preset and picture uploads are absent", async () => {
     await open();
-    await pickFiles(mustLabel(document, "Upload avatar image"), [new File(["photo"], "photo.png", { type: "image/png" })]);
-    const xhr = FakeXHR.latest;
-    assert.equal(xhr.method, "PUT");
-    assert.ok(xhr.url.endsWith("/api/me/avatar"));
-    assert.equal(xhr.headers["Content-Type"], "image/webp");
-    assert.equal(xhr.withCredentials, true);
-    assert.deepEqual(crop, [100, 0, 600, 600, 0, 0, 256, 256]);
-    assert.equal(released, true);
-    await act(async () => xhr.upload.onprogress?.({ loaded: 4, total: 8, lengthComputable: true }));
-    assert.equal(must(document, '[role="progressbar"]').getAttribute("aria-valuenow"), "50");
-    await key(dialog(), "Escape");
-    assert.ok(dialog(), "cannot dismiss while saving");
-    await act(async () => xhr.upload.onload?.());
-    assert.ok(must(document, '[role="status"]').textContent?.includes("Processing"));
-    serverUser = { ...serverUser, avatar: "/api/avatars/avatar-user?v=revision" };
-    await act(async () => xhr.complete(200, { user: serverUser }));
+    assert.equal(dialog().querySelector('input[type="file"]'), null);
+    assert.ok(!dialog().textContent?.includes("Upload a picture"));
+    await click(Array.from(dialog().querySelectorAll("button")).find((button) => button.textContent === "Use default avatar")!);
     await settle();
+    assert.equal(serverUser.avatar, null);
     assert.equal(saved, 2);
-    assert.equal(document.querySelector('[role="dialog"]'), null);
-    assert.ok(must<HTMLImageElement>(document, "img").src.endsWith(serverUser.avatar!));
-    document.createElement = originalCreate;
+    assert.ok(must<HTMLImageElement>(document, "img").src.endsWith(DEFAULT_AVATAR));
   });
   await app.unmount();
   await check("offline identity disables choices and blocks binary uploads before network calls", async () => {

@@ -11,6 +11,7 @@ export interface Peer {
   clientId: number;
   userId: string;
   name: string;
+  avatar?: string | null;
   color: string;
   editing: boolean;
   /** path of the file this person has open (code workspaces) */
@@ -85,15 +86,18 @@ export function useCollabDoc(opts: {
   const seedRef = useRef(seed);
   const forcedRef = useRef(forcedOffline);
   const userNameRef = useRef(user?.name ?? "");
+  const userAvatarRef = useRef(user?.avatar ?? null);
   useEffect(() => {
     onDeniedRef.current = opts.onDenied;
     seedRef.current = seed;
     forcedRef.current = forcedOffline;
     userNameRef.current = user?.name ?? "";
+    userAvatarRef.current = user?.avatar ?? null;
   });
 
   const userId = user?.id ?? null;
   const userName = user?.name ?? "";
+  const userAvatar = user?.avatar ?? null;
 
   // (re)create the CRDT + persistence + provider whenever the open document changes
   useEffect(() => {
@@ -124,6 +128,7 @@ export function useCollabDoc(opts: {
     provider.awareness.setLocalStateField("user", {
       id: userId,
       name: userNameRef.current,
+      avatar: userAvatarRef.current,
       color: colorFor(userId),
       colorLight: colorFor(userId) + "44", // selection highlight in the code editor
     });
@@ -166,8 +171,8 @@ export function useCollabDoc(opts: {
   useEffect(() => {
     if (!core) return;
     const current = core.provider.awareness.getLocalState()?.user;
-    core.provider.awareness.setLocalStateField("user", { ...current, name: userName });
-  }, [core, userName]);
+    core.provider.awareness.setLocalStateField("user", { ...current, name: userName, avatar: userAvatar });
+  }, [core, userName, userAvatar]);
 
   // Hydrate local edits before opening the socket or exposing an editable document.
   useEffect(() => {
@@ -224,7 +229,7 @@ export function useCollabDoc(opts: {
     snapshot.awarenessStates.forEach(([clientId, state]) => {
       if (clientId === core!.ydoc.clientID) return;
       const raw = state as Record<string, unknown>;
-      const u = (raw.user as { id?: string; name?: string; color?: string } | undefined) ?? (raw.id ? (raw as { id?: string; name?: string; color?: string }) : undefined);
+      const u = (raw.user as { id?: string; name?: string; color?: string; avatar?: string | null } | undefined) ?? (raw.id ? (raw as { id?: string; name?: string; color?: string; avatar?: string | null }) : undefined);
       const peerUserId = String(u?.id ?? raw.userId ?? "").trim();
       const peerName = String(u?.name ?? raw.name ?? "").trim() || "Collaborator";
       const peerColor = String(u?.color ?? raw.color ?? "").trim() || colorFor(peerUserId || String(clientId));
@@ -232,6 +237,7 @@ export function useCollabDoc(opts: {
         clientId,
         userId: peerUserId,
         name: peerName,
+        avatar: typeof u?.avatar === "string" || u?.avatar === null ? u.avatar : undefined,
         color: peerColor,
         editing: !!raw.editing,
         file: typeof raw.file === "string" ? raw.file : undefined,

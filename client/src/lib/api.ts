@@ -154,6 +154,7 @@ export interface Collaborator {
   userId: string;
   name: string;
   email: string;
+  avatar?: string | null;
   role: Role;
 }
 export interface SnapshotInfo {

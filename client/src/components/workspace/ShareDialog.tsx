@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { X, UserPlus, Trash2, Crown } from "lucide-react";
 import { api, type Collaborator, type Role } from "@/lib/api";
-import { colorFor } from "@/lib/sync/useCollabDoc";
+import { UserAvatar } from "@/components/common/UserAvatar";
 
 interface Props {
   docId: string;
@@ -128,12 +128,7 @@ export const ShareDialog: React.FC<Props> = ({
           {people.map((p) => (
             <li key={p.userId} className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className="h-8 w-8 shrink-0 rounded-full grid place-items-center text-[11px] font-bold text-[#101110]"
-                  style={{ backgroundColor: colorFor(p.userId) }}
-                >
-                  {p.name[0]?.toUpperCase()}
-                </div>
+                <UserAvatar avatar={p.avatar} name={p.name} size={32} />
                 <div className="min-w-0 leading-tight">
                   <div className="text-[13px] font-medium truncate">
                     {p.name} {p.userId === currentUserId && <span className={muted}>(you)</span>}
