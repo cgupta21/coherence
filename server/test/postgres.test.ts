@@ -49,6 +49,9 @@ function spawnApp(port: number, env: Record<string, string> = {}) {
       JWT_SECRET: JWT,
       MAX_MEDIA_MB: "1",
       MAX_DOC_MEDIA_MB: "3",
+      PG_SESSION_URL: "", // Never inherit a developer's production lock connection in isolated tests.
+      RENDER_SERVICE_ID: "",
+      SINGLE_INSTANCE_LOCK: "on",
       ...env,
     },
     stdout: "ignore",
@@ -110,6 +113,40 @@ suite("single-instance guard (PostgreSQL advisory lock)", () => {
     await waitUp(4703, c);
     c.kill();
     await c.exited;
+  }, 60_000);
+
+  test("a Render replacement acquires ownership after the old server saves and retires", async () => {
+    const service = { RENDER_SERVICE_ID: "srv-postgres-handover-test" };
+    const old = spawnApp(4704, service);
+    await waitUp(4704, old);
+    const signup = await fetch("http://localhost:4704/api/auth/signup", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Handover", email: "handover@t.dev", password: "password123" }),
+    });
+    expect(signup.status).toBe(200);
+    const cookie = signup.headers.getSetCookie().find((value) => value.startsWith("coherence_token="))!.split(";")[0];
+    const create = await fetch("http://localhost:4704/api/docs", {
+      method: "POST", headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Saved before replacement", category: "note", workspace: "" }),
+    });
+    expect(create.status).toBe(200);
+    const id = ((await create.json()) as any).doc.id;
+    const next = spawnApp(4705, service);
+    try {
+      await waitUp(4705, next);
+      expect(old.exitCode).toBeNull();
+      expect(await (await fetch("http://localhost:4704/health")).text()).toBe("retired");
+      expect((await fetch("http://localhost:4704/api/docs", { headers: { Cookie: cookie } })).status).toBe(503);
+      const saved = await fetch(`http://localhost:4705/api/docs/${id}`, { headers: { Cookie: cookie } });
+      expect(saved.status).toBe(200);
+      expect(((await saved.json()) as any).doc.title).toBe("Saved before replacement");
+      const owners = await dbPool.query("SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND granted AND classid = $1::oid AND objid = $2::oid AND objsubid = 2 AND database = (SELECT oid FROM pg_database WHERE datname = current_database())", [0x434f4845, 0x52454e43]);
+      expect(owners.rows[0].n).toBe(1);
+    } finally {
+      old.kill();
+      next.kill();
+      await Promise.all([old.exited, next.exited]);
+    }
   }, 60_000);
 });
 

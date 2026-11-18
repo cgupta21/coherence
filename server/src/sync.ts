@@ -522,3 +522,19 @@ export async function flushAll(timeoutMs = 10_000): Promise<string[]> {
   if (timedOut) failed.push(...[...rooms.values()].filter((r) => r.dirty).map((r) => r.id));
   return [...new Set(failed)];
 }
+
+/** Drain live editors before saving and releasing the process's database lock. */
+export function closeAllConnections() {
+  for (const room of rooms.values()) {
+    for (const connection of [...room.conns]) connection.close(1012, "server restarting");
+  }
+}
+
+/** Stop room timers after the final save; a retired Render instance keeps only its HTTP listener. */
+export function disposeAllRooms() {
+  for (const room of rooms.values()) {
+    if (room.closeTimer) clearTimeout(room.closeTimer);
+    room.dispose();
+  }
+  rooms.clear();
+}

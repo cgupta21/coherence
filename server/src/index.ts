@@ -1,98 +1,116 @@
 import { handleApi, corsHeaders, securityHeaders, ORIGIN } from "./api";
 import { getUser, parseCookies, roleFor, verifyToken, verifyTokenVersion, type UserRow } from "./auth";
-import { db } from "./db";
-import { flushAll, getRoom, onClose, onMessage, onOpen, revalidateConnections, type ConnData } from "./sync";
+import { db, closeDatabase } from "./db";
+import { closeAllConnections, disposeAllRooms, flushAll, getRoom, onClose, onMessage, onOpen, revalidateConnections, type ConnData } from "./sync";
 import { consumeWsTicket } from "./ticket";
+import { shutdown } from "./shutdown";
 
 const PORT = Number(process.env.PORT ?? 4000);
+let retired = false;
+let stopRequested = false;
+
+async function handleRequest(req: Request, srv: Bun.Server<ConnData>) {
+  const url = new URL(req.url);
+  const sec = securityHeaders();
+
+  if (url.pathname === "/ws") {
+    // --- Authentication ---------------------------------------------------------------
+    // Browsers connect directly to the WebSocket server using a short-lived single-use ticket
+    // (?ticket=...) fetched via the first-party API, or the HttpOnly session cookie attached to
+    // the handshake. Scripts and tests may send "Authorization: Bearer <jwt>".
+    // A raw session token in the URL is NOT accepted.
+    const authHeader = req.headers.get("authorization") ?? "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    const cookieToken = parseCookies(req.headers.get("cookie"))["coherence_token"] || null;
+    const ticketParam = url.searchParams.get("ticket")?.trim() || null;
+    const docId = url.searchParams.get("doc") ?? "";
+
+    // --- Origin check (cross-site WebSocket hijacking) ----------------------------------
+    // Any supplied Origin header must match our front end. A cookie-authenticated
+    // connection MUST carry an Origin header matching our front end.
+    const wsOrigin = req.headers.get("origin");
+    const usedCookie = !bearer && !ticketParam && !!cookieToken;
+    if (wsOrigin && wsOrigin !== ORIGIN) {
+      return new Response("Forbidden", { status: 403, headers: sec });
+    }
+    if (usedCookie && wsOrigin !== ORIGIN) {
+      return new Response("Forbidden", { status: 403, headers: sec });
+    }
+
+    let user: UserRow | null = null;
+    if (ticketParam) {
+      // Ticket is single-use, 60s max, and bound to the user id and document id.
+      const ticketUserId = consumeWsTicket(ticketParam, docId);
+      if (!ticketUserId) {
+        return new Response("Unauthorized", { status: 401, headers: sec });
+      }
+      user = await getUser(ticketUserId);
+      if (!user) {
+        return new Response("Unauthorized", { status: 401, headers: sec });
+      }
+    } else {
+      const credential = bearer || cookieToken;
+      const tokenPayload = verifyToken(credential);
+      user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
+      if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
+        return new Response("Unauthorized", { status: 401, headers: sec });
+      }
+    }
+
+    // --- Authorisation: before the room is loaded or the socket upgraded ------------------
+    const role = docId ? await roleFor(docId, user.id) : null;
+    const deleted = await db.get<{ deleted_at: number | null }>(
+      "SELECT deleted_at FROM documents WHERE id = $1",
+      [docId]
+    );
+    if (!role || !deleted || deleted.deleted_at) return new Response("Forbidden", { status: 403, headers: sec });
+
+    // Load the CRDT room before upgrading so the first sync message is never lost.
+    await getRoom(docId);
+
+    if (shutdown.reason) return new Response("Server restarting", { status: 503, headers: sec });
+
+    const ok = srv.upgrade(req, {
+      data: {
+        docId,
+        userId: user.id,
+        userName: user.name,
+        role,
+        tokenVersion: user.token_version,
+        controlled: new Set<number>(),
+      },
+    });
+    return ok ? undefined : new Response("Upgrade failed", { status: 400, headers: sec });
+  }
+
+  if (url.pathname === "/health")
+    return new Response("ok", { headers: { ...corsHeaders(req), ...sec } });
+
+  if (url.pathname.startsWith("/api/")) return handleApi(req, url, srv.requestIP(req)?.address);
+  return new Response("Coherence sync server", { status: 200, headers: sec });
+}
 
 const server = Bun.serve<ConnData>({
   port: PORT,
-  async fetch(req, srv) {
-    const url = new URL(req.url);
-    const sec = securityHeaders();
-
-    if (url.pathname === "/ws") {
-      // --- Authentication ---------------------------------------------------------------
-      // Browsers connect directly to the WebSocket server using a short-lived single-use ticket
-      // (?ticket=...) fetched via the first-party API, or the HttpOnly session cookie attached to
-      // the handshake. Scripts and tests may send "Authorization: Bearer <jwt>".
-      // A raw session token in the URL is NOT accepted.
-      const authHeader = req.headers.get("authorization") ?? "";
-      const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-      const cookieToken = parseCookies(req.headers.get("cookie"))["coherence_token"] || null;
-      const ticketParam = url.searchParams.get("ticket")?.trim() || null;
-      const docId = url.searchParams.get("doc") ?? "";
-
-      // --- Origin check (cross-site WebSocket hijacking) ----------------------------------
-      // Any supplied Origin header must match our front end. A cookie-authenticated
-      // connection MUST carry an Origin header matching our front end.
-      const wsOrigin = req.headers.get("origin");
-      const usedCookie = !bearer && !ticketParam && !!cookieToken;
-      if (wsOrigin && wsOrigin !== ORIGIN) {
-        return new Response("Forbidden", { status: 403, headers: sec });
-      }
-      if (usedCookie && wsOrigin !== ORIGIN) {
-        return new Response("Forbidden", { status: 403, headers: sec });
-      }
-
-      let user: UserRow | null = null;
-      if (ticketParam) {
-        // Ticket is single-use, 60s max, and bound to the user id and document id.
-        const ticketUserId = consumeWsTicket(ticketParam, docId);
-        if (!ticketUserId) {
-          return new Response("Unauthorized", { status: 401, headers: sec });
-        }
-        user = await getUser(ticketUserId);
-        if (!user) {
-          return new Response("Unauthorized", { status: 401, headers: sec });
-        }
-      } else {
-        const credential = bearer || cookieToken;
-        const tokenPayload = verifyToken(credential);
-        user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
-        if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
-          return new Response("Unauthorized", { status: 401, headers: sec });
-        }
-      }
-
-      // --- Authorisation: before the room is loaded or the socket upgraded ------------------
-      const role = docId ? await roleFor(docId, user.id) : null;
-      const deleted = await db.get<{ deleted_at: number | null }>(
-        "SELECT deleted_at FROM documents WHERE id = $1",
-        [docId]
-      );
-      if (!role || !deleted || deleted.deleted_at) return new Response("Forbidden", { status: 403, headers: sec });
-
-      // Load the CRDT room before upgrading so the first sync message is never lost.
-      await getRoom(docId);
-
-      const ok = srv.upgrade(req, {
-        data: {
-          docId,
-          userId: user.id,
-          userName: user.name,
-          role,
-          tokenVersion: user.token_version,
-          controlled: new Set<number>(),
-        },
+  fetch(req, srv) {
+    if (shutdown.reason) {
+      // The retired instance retains only liveness until Render removes it. The replacement
+      // never binds its listener until it owns the lock and has initialized the database.
+      if (retired && new URL(req.url).pathname === "/health") return new Response("retired");
+      return new Response("Server restarting. Please retry shortly.", {
+        status: 503, headers: { ...corsHeaders(req), ...securityHeaders(), "Retry-After": "2" },
       });
-      return ok ? undefined : new Response("Upgrade failed", { status: 400, headers: sec });
     }
-
-    if (url.pathname === "/health")
-      return new Response("ok", { headers: { ...corsHeaders(req), ...sec } });
-
-    if (url.pathname.startsWith("/api/")) return handleApi(req, url, srv.requestIP(req)?.address);
-    return new Response("Coherence sync server", { status: 200, headers: sec });
+    return shutdown.track(handleRequest(req, srv));
   },
   websocket: {
     maxPayloadLength: 16 * 1024 * 1024,
     sendPings: true,
     open: (ws) => {
-      void onOpen(ws);
+      if (shutdown.reason) ws.close(1012, "server restarting");
+      else void shutdown.track(onOpen(ws)).catch(() => ws.close(1011, "Socket setup failed"));
     },
-    message: onMessage,
+    message: (ws, data) => { if (!shutdown.reason) onMessage(ws, data); },
     close: onClose,
   },
 });
@@ -103,22 +121,52 @@ console.log(`Coherence server listening on http://localhost:${server.port}`);
 // sessions cannot stay connected (covers changes the immediate kicks could not see).
 const REVALIDATE_MS = Number(process.env.WS_REVALIDATE_MS) > 0 ? Number(process.env.WS_REVALIDATE_MS) : 30_000;
 setInterval(() => {
-  revalidateConnections().catch((err) => console.error("[ws] revalidation failed:", err));
+  if (!shutdown.reason) shutdown.track(revalidateConnections()).catch((err) => console.error("[ws] revalidation failed:", err));
 }, REVALIDATE_MS).unref();
 
-for (const sig of ["SIGINT", "SIGTERM"] as const) {
-  process.on(sig, () => {
-    flushAll()
-      .then((failed) => {
-        if (failed.length) {
-          console.error(`[shutdown] could not save ${failed.length} document(s): ${failed.join(", ")}`);
-          process.exit(1);
-        }
-        process.exit(0);
-      })
-      .catch((err) => {
-        console.error("[shutdown] flush failed:", err);
-        process.exit(1);
-      });
+shutdown.register((reason) => {
+  void (async () => {
+    // Lost ownership cannot safely flush an old in-memory snapshot over the new leader's data.
+    if (reason === "lock-lost") {
+      void server.stop(true);
+      process.exit(1);
+    }
+    const deadline = setTimeout(() => {
+      console.error("[shutdown] Drain exceeded 25 seconds; stopping with the lock still held.");
+      process.exit(1);
+    }, 25_000);
+    deadline.unref();
+    closeAllConnections();
+    // Requests already accepted may still write or finish opening a socket. No new work is admitted.
+    await shutdown.finishWork();
+    closeAllConnections();
+    const failed = await flushAll();
+    if (failed.length) throw new Error(`could not save ${failed.length} document(s): ${failed.join(", ")}`);
+    disposeAllRooms();
+    await closeDatabase();
+    clearTimeout(deadline);
+    console.log("[shutdown] Changes saved; database lock released.");
+    if (reason === "handoff" && process.env.RENDER_SERVICE_ID && !stopRequested) {
+      // Exiting here can make Render restart the old deployment and request ownership again.
+      // Keep this process inert until Render switches traffic and sends SIGTERM instead.
+      retired = true;
+      console.log("[deploy] Old instance retired; waiting for Render to stop it.");
+      // If the replacement fails, allow Render to recover rather than remaining retired forever.
+      setTimeout(() => process.exit(0), 15 * 60_000).unref();
+      return;
+    }
+    await server.stop();
+    process.exit(0);
+  })().catch((error) => {
+    console.error("[shutdown] drain failed:", error);
+    process.exit(1);
   });
-}
+});
+for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => {
+  stopRequested = true;
+  if (retired) {
+    void server.stop(true);
+    process.exit(0);
+  }
+  shutdown.request("signal");
+});

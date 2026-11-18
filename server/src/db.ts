@@ -1,7 +1,8 @@
 import { readFileSync, mkdirSync } from "node:fs";
 import pg from "pg";
 import { PGlite } from "@electric-sql/pglite";
-import { acquirePgliteDirLock, acquirePostgresInstanceLock, guardEnabled } from "./instanceLock";
+import { acquirePgliteDirLock, acquirePostgresInstanceLock, guardEnabled, sessionConnectionString } from "./instanceLock";
+import { shutdown } from "./shutdown";
 
 /**
  * PostgreSQL data layer.
@@ -32,8 +33,12 @@ export interface Queryable {
 }
 
 const schemaSql = readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8");
+let closeConnection: () => Promise<void> = async () => {};
+export const closeDatabase = () => closeConnection();
 
 async function createPostgres(connectionString: string): Promise<Queryable> {
+  const enabled = guardEnabled(process.env);
+  const lockConnectionString = enabled ? sessionConnectionString(connectionString, process.env.PG_SESSION_URL) : null;
   pg.types.setTypeParser(20, asNumber); // BIGINT   -> number
   pg.types.setTypeParser(1700, asNumber); // NUMERIC -> number
 
@@ -54,11 +59,40 @@ async function createPostgres(connectionString: string): Promise<Queryable> {
     console.error("[db] idle PostgreSQL client error (connection will be replaced):", err.message);
   });
 
-  // Fail fast on a bad DATABASE_URL instead of on the first request.
-  await pool.query("SELECT 1");
-  // One server instance per database (see instanceLock.ts) - checked before touching the schema.
-  if (guardEnabled(process.env)) await acquirePostgresInstanceLock(pool);
-  await pool.query(schemaSql);
+  const lockNeedsSsl = process.env.PGSSL === "true" || /sslmode=(require|verify-ca|verify-full)/i.test(lockConnectionString ?? "");
+  const lockPool = lockConnectionString ? new pg.Pool({
+    connectionString: lockConnectionString,
+    max: 1,
+    connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS ?? 15_000),
+    query_timeout: 15_000,
+    keepAlive: true,
+    ...(lockNeedsSsl ? { ssl: { rejectUnauthorized: process.env.PGSSL_STRICT === "true" } } : {}),
+  }) : null;
+  lockPool?.on("error", () => shutdown.request("lock-lost"));
+  let lock: Awaited<ReturnType<typeof acquirePostgresInstanceLock>> | null = null;
+  let closing: Promise<void> | undefined;
+  const close = () => closing ??= (async () => {
+    // Finish application queries before releasing the independent lock session.
+    try { await pool.end(); }
+    finally {
+      await lock?.release();
+      await lockPool?.end();
+    }
+  })();
+  try {
+    // Check the database and acquire ownership before touching the schema.
+    await pool.query("SELECT 1");
+    if (lockPool) lock = await acquirePostgresInstanceLock(lockPool, 30_000, {
+      serviceId: process.env.RENDER_SERVICE_ID?.trim() || undefined,
+      onHandoff: () => shutdown.request("handoff"),
+      onLost: () => shutdown.request("lock-lost"),
+    });
+    await pool.query(schemaSql);
+    closeConnection = close;
+  } catch (error) {
+    await close();
+    throw error;
+  }
 
   return {
     async query<T>(sql: string, params: unknown[] = []) {
@@ -88,6 +122,7 @@ async function createPGlite(dataDir: string): Promise<Queryable> {
 
   await client.waitReady;
   await client.exec(schemaSql);
+  closeConnection = () => client.close();
 
   return {
     async query<T>(sql: string, params: unknown[] = []) {
