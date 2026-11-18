@@ -335,7 +335,7 @@ async function main() {
       const t = new Y.XmlText();
       para.insert(0, [t]);
       t.insert(0, "Revenue grew ");
-      t.insert(13, "strongly", { bold: {} });
+      t.insert(13, "strongly", { bold: {}, fontSize: { size: 32 } });
       const img = new Y.XmlElement("image");
       img.setAttribute("src", "/api/media/m7");
       img.setAttribute("alt", "chart.png");
@@ -369,6 +369,7 @@ async function main() {
     const body = strFromU8(dz["word/document.xml"]);
     assert.match(body, /Quarterly report/);
     assert.match(body, /Revenue grew/);
+    assert.match(body, /<w:sz w:val="48"\s*\/>/, "32px text exports as 24pt in Word");
     assert.ok(Object.keys(dz).some((k) => k.startsWith("word/media/")), "the picture is embedded in the Word file");
     await e.m.unmount();
   });

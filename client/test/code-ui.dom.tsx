@@ -1,9 +1,10 @@
 /** Drives the real CodeWorkspace (explorer, tabs, upload, assets, preview) like a user would. */
 import assert from "node:assert/strict";
 import * as Y from "yjs";
+import { EditorView } from "@codemirror/view";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { getAssets, getFiles, getFolders } from "../src/lib/code/files";
-import { act, check, click, dblclick, document, finish, installFetch, mount, must, mustLabel, pickFiles, q, qa, setValue, key, win, settle, byLabel } from "./ui";
+import { act, check, choose, click, dblclick, document, finish, installFetch, mount, must, mustLabel, pickFiles, q, qa, setValue, key, win, settle, byLabel } from "./ui";
 
 // language packs are loaded with import() in the browser; in Node that would load a second copy of CodeMirror
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -46,6 +47,33 @@ const withPath = (f: File, p: string) => {
 };
 
 async function main() {
+  await check("code text size preserves the view, selection and shared text, and persists for viewers", async () => {
+    win.localStorage.removeItem("coherence.codeFontSize");
+    const s = setup();
+    const m = await mount(s.el);
+    const view = EditorView.findFromDOM(must(m.container, ".cm-editor"))!;
+    await act(async () => view.dispatch({ selection: { anchor: 3 } }));
+    const text = getFiles(s.ydoc).get("README.md")!.toString();
+    await choose(mustLabel(m.container, "Font size"), "20");
+    assert.equal(EditorView.findFromDOM(must(m.container, ".cm-editor")), view);
+    assert.equal(view.state.selection.main.head, 3);
+    assert.equal(win.getComputedStyle(view.dom).fontSize, "20px");
+    assert.equal(getFiles(s.ydoc).get("README.md")!.toString(), text);
+    assert.equal(win.localStorage.getItem("coherence.codeFontSize"), "20");
+    await m.unmount();
+    const reader = setup(false);
+    const next = await mount(reader.el);
+    const size = mustLabel<HTMLSelectElement>(next.container, "Font size");
+    assert.equal(size.value, "20");
+    assert.equal(size.disabled, false);
+    await choose(size, "24");
+    assert.equal(win.getComputedStyle(must(next.container, ".cm-editor")).fontSize, "24px");
+    assert.equal(must(next.container, ".cm-content").getAttribute("contenteditable"), "false");
+    assert.equal(getFiles(reader.ydoc).get("README.md")!.toString(), text);
+    await next.unmount();
+    win.localStorage.removeItem("coherence.codeFontSize");
+  });
+
   win.confirm = () => { throw new Error("Use app confirmations"); };
 
   await check("opens README.md automatically and shows it in the editor", async () => {

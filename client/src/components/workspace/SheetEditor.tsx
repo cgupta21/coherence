@@ -72,6 +72,9 @@ import {
 import { importCsv, importXlsx, plainToMap } from "@/lib/sheet/xlsx";
 import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
 import { useAppDialog } from "@/components/common/AppDialog";
+import { FontSizeControl } from "@/components/common/FontSizeControl";
+import { normalizeFontSize, SHEET_FONT_SIZE } from "@/lib/fontSize";
+import { buildRowLayout, DEFAULT_ROW_HEIGHT } from "@/lib/sheet/rowLayout";
 
 interface Props {
   ydoc: Y.Doc;
@@ -87,7 +90,6 @@ interface Props {
   onSheetChange?: (name: string) => void;
 }
 
-const ROW_H = 26;
 const HEADER_W = 50;
 const HEADER_H = 26;
 const OVERSCAN_ROWS = 4;
@@ -161,6 +163,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
   const evaluator: Evaluator = useMemo(() => makeEvaluator(ydoc), [ydoc, version]);
   const cells = sheet ? cellsOf(sheet) : null;
   const fmt = sheet ? fmtOf(sheet) : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rowLayout = useMemo(() => buildRowLayout(info?.nrows ?? 0, fmt?.entries() ?? []), [sheet, info?.nrows, version]);
   const widths = useMemo(() => {
     const out: number[] = [];
     const m = sheet ? colsOf(sheet) : null;
@@ -174,7 +178,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     return x;
   }, [widths, resize]);
   const totalW = colX[colX.length - 1] ?? 0;
-  const totalH = (info?.nrows ?? 0) * ROW_H;
+  const totalH = rowLayout.totalHeight;
 
   useEffect(() => {
     const um = new Y.UndoManager(ydoc, {
@@ -313,8 +317,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     if (!el || !info) return;
     const left = colX[active.c] ?? 0;
     const right = colX[active.c + 1] ?? left;
-    const top = active.r * ROW_H;
-    const bottom = top + ROW_H;
+    const top = rowLayout.offsets[active.r] ?? 0;
+    const bottom = rowLayout.offsets[active.r + 1] ?? top;
     const vw = view.w - HEADER_W;
     const vh = view.h - HEADER_H;
     let nl = el.scrollLeft;
@@ -325,7 +329,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     else if (bottom > nt + vh) nt = bottom - vh;
     if (nl !== el.scrollLeft) el.scrollLeft = nl;
     if (nt !== el.scrollTop) el.scrollTop = nt;
-  }, [active.r, active.c]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active.r, active.c, rowLayout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- editing
   const startEdit = (r: number, c: number, mode: "enter" | "edit", initial?: string) => {
@@ -400,7 +404,6 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key;
     const ext = e.shiftKey;
-    const vis = Math.max(1, Math.floor((view.h - HEADER_H) / ROW_H) - 1);
     const jump = (dr: number, dc: number): Pos => {
       // Ctrl+arrow: run to the end of the block of data, or to the next filled cell / the edge of the sheet
       const inside = (rr: number, cc: number) => rr >= 0 && cc >= 0 && rr < info.nrows && cc < info.ncols;
@@ -464,7 +467,9 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       moveTo({ r: active.r, c: info.ncols - 1 }, ext);
     } else if (k === "PageDown" || k === "PageUp") {
       e.preventDefault();
-      moveTo({ r: active.r + (k === "PageDown" ? vis : -vis), c: active.c }, ext);
+      const direction = k === "PageDown" ? 1 : -1;
+      const target = rowLayout.rowAt((rowLayout.offsets[active.r] ?? 0) + direction * Math.max(DEFAULT_ROW_HEIGHT, view.h - HEADER_H - DEFAULT_ROW_HEIGHT));
+      moveTo({ r: direction === 1 ? Math.max(active.r + 1, target) : Math.min(active.r - 1, target), c: active.c }, ext);
     } else if (k.length === 1 && !mod && !e.altKey) {
       e.preventDefault();
       startEdit(active.r, active.c, "enter", k);
@@ -500,7 +505,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
     const y = clientY - rect.top;
     let c = 0;
     while (c < info.ncols - 1 && colX[c + 1] <= x) c++;
-    return { r: Math.max(0, Math.min(info.nrows - 1, Math.floor(y / ROW_H))), c };
+    return { r: rowLayout.rowAt(y), c };
   };
 
   const onCellsDown = (e: React.PointerEvent) => {
@@ -615,8 +620,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
   };
 
   // ---- visible window
-  const firstRow = Math.max(0, Math.floor(scroll.top / ROW_H) - OVERSCAN_ROWS);
-  const lastRow = Math.min((info?.nrows ?? 0) - 1, Math.ceil((scroll.top + view.h) / ROW_H) + OVERSCAN_ROWS);
+  const firstRow = Math.max(0, rowLayout.rowAt(scroll.top) - OVERSCAN_ROWS);
+  const lastRow = Math.min((info?.nrows ?? 0) - 1, rowLayout.rowAt(scroll.top + view.h) + OVERSCAN_ROWS);
   let firstCol = 0;
   while (firstCol < widths.length - 1 && colX[firstCol + 1] <= scroll.left) firstCol++;
   firstCol = Math.max(0, firstCol - OVERSCAN_COLS);
@@ -672,9 +677,9 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
 
   const cellRects = (r1: number, c1: number, r2: number, c2: number) => ({
     left: colX[c1] ?? 0,
-    top: r1 * ROW_H,
+    top: rowLayout.offsets[r1] ?? 0,
     width: (colX[c2 + 1] ?? 0) - (colX[c1] ?? 0),
-    height: (r2 - r1 + 1) * ROW_H,
+    height: (rowLayout.offsets[r2 + 1] ?? totalH) - (rowLayout.offsets[r1] ?? 0),
   });
 
   const rendered: React.ReactNode[] = [];
@@ -696,7 +701,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
             position: "absolute",
             ...rect,
             padding: "0 6px",
-            lineHeight: `${ROW_H - 1}px`,
+            lineHeight: `${rowLayout.heights[r] - 1}px`,
+            fontSize: normalizeFontSize(st.fs) ?? SHEET_FONT_SIZE,
             overflow: "hidden",
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
@@ -728,6 +734,9 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
       <div className={`shrink-0 border-b px-2 py-1.5 flex md:flex-wrap items-center gap-0.5 overflow-x-auto toolbar-scroll [&>*]:shrink-0 ${panel}`} role="toolbar" aria-label="Spreadsheet toolbar">
         <TB isLight={isLight} title="Undo (Ctrl+Z)" disabled={!canEdit} onClick={() => undo.current?.undo()}><Undo2 className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Redo (Ctrl+Y)" disabled={!canEdit} onClick={() => undo.current?.redo()}><Redo2 className="h-3.5 w-3.5" /></TB>
+        <Sep isLight={isLight} />
+        <FontSizeControl value={activeStyle.fs ?? null} defaultValue={SHEET_FONT_SIZE} isLight={isLight} disabled={!canEdit}
+          onChange={(size) => setStyle({ fs: size })} />
         <Sep isLight={isLight} />
         <TB isLight={isLight} title="Bold (Ctrl+B)" disabled={!canEdit} active={!!activeStyle.b} onClick={() => toggle("b")}><Bold className="h-3.5 w-3.5" /></TB>
         <TB isLight={isLight} title="Italic (Ctrl+I)" disabled={!canEdit} active={!!activeStyle.i} onClick={() => toggle("i")}><Italic className="h-3.5 w-3.5" /></TB>
@@ -897,7 +906,7 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
                   }}
                   className="select-none"
                   style={{
-                    position: "absolute", top: r * ROW_H, height: ROW_H, width: HEADER_W, textAlign: "center", lineHeight: `${ROW_H}px`, fontSize: 11.5,
+                    position: "absolute", top: rowLayout.offsets[r], height: rowLayout.heights[r], width: HEADER_W, textAlign: "center", lineHeight: `${rowLayout.heights[r]}px`, fontSize: 11.5,
                     fontWeight: inSel ? 700 : 500, color: inSel ? "#B86B3C" : undefined, background: inSel ? "rgba(184,107,60,0.12)" : undefined,
                     borderBottom: `1px solid ${line}`, boxSizing: "border-box", cursor: "pointer",
                   }}
@@ -920,13 +929,15 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
             }}
             style={{
               position: "relative", width: totalW, height: totalH,
-              backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW_H - 1}px, ${line} ${ROW_H - 1}px, ${line} ${ROW_H}px)`,
             }}
           >
             {colsRange.map((c) => (
               <div key={`v${c}`} style={{ position: "absolute", left: (colX[c + 1] ?? 0) - 1, top: 0, width: 1, height: totalH, background: line, pointerEvents: "none" }} />
             ))}
             {rendered}
+            {Array.from({ length: Math.max(0, lastRow - firstRow + 1) }, (_, index) => firstRow + index).map((row) => (
+              <div key={`h${row}`} style={{ position: "absolute", left: 0, top: rowLayout.offsets[row + 1] - 1, width: totalW, height: 1, background: line, pointerEvents: "none" }} />
+            ))}
             {peersHere.map(({ p, row, col }) => {
               const rng = p.sheetRange && p.sheetRange.sheetId === info.id ? p.sheetRange : null;
               const hasMultiRange = rng && (rng.r1 !== rng.r2 || rng.c1 !== rng.c2);
@@ -991,8 +1002,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
                           background: isLight ? "rgba(255,255,255,0.95)" : "rgba(22,23,21,0.95)",
                           border: `2px solid ${p.color}`,
                           padding: "0 5px",
-                          fontSize: 13,
-                          lineHeight: `${ROW_H}px`,
+                          fontSize: normalizeFontSize(styleAt(edit.r, edit.c).fs) ?? SHEET_FONT_SIZE,
+                          lineHeight: `${rowLayout.heights[edit.r]}px`,
                           overflow: "hidden",
                           whiteSpace: "nowrap",
                           color: isLight ? "#1E1F1D" : "#F1EBDD",
@@ -1023,8 +1034,8 @@ export const SheetEditor: React.FC<Props> = ({ ydoc, provider, canEdit, isLight,
                   else if (editing) commit(editing);
                 }}
                 style={{
-                  position: "absolute", left: actRect.left, top: actRect.top, width: editWidth, height: ROW_H, zIndex: 15,
-                  border: "2px solid #B86B3C", outline: "none", padding: "0 5px", font: "inherit", fontSize: 13, boxSizing: "border-box",
+                  position: "absolute", left: actRect.left, top: actRect.top, width: editWidth, height: actRect.height, zIndex: 15,
+                  border: "2px solid #B86B3C", outline: "none", padding: "0 5px", font: "inherit", fontSize: normalizeFontSize(activeStyle.fs) ?? SHEET_FONT_SIZE, boxSizing: "border-box",
                   background: bodyBg, color: text, fontFamily: editing.value.startsWith("=") ? "ui-monospace, Menlo, monospace" : undefined,
                 }}
               />

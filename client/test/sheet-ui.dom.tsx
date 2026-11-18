@@ -27,6 +27,41 @@ const active = (c: HTMLElement) => must(c, "[data-active-cell]").getAttribute("d
 const shown = (c: HTMLElement, key: string) => q(c, `[data-cell="${key}"]`)?.textContent;
 
 async function main() {
+  await check("font size formats a range, grows only that row and keeps hit testing and editing aligned", async () => {
+    const s = setup();
+    setCells(s.ydoc, s.sheet(), [{ r: 0, c: 0, raw: "Title" }, { r: 1, c: 0, raw: "Body" }]);
+    const m = await mount(s.el);
+    await setValue(mustLabel(m.container, "Cell address"), "A1:B1");
+    await key(mustLabel(m.container, "Cell address"), "Enter");
+    await choose(mustLabel(m.container, "Font size"), "32");
+    assert.equal(parseStyle(fmtOf(s.sheet()).get("A1")).fs, 32);
+    assert.equal(parseStyle(fmtOf(s.sheet()).get("B1")).fs, 32);
+    assert.equal(parseStyle(fmtOf(s.sheet()).get("A2")).fs, undefined);
+    const title = must(m.container, '[data-cell="A1"]');
+    const body = must(m.container, '[data-cell="A2"]');
+    const height = Number.parseFloat(title.style.height);
+    assert.equal(title.style.fontSize, "32px");
+    assert.ok(height >= 44, "the enlarged text fits its row");
+    assert.equal(Number.parseFloat(body.style.top), height);
+    assert.equal(body.style.height, "26px");
+    assert.equal(must(m.container, '[data-row-header="2"]').style.top, body.style.top);
+    const layer = must(m.container, "[data-cells-layer]");
+    await pointer(layer, "pointerdown", { clientX: 10, clientY: height + 2 });
+    await pointer(layer, "pointerup", { clientX: 10, clientY: height + 2 });
+    await dblclick(layer, { clientX: 10, clientY: height + 2 });
+    assert.equal(mustLabel<HTMLInputElement>(m.container, "Editing A2").style.fontSize, "13px");
+    await key(mustLabel(m.container, "Editing A2"), "Escape");
+    const reloaded = new Y.Doc();
+    Y.applyUpdate(reloaded, Y.encodeStateAsUpdate(s.ydoc));
+    assert.equal(parseStyle(fmtOf(getSheets(reloaded).get(0)).get("A1")).fs, 32);
+    await setValue(mustLabel(m.container, "Cell address"), "A1:B1");
+    await key(mustLabel(m.container, "Cell address"), "Enter");
+    await choose(mustLabel(m.container, "Font size"), "");
+    assert.equal(must(m.container, '[data-cell="A1"]').style.fontSize, "13px");
+    assert.equal(must(m.container, '[data-cell="A2"]').style.top, "26px");
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy(); reloaded.destroy();
+  });
+
   await check("CSV and XLSX imports load into sheets; no picture insertion is offered", async () => {
     const s = setup();
     const m = await mount(s.el);
@@ -398,6 +433,8 @@ async function main() {
     await key(grid(m.container), "Delete");
     assert.equal(s.raw("A1"), "locked");
     assert.equal(mustLabel<HTMLButtonElement>(m.container, "Bold (Ctrl+B)").disabled, true);
+    assert.equal(mustLabel<HTMLSelectElement>(m.container, "Font size").disabled, true);
+    assert.equal(mustLabel<HTMLButtonElement>(m.container, "Increase font size").disabled, true);
     assert.equal(mustLabel<HTMLInputElement>(m.container, "Formula bar").readOnly, true);
     assert.equal(mustLabel<HTMLButtonElement>(m.container, "Add sheet").disabled, true);
     assert.ok(s.toasts.some((t) => /view-only/.test(t)));

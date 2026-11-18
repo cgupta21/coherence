@@ -28,6 +28,8 @@ diagram: `users`, `documents`, `snapshots`, `activity`, `document_collaborators`
 | **Spreadsheet** | Excel-style grid with ~60 formulas (SUM, IF, VLOOKUP, SUMIF…), multiple sheets, cell formatting, number formats, column resize, insert/delete rows & columns, sort, fill, copy/paste (also to/from Excel), live friends' cells; **import / export .xlsx**, export CSV |
 
 Every kind syncs live, works offline, can be shared (Editor/Viewer), versioned (History) and trashed.
+Documents and quick notes have font size controls for selected text; Word and PDF exports keep those sizes.
+Spreadsheets support cell font sizes with automatic row heights and Excel import/export. Code text size is a personal browser preference, available to viewers too. Slides already include a font size field.
 All five kinds also include **Per-Document Chat** with live delivery, presence-based typing indicators, unread badges, offline send queue with auto-retry, and message editing & soft deletion.
 
 **More room to write:** hide the document list with the ⟪ button, drag the divider to resize it (double-click resets), or press **Focus** to hide every panel at once (Chat remains accessible via the header button as an overlay drawer).

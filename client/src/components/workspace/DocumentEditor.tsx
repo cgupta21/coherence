@@ -209,12 +209,13 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           onTriggerToast("Choose “Save as PDF” in the print dialog");
         }
       } else {
-        const md = editor ? jsonToMarkdown(editor.getJSON() as RichNode) : document.content;
+        const rich = editor ? editor.getJSON() as RichNode : undefined;
+        const md = rich ? jsonToMarkdown(rich) : document.content;
         if (kind === "txt") exportTxt(shownTitle, md);
         else if (kind === "md") await exportMarkdownWithMedia(shownTitle, md);
-        else if (kind === "docx") await exportDocx(shownTitle, md);
+        else if (kind === "docx") await exportDocx(shownTitle, md, rich);
         else {
-          exportPdf(shownTitle, md);
+          exportPdf(shownTitle, md, rich);
           onTriggerToast("Choose “Save as PDF” in the print dialog");
         }
       }

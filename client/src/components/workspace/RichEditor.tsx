@@ -36,6 +36,9 @@ import {
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
 import { flushRichInput } from "@/lib/sync/pendingInput";
 import { countWords, fragmentText } from "@/lib/richText";
+import { FontSize } from "@/lib/richFontSize";
+import { normalizeFontSize, RICH_FONT_SIZE } from "@/lib/fontSize";
+import { FontSizeControl } from "@/components/common/FontSizeControl";
 import { mediaExtensions } from "@/lib/richMedia";
 import { kindOf, uploadMedia } from "@/lib/media";
 import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
@@ -123,6 +126,7 @@ export const RichEditor: React.FC<Props> = ({
       extensions: [
         // undo/redo is provided by Collaboration (it must only undo *your own* changes)
         StarterKit.configure({ undoRedo: false, link: false, dropcursor: { color: "#B86B3C", width: 3 } }),
+        FontSize,
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         TaskList,
         TaskItem.configure({ nested: true }),
@@ -197,6 +201,9 @@ export const RichEditor: React.FC<Props> = ({
             underline: e.isActive("underline"),
             strike: e.isActive("strike"),
             code: e.isActive("code"),
+            codeBlock: e.isActive("codeBlock"),
+            fontSize: normalizeFontSize(e.getAttributes("fontSize").size),
+            defaultFontSize: RICH_FONT_SIZE * (e.isActive("heading", { level: 1 }) ? 1.95 : e.isActive("heading", { level: 2 }) ? 1.5 : e.isActive("heading", { level: 3 }) ? 1.2 : 1),
             h1: e.isActive("heading", { level: 1 }),
             h2: e.isActive("heading", { level: 2 }),
             bullet: e.isActive("bulletList"),
@@ -273,6 +280,10 @@ export const RichEditor: React.FC<Props> = ({
         <Btn isLight={isLight} title="Redo (Ctrl+Y)" disabled={off} onClick={() => run((c) => c.redo())}>
           <Redo2 className={icon} />
         </Btn>
+        <Divider isLight={isLight} />
+        <FontSizeControl value={s?.fontSize ?? null} defaultValue={s?.defaultFontSize ?? RICH_FONT_SIZE}
+          disabled={off || !editor || s?.code || s?.codeBlock} isLight={isLight}
+          onChange={(size) => run((chain) => size === null ? chain.unsetFontSize() : chain.setFontSize(size))} />
         <Divider isLight={isLight} />
         <Btn isLight={isLight} title="Heading 1" active={s?.h1} disabled={off} onClick={() => run((c) => c.toggleHeading({ level: 1 }))}>
           <Heading1 className={icon} />

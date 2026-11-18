@@ -13,6 +13,8 @@ import {
   type Evaluator,
 } from "./formula";
 import { DEFAULT_COLS, DEFAULT_COL_W, DEFAULT_ROWS, cellsOf, colsOf, fmtOf, getSheets, newId, parseStyle, readInfo, type SheetStyle } from "./model";
+import { normalizeFontSize } from "../fontSize";
+import { buildRowLayout, DEFAULT_ROW_HEIGHT } from "./rowLayout";
 
 /** Plain-object view of a sheet — what import/export read and write. */
 export interface PlainSheet {
@@ -84,6 +86,10 @@ export async function exportXlsx(sheets: PlainSheet[], evaluator: Evaluator): Pr
   wb.creator = "Coherence";
   for (const s of sheets) {
     const ws = wb.addWorksheet(s.name.slice(0, 31) || "Sheet");
+    const layout = buildRowLayout(s.nrows, Object.entries(s.fmt));
+    layout.heights.forEach((height, row) => {
+      if (height > DEFAULT_ROW_HEIGHT) ws.getRow(row + 1).height = height * 0.75;
+    });
     for (const [idx, w] of Object.entries(s.cols)) ws.getColumn(Number(idx) + 1).width = Math.max(4, w / 7);
     for (const [key, raw] of Object.entries(s.cells)) {
       const a = parseAddress(key);
@@ -101,8 +107,9 @@ export async function exportXlsx(sheets: PlainSheet[], evaluator: Evaluator): Pr
       const a = parseAddress(key);
       if (!a) continue;
       const cell = ws.getCell(a.row + 1, a.col + 1);
-      if (st.b || st.i || st.u || st.color)
-        cell.font = { bold: !!st.b, italic: !!st.i, underline: !!st.u, ...(st.color ? { color: { argb: argb(st.color) } } : {}) };
+      const size = normalizeFontSize(st.fs);
+      if (st.b || st.i || st.u || st.color || size !== null)
+        cell.font = { bold: !!st.b, italic: !!st.i, underline: !!st.u, ...(size === null ? {} : { size: size * 0.75 }), ...(st.color ? { color: { argb: argb(st.color) } } : {}) };
       if (st.bg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(st.bg) } };
       if (st.al) cell.alignment = { horizontal: st.al };
       if (st.nf && NUMFMT[st.nf]) cell.numFmt = NUMFMT[st.nf];
@@ -126,10 +133,12 @@ export async function importXlsx(data: ArrayBuffer | Uint8Array): Promise<Import
   const sheets: PlainSheet[] = [];
   wb.eachSheet((ws) => {
     const out: PlainSheet = { name: ws.name, nrows: DEFAULT_ROWS, ncols: DEFAULT_COLS, cells: {}, fmt: {}, cols: {} };
-    ws.eachRow({ includeEmpty: false }, (row, rn) => {
-      if (rn > MAX_ROWS) return void warnings.add(`Only the first ${MAX_ROWS} rows were imported`);
-      row.eachCell({ includeEmpty: false }, (cell, cn) => {
-        if (cn > MAX_COLS) return void warnings.add(`Only the first ${MAX_COLS} columns were imported`);
+    // Include styled blank cells while bounding work even for very sparse workbooks.
+    for (let rn = 1; rn <= Math.min(ws.rowCount, MAX_ROWS); rn++) {
+      const row = ws.getRow(rn);
+      if (row.cellCount > MAX_COLS) warnings.add(`Only the first ${MAX_COLS} columns were imported`);
+      for (let cn = 1; cn <= Math.min(row.cellCount, MAX_COLS); cn++) {
+        const cell = row.getCell(cn);
         const r = rn - 1, c = cn - 1, key = cellKey(c, r);
         let raw = "";
         const v = cell.value as unknown;
@@ -151,13 +160,12 @@ export async function importXlsx(data: ArrayBuffer | Uint8Array): Promise<Import
           else if (o.result !== undefined && o.result !== null) raw = String(o.result);
           if (o.formula && /[\u0000-\u0008]/.test(raw)) raw = "";
         }
-        if (raw === "") return;
-        out.cells[key] = raw;
-        out.nrows = Math.max(out.nrows, rn);
-        out.ncols = Math.max(out.ncols, cn);
+        if (raw !== "") out.cells[key] = raw;
 
         const st: SheetStyle = { ...(out.fmt[key] ?? {}) };
         const f = cell.font;
+        const size = typeof f?.size === "number" ? normalizeFontSize(f.size * 4 / 3) : null;
+        if (size !== null) st.fs = size;
         if (f?.bold) st.b = 1;
         if (f?.italic) st.i = 1;
         if (f?.underline) st.u = 1;
@@ -171,8 +179,12 @@ export async function importXlsx(data: ArrayBuffer | Uint8Array): Promise<Import
         const nf = nfFromExcel(cell.numFmt);
         if (nf && !st.nf) st.nf = nf;
         if (Object.keys(st).length) out.fmt[key] = st;
-      });
-    });
+        if (raw !== "" || Object.keys(st).length) {
+          out.nrows = Math.max(out.nrows, rn);
+          out.ncols = Math.max(out.ncols, cn);
+        }
+      }
+    }
     ws.columns?.forEach((col, i) => {
       if (col?.width && i < MAX_COLS) out.cols[i] = Math.round(col.width * 7);
     });

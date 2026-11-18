@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as Y from "yjs";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Awareness } from "y-protocols/awareness";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
@@ -10,6 +10,7 @@ import { flushCodeInput } from "@/lib/sync/pendingInput";
 import { LOCAL, langFromPath } from "@/lib/code/files";
 import { loadLanguage } from "@/lib/code/languages";
 import { buildCodeExtensions, detectIndent, normalizeSharedEol } from "@/lib/code/editorSetup";
+import { CODE_FONT_SIZE, normalizeFontSize } from "@/lib/fontSize";
 
 interface Props {
   ytext: Y.Text;
@@ -18,19 +19,28 @@ interface Props {
   path: string;
   canEdit: boolean;
   isLight: boolean;
+  fontSize?: number;
   onCursor?: (line: number, col: number) => void;
   onView?: (view: EditorView | null) => void;
 }
 
 /** One CodeMirror view bound to one file's Y.Text (live cursors + shared undo included). */
-export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, canEdit, isLight, onCursor, onView }) => {
+export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, canEdit, isLight, fontSize = CODE_FONT_SIZE, onCursor, onView }) => {
   const host = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const sizeRef = useRef(CODE_FONT_SIZE);
+  const sizeConfig = useMemo(() => new Compartment(), []);
   const cursorRef = useRef(onCursor);
   const viewCallbackRef = useRef(onView);
   useEffect(() => {
     cursorRef.current = onCursor;
     viewCallbackRef.current = onView;
   });
+
+  useEffect(() => {
+    sizeRef.current = normalizeFontSize(fontSize) ?? CODE_FONT_SIZE;
+    viewRef.current?.dispatch({ effects: sizeConfig.reconfigure(Prec.high(EditorView.theme({ "&": { fontSize: `${sizeRef.current}px` } }))) });
+  }, [fontSize, sizeConfig]);
 
   useEffect(() => {
     const parent = host.current;
@@ -49,7 +59,7 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
       parent,
       state: EditorState.create({
         doc: ytext.toString(),
-        extensions: buildCodeExtensions({
+        extensions: [sizeConfig.of(Prec.high(EditorView.theme({ "&": { fontSize: `${sizeRef.current}px` } }))), ...buildCodeExtensions({
           ytext,
           awareness,
           undoManager,
@@ -58,7 +68,7 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
           isLight,
           indent: detectIndent(ytext.toString()),
           onCursor: (l, c) => cursorRef.current?.(l, c),
-        }),
+        })],
       }),
     });
 
@@ -66,17 +76,19 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
       if (!cancelled && ext) view.dispatch({ effects: language.reconfigure(ext) });
     });
 
+    viewRef.current = view;
     viewCallbackRef.current?.(view);
     const unbind = provider?.onBeforeRemoteUpdate(() => flushCodeInput(view));
 
     return () => {
       cancelled = true;
       unbind?.();
+      viewRef.current = null;
       viewCallbackRef.current?.(null);
       view.destroy();
       undoManager.destroy();
     };
-  }, [ytext, awareness, provider, path, canEdit, isLight]);
+  }, [ytext, awareness, provider, path, canEdit, isLight, sizeConfig]);
 
   return <div ref={host} className="h-full w-full min-h-0 overflow-hidden" />;
 };

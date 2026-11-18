@@ -51,6 +51,8 @@ import { AssetViewer } from "./AssetViewer";
 import { kindOf, uploadMany } from "@/lib/media";
 import { FileTransferProgress, useFileTransfers } from "./FileTransferProgress";
 import { useAppDialog } from "@/components/common/AppDialog";
+import { FontSizeControl } from "@/components/common/FontSizeControl";
+import { CODE_FONT_SIZE, normalizeFontSize } from "@/lib/fontSize";
 
 interface Props {
   docId: string;
@@ -102,6 +104,18 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const [fontSize, setFontSize] = useState(CODE_FONT_SIZE);
+  useEffect(() => {
+    try {
+      const saved = normalizeFontSize(Number(window.localStorage.getItem("coherence.codeFontSize")));
+      if (saved !== null) setFontSize(saved);
+    } catch { /* Reading preferences is optional when browser storage is unavailable. */ }
+  }, []);
+  const changeFontSize = (size: number | null) => {
+    const next = normalizeFontSize(size) ?? CODE_FONT_SIZE;
+    setFontSize(next);
+    try { window.localStorage.setItem("coherence.codeFontSize", String(next)); } catch { /* Keep the session preference. */ }
+  };
   const editorViewRef = useRef<EditorView | null>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const filesInput = useRef<HTMLInputElement>(null);
@@ -518,6 +532,11 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           ))}
         </div>
 
+        <div className={`flex shrink-0 items-center justify-end border-b px-2 py-1 ${panel}`} role="toolbar" aria-label="Code display">
+          <FontSizeControl value={fontSize} defaultValue={CODE_FONT_SIZE} onChange={changeFontSize} isLight={isLight}
+            disabled={!active || !!activeAsset} allowReset={false} />
+        </div>
+
         <div className={`flex-1 min-h-0 ${isLight ? "bg-white" : "bg-[#121311]"}`}>
           {active && activeAsset ? (
             <AssetViewer key={active} path={active} asset={activeAsset} isLight={isLight} />
@@ -532,6 +551,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
                   path={active}
                   canEdit={canEdit}
                   isLight={isLight}
+                  fontSize={fontSize}
                   onCursor={(line, col) => setCursor({ line, col })}
                   onView={(v) => {
                     editorViewRef.current = v;

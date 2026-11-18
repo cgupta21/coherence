@@ -1,8 +1,9 @@
 /** Client-side export of the current (synchronised) document. Works offline (pictures need a connection). */
 import { fetchMedia, resolveSrc } from "./media";
 import { strToU8, zipSync } from "fflate";
+import { normalizeFontSize } from "./fontSize";
 
-type Run = { text: string; bold?: boolean; italic?: boolean; code?: boolean; strike?: boolean };
+type Run = { text: string; bold?: boolean; italic?: boolean; code?: boolean; strike?: boolean; underline?: boolean; fontSize?: number };
 type Block =
   | { t: "h"; level: 1 | 2 | 3; runs: Run[] }
   | { t: "p"; runs: Run[] }
@@ -154,7 +155,7 @@ export function exportTxt(title: string, md: string) {
   download(`${safeName(title)}.txt`, new Blob([out.join("\n")], { type: "text/plain;charset=utf-8" }));
 }
 
-export async function exportDocx(title: string, md: string) {
+export async function exportDocx(title: string, md: string, rich?: RichNode) {
   const d = await import("docx");
   const toRuns = (runs: Run[], extra: Record<string, unknown> = {}) =>
     runs.map(
@@ -164,6 +165,8 @@ export async function exportDocx(title: string, md: string) {
           bold: r.bold,
           italics: r.italic,
           strike: r.strike,
+          underline: r.underline ? {} : undefined,
+          size: r.fontSize === undefined ? undefined : Math.round(r.fontSize * 1.5),
           font: r.code ? "Courier New" : undefined,
           ...extra,
         })
@@ -172,7 +175,7 @@ export async function exportDocx(title: string, md: string) {
   const children: InstanceType<typeof d.Paragraph>[] = [
     new d.Paragraph({ heading: d.HeadingLevel.TITLE, children: [new d.TextRun({ text: title || "Untitled" })] }),
   ];
-  for (const b of parseBlocks(md)) {
+  for (const b of rich ? jsonToBlocks(rich) : parseBlocks(md)) {
     if (b.t === "h") children.push(new d.Paragraph({ heading: heading[b.level - 1], children: toRuns(b.runs) }));
     else if (b.t === "ul") children.push(new d.Paragraph({ bullet: { level: 0 }, children: toRuns(b.runs) }));
     else if (b.t === "ol")
@@ -238,13 +241,15 @@ const runsHtml = (runs: Run[]) =>
       if (r.bold) h = `<strong>${h}</strong>`;
       if (r.italic) h = `<em>${h}</em>`;
       if (r.strike) h = `<s>${h}</s>`;
+      if (r.underline) h = `<u>${h}</u>`;
+      if (r.fontSize !== undefined) h = `<span style="font-size:${r.fontSize}px">${h}</span>`;
       return h;
     })
     .join("");
 
 /** PDF = the browser's own "Save as PDF" on a clean print layout (keeps every script/language intact). */
-export function exportPdf(title: string, md: string) {
-  const body = parseBlocks(md)
+export function exportPdf(title: string, md: string, rich?: RichNode) {
+  const body = (rich ? jsonToBlocks(rich) : parseBlocks(md))
     .map((b) => {
       switch (b.t) {
         case "h":
@@ -295,8 +300,65 @@ export interface RichNode {
   type: string;
   text?: string;
   attrs?: Record<string, unknown>;
-  marks?: { type: string }[];
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
   content?: RichNode[];
+}
+
+/** Preserve inline formatting for Word/PDF instead of passing it through plain Markdown. */
+function jsonToBlocks(doc: RichNode): Block[] {
+  const blocks: Block[] = [];
+  const runs = (nodes: RichNode[] = []): Run[] => nodes.flatMap((node): Run[] => {
+    if (node.type === "hardBreak") return [{ text: "\n" }];
+    if (node.type !== "text") return runs(node.content);
+    const has = (type: string) => node.marks?.some((mark) => mark.type === type);
+    const size = normalizeFontSize(node.marks?.find((mark) => mark.type === "fontSize")?.attrs?.size);
+    return [{ text: node.text ?? "", bold: has("bold"), italic: has("italic"), code: has("code"),
+      strike: has("strike"), underline: has("underline"), ...(size === null ? {} : { fontSize: size }) }];
+  });
+  const visit = (node: RichNode, quote = false) => {
+    switch (node.type) {
+      case "paragraph":
+        blocks.push({ t: quote ? "quote" : "p", runs: runs(node.content) });
+        break;
+      case "heading":
+        blocks.push({ t: "h", level: Math.min(3, Math.max(1, Number(node.attrs?.level) || 1)) as 1 | 2 | 3, runs: runs(node.content) });
+        break;
+      case "bulletList":
+      case "orderedList":
+      case "taskList":
+        (node.content ?? []).forEach((item, index) => {
+          const children = item.content ?? [];
+          const first = children.find((child) => child.type === "paragraph");
+          const text = runs(first?.content);
+          if (node.type === "orderedList") blocks.push({ t: "ol", n: index + (Number(node.attrs?.start) || 1), runs: text });
+          else if (node.type === "taskList") blocks.push({ t: "task", done: !!item.attrs?.checked, runs: text });
+          else blocks.push({ t: "ul", runs: text });
+          children.filter((child) => child !== first).forEach((child) => visit(child, quote));
+        });
+        break;
+      case "blockquote":
+        (node.content ?? []).forEach((child) => visit(child, true));
+        break;
+      case "codeBlock":
+        blocks.push({ t: "code", text: runs(node.content).map((run) => run.text).join("") });
+        break;
+      case "image":
+        blocks.push({ t: "img", alt: String(node.attrs?.alt || node.attrs?.name || "image"), src: String(node.attrs?.src ?? "") });
+        break;
+      case "horizontalRule":
+        blocks.push({ t: "p", runs: [{ text: "---" }] });
+        break;
+      case "video":
+      case "audio":
+      case "attachment":
+        blocks.push(...parseBlocks(blockMd(node).join("\n")));
+        break;
+      default:
+        (node.content ?? []).forEach((child) => visit(child, quote));
+    }
+  };
+  visit(doc);
+  return blocks;
 }
 
 function inlineMd(nodes: RichNode[] = []): string {

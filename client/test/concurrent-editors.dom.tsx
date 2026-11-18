@@ -10,14 +10,37 @@ import { Awareness } from "y-protocols/awareness";
 import { buildCodeExtensions, normalizeSharedEol } from "../src/lib/code/editorSetup";
 import { doc as document } from "./dom-setup";
 import { flushRichInput, flushCodeInput } from "../src/lib/sync/pendingInput";
+import { FontSize } from "../src/lib/richFontSize";
 
 function rich(doc: Y.Doc) {
   const element = document.createElement("div");
   document.body.append(element);
-  return new Editor({ element, extensions: [StarterKit.configure({ undoRedo: false }), Collaboration.configure({ document: doc })] });
+  return new Editor({ element, extensions: [StarterKit.configure({ undoRedo: false }), FontSize, Collaboration.configure({ document: doc })] });
 }
 
 async function main() {
+  // Independent formatting edits converge, and undo keeps the other person's size.
+  const fontA = new Y.Doc();
+  const sizedA = rich(fontA);
+  sizedA.commands.insertContent("One Two");
+  const fontB = new Y.Doc();
+  Y.applyUpdate(fontB, Y.encodeStateAsUpdate(fontA));
+  const sizedB = rich(fontB);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  sizedA.chain().setTextSelection({ from: 1, to: 4 }).setFontSize(24).run();
+  sizedB.chain().setTextSelection({ from: 5, to: 8 }).setFontSize(32).run();
+  Y.applyUpdate(fontA, Y.encodeStateAsUpdate(fontB));
+  Y.applyUpdate(fontB, Y.encodeStateAsUpdate(fontA));
+  assert.deepEqual(sizedA.getJSON(), sizedB.getJSON());
+  const sizes = () => sizedA.getJSON().content![0].content!.map((node) =>
+    ["text" in node ? node.text : undefined, node.marks?.find((mark) => mark.type === "fontSize")?.attrs?.size]);
+  assert.deepEqual(sizes(), [["One", 24], [" ", undefined], ["Two", 32]]);
+  sizedA.commands.undo();
+  assert.deepEqual(sizes(), [["One ", undefined], ["Two", 32]]);
+  Y.applyUpdate(fontB, Y.encodeStateAsUpdate(fontA));
+  assert.deepEqual(sizedA.getJSON(), sizedB.getJSON());
+  sizedA.destroy(); sizedB.destroy(); fontA.destroy(); fontB.destroy();
+
 const a = new Y.Doc();
 const ea = rich(a);
 ea.commands.insertContent("Hello world");

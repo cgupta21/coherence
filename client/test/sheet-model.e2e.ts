@@ -119,7 +119,9 @@ async function main() {
     { r: 6, c: 0, raw: "Link" }, { r: 6, c: 1, raw: "=Notes!A1*2" },
   ]);
   setCells(d2, getSheets(d2).get(1), [{ r: 0, c: 0, raw: "21" }]);
-  patchStyle(d2, b, { r1: 0, c1: 0, r2: 0, c2: 1 }, { b: 1, color: "#FF0000", bg: "#EEEEEE", al: "center" });
+  patchStyle(d2, b, { r1: 0, c1: 0, r2: 0, c2: 1 }, { b: 1, color: "#FF0000", bg: "#EEEEEE", al: "center", fs: 24 });
+  patchStyle(d2, b, { r1: 6, c1: 1, r2: 6, c2: 1 }, { fs: 32 });
+  patchStyle(d2, b, { r1: 9, c1: 2, r2: 9, c2: 2 }, { fs: 36 });
   patchStyle(d2, b, { r1: 3, c1: 1, r2: 3, c2: 1 }, { nf: "usd", i: 1, u: 1 });
   setColWidth(d2, b, 0, 210);
   const blob = await exportXlsx(readPlain(d2), makeEvaluator(d2));
@@ -134,7 +136,10 @@ async function main() {
   assert.equal(bs.cells.B6, "true");
   assert.equal(bs.cells.B7, "=Notes!A1*2");
   assert.equal(back.sheets[1].cells.A1, "21");
-  assert.deepEqual(bs.fmt.A1, { b: 1, color: "#FF0000", bg: "#EEEEEE", al: "center" });
+  assert.deepEqual(bs.fmt.A1, { b: 1, color: "#FF0000", bg: "#EEEEEE", al: "center", fs: 24 });
+  assert.equal(bs.fmt.B7.fs, 32, "a font-size-only style survives Excel import/export");
+  assert.equal(bs.fmt.C10.fs, 36, "font sizes on blank cells survive Excel import/export");
+  assert.equal(bs.cells.C10, undefined, "formatting a blank cell does not add text");
   assert.deepEqual(bs.fmt.B4, { i: 1, u: 1, nf: "usd" });
   assert.ok(Math.abs(bs.cols[0] - 210) <= 8, `column width ${bs.cols[0]}`);
   // imported sheets can be re-inserted and calculate the same

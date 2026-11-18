@@ -1,12 +1,13 @@
 /** Drives the real rich-text editor (Tiptap) toolbar and media uploads like a user would. */
 import assert from "node:assert/strict";
+import React from "react";
 import * as Y from "yjs";
 import type { Editor } from "@tiptap/react";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { RichEditor } from "../src/components/workspace/RichEditor";
-import { jsonToMarkdown, parseBlocks, type RichNode } from "../src/lib/export";
+import { exportPdf, jsonToMarkdown, parseBlocks, type RichNode } from "../src/lib/export";
 import { fragmentText } from "../src/lib/richText";
-import { act, check, click, finish, installFetch, mount, must, mustLabel, pickFiles, settle, win, byLabel, q, qa, setValue, key, pointer } from "./ui";
+import { act, check, choose, click, finish, installFetch, mount, must, mustLabel, pickFiles, settle, win, byLabel, q, qa, setValue, key, pointer } from "./ui";
 
 let editor: Editor | null = null;
 function setup(canEdit = true) {
@@ -20,7 +21,7 @@ function setup(canEdit = true) {
       onContent={(t, n) => reports.push([t, n])} onEditor={(e) => (editor = e)} markEditing={() => {}} docId="doc1" toast={(m) => toasts.push(m)}
     />
   );
-  return { ydoc, el, toasts, reports };
+  return { ydoc, provider, el, toasts, reports };
 }
 const ed = () => editor!;
 /** type a paragraph and select all of its text (like dragging the mouse over it) */
@@ -42,6 +43,56 @@ const mediaServer = () =>
   installFetch((c) => (c.method === "POST" ? { media: { id: `m${seq++}`, name: "x", mime: "x", size: 4, url: "/api/media/x" } } : {}));
 
 async function main() {
+  await check("font size changes only selected text, persists after reload and is kept in PDF output", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await write("Small large tail");
+    await act(async () => void ed().commands.setTextSelection({ from: 7, to: 12 }));
+    await choose(mustLabel(m.container, "Font size"), "24");
+    assert.deepEqual(json().content![0].content!.map((node) => [node.text, node.marks?.find((mark) => mark.type === "fontSize")?.attrs?.size]),
+      [["Small ", undefined], ["large", 24], [" tail", undefined]]);
+    assert.match(ed().getHTML(), /font-size: 24px/);
+    await press("Increase font size");
+    assert.equal(ed().getAttributes("fontSize").size, 28);
+    await press("Decrease font size");
+    assert.equal(ed().getAttributes("fontSize").size, 24);
+    const saved = Y.encodeStateAsUpdate(s.ydoc);
+    const rich = json();
+    exportPdf("Sized text", jsonToMarkdown(rich), rich);
+    const frame = must<HTMLIFrameElement>(document, "iframe");
+    frame.onload = null;
+    assert.match(frame.srcdoc, /font-size:24px/);
+    frame.remove();
+    await m.unmount();
+    s.provider.destroy(); s.ydoc.destroy();
+
+    const reloaded = new Y.Doc();
+    Y.applyUpdate(reloaded, saved);
+    const provider = new SyncProvider(reloaded, { getUrl: () => "ws://127.0.0.1:1/ws" });
+    const next = await mount(React.cloneElement(s.el, { ydoc: reloaded, provider }));
+    await settle(50);
+    assert.deepEqual(json(), rich);
+    await act(async () => void ed().commands.setTextSelection({ from: 7, to: 12 }));
+    assert.equal(mustLabel<HTMLSelectElement>(next.container, "Font size").value, "24");
+    await choose(mustLabel(next.container, "Font size"), "");
+    assert.equal(ed().getAttributes("fontSize").size, undefined);
+    assert.equal(ed().getText(), "Small large tail");
+    await next.unmount(); provider.destroy(); reloaded.destroy();
+  });
+
+  await check("pasted point sizes are converted to pixels and invalid sizes are ignored", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    await act(async () => void ed().commands.insertContent('<p><span style="font-size:24pt">Sized</span> <span style="font-size:999px">normal</span></p>'));
+    const text = json().content![0].content!;
+    assert.equal(text[0].marks?.find((mark) => mark.type === "fontSize")?.attrs?.size, 32);
+    assert.equal(text[text.length - 1].marks?.some((mark) => mark.type === "fontSize") ?? false, false);
+    assert.equal(ed().commands.setFontSize(Number.NaN), false);
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy();
+  });
+
   await check("renders an editable editor; typed text reaches the shared document and the page", async () => {
     const s = setup();
     const m = await mount(s.el);
@@ -375,6 +426,8 @@ async function main() {
     const m = await mount(s.el);
     await settle(50);
     assert.equal(ed().isEditable, false);
+    assert.equal(mustLabel<HTMLSelectElement>(m.container, "Font size").disabled, true);
+    assert.equal(mustLabel<HTMLButtonElement>(m.container, "Increase font size").disabled, true);
     await act(async () => void ed().commands.insertContent({ type: "image", attrs: { src: "/api/media/view-only" } }));
     const resize = mustLabel<HTMLInputElement>(m.container, "Image width (pixels)");
     assert.equal(resize.disabled, true);

@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { TextFields } from "../sync/textFields";
+import { normalizeFontSize } from "../fontSize";
 import {
   Evaluator,
   MAX_COLS,
@@ -30,6 +31,7 @@ export interface SheetStyle {
   b?: 1;
   i?: 1;
   u?: 1;
+  fs?: number;
   color?: string;
   bg?: string;
   al?: "left" | "center" | "right";
@@ -92,7 +94,11 @@ export function parseStyle(json: string | undefined): SheetStyle {
   if (!json) return {};
   try {
     const v = JSON.parse(json);
-    return v && typeof v === "object" ? (v as SheetStyle) : {};
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const size = normalizeFontSize(v.fs);
+    if (size === null) delete v.fs;
+    else v.fs = size;
+    return v as SheetStyle;
   } catch {
     return {};
   }
@@ -144,7 +150,12 @@ export function patchStyle(doc: Y.Doc, sheet: Y.Map<unknown>, range: Range, patc
         const k = cellKey(c, r);
         const next: Record<string, unknown> = { ...parseStyle(fmt.get(k)) };
         for (const [key, val] of Object.entries(patch)) {
-          if (val === null || val === undefined || val === "general") delete next[key];
+          if (key === "fs") {
+            const size = normalizeFontSize(val);
+            if (size === null) delete next.fs;
+            else next.fs = size;
+          }
+          else if (val === null || val === undefined || val === "general") delete next[key];
           else next[key] = val;
         }
         if (Object.keys(next).length) fmt.set(k, JSON.stringify(next));
