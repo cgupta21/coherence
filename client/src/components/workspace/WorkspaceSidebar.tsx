@@ -21,6 +21,7 @@ import {
   Users,
   LogOut,
   Loader2,
+  Pencil,
 } from "lucide-react";
 import { DocCategory, WorkspaceFolder } from "@/types/workspace";
 import { NewMenu } from "./NewMenu";
@@ -35,6 +36,7 @@ interface WorkspaceSidebarProps {
   onNewDoc: (category: DocCategory) => void;
   onNewWorkspace: () => void;
   onDeleteWorkspace?: (id: string) => void;
+  onRenameWorkspace?: (id: string) => void;
   deletingWorkspaceId?: string | null;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -56,6 +58,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   onNewDoc,
   onNewWorkspace,
   onDeleteWorkspace,
+  onRenameWorkspace,
   deletingWorkspaceId,
   searchQuery,
   onSearchChange,
@@ -335,6 +338,18 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     {ws.count}
                   </span>
                 </button>
+                {onRenameWorkspace && (
+                  <button
+                    type="button"
+                    aria-label={`Rename workspace ${ws.name}`}
+                    title={`Rename workspace ${ws.name}`}
+                    disabled={!isOnline || !!deletingWorkspaceId}
+                    onClick={() => onRenameWorkspace(ws.id)}
+                    className="shrink-0 p-2 rounded-lg text-[#98958A] hover:text-[#B86B3C] hover:bg-[#B86B3C]/10 disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 {onDeleteWorkspace && (
                   <button
                     type="button"

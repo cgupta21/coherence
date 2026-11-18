@@ -217,7 +217,8 @@ const serializeDoc = (r: DocRow) => ({
   category: r.category,
   workspace: r.workspace,
   tags: JSON.parse(r.tags || "[]") as string[],
-  coverImage: r.cover_image ?? undefined,
+  // Stop sending the former default cover, including for existing welcome documents.
+  coverImage: r.cover_image === "/image_20261007_225227.jpg" ? undefined : r.cover_image ?? undefined,
   content: r.content_text,
   wordCount: r.word_count,
   updatedAt: r.updated_at,
@@ -280,7 +281,6 @@ async function seedAccount(userId: string, workspaceName: string) {
     workspace: names[0],
     content: WELCOME,
     tags: ["Getting-Started"],
-    cover: "/image_20261007_225227.jpg",
   });
 }
 
@@ -765,6 +765,51 @@ route("POST", "/api/workspaces", true, async ({ user, body }) => {
     [ws.id, user!.id, ws.name, ws.color, now()]
   );
   return { workspace: ws };
+});
+
+route("PATCH", "/api/workspaces/:id", true, async ({ user, params, body }) => {
+  const name = String(body.name ?? "").trim();
+  if (!name) throw bad("Workspace name required");
+  if (name.length > 60) throw bad("Workspace names can be up to 60 characters");
+  // Keep the folder and its document assignments together in one atomic update.
+  // Older accounts can have duplicate folder names: their documents stay with
+  // the remaining folder, just as they do when a duplicate folder is deleted.
+  const result = await db.get<{
+    id: string; previous_name: string; name: string | null; color: string | null; documents_moved: boolean;
+  }>(
+    `WITH original AS MATERIALIZED (
+       SELECT id, name FROM workspaces WHERE id = $1 AND owner_id = $2 FOR UPDATE
+     ), renamed AS (
+       UPDATE workspaces w SET name = $3
+       WHERE w.id IN (SELECT id FROM original)
+         AND (w.name = $3 OR NOT EXISTS (
+           SELECT 1 FROM workspaces other WHERE other.owner_id = $2 AND other.name = $3 AND other.id <> $1
+         ))
+       RETURNING id, name, color
+     ), moved AS (
+       UPDATE documents SET workspace = $3
+       WHERE owner_id = $2 AND workspace <> $3 AND workspace IN (SELECT name FROM original)
+         AND EXISTS (SELECT 1 FROM renamed)
+         AND NOT EXISTS (
+           SELECT 1 FROM workspaces w JOIN original o ON w.name = o.name
+           WHERE w.owner_id = $2 AND w.id <> $1
+         )
+       RETURNING id
+     )
+     SELECT o.id, o.name AS previous_name, r.name, r.color,
+       (o.name <> $3 AND r.id IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM workspaces w WHERE w.owner_id = $2 AND w.name = o.name AND w.id <> $1
+       )) AS documents_moved
+     FROM original o LEFT JOIN renamed r ON r.id = o.id`,
+    [params[0], user!.id, name],
+  );
+  if (!result) throw notFound("Workspace not found");
+  if (result.name === null) throw new HttpError(409, "You already have a workspace with that name");
+  return {
+    workspace: { id: result.id, name: result.name, color: result.color },
+    previousName: result.previous_name,
+    documentsMoved: result.documents_moved,
+  };
 });
 
 route("DELETE", "/api/workspaces/:id", true, async ({ user, params }) => {

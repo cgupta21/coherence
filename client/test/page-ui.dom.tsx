@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { win } from "./ui";
-import { wsCache } from "../src/lib/offlineStore";
+import { docCache, pendingCreates, wsCache } from "../src/lib/offlineStore";
 
 // ---- environment the page expects from Next.js and the browser
 let compactLayout = false;
@@ -309,6 +309,62 @@ async function main() {
     assert.equal(JSON.parse(String(requests[1].body)).name, "Side project", "names are trimmed before sending");
   });
 
+  await check("workspace renaming pre-fills the current name, retries failures, and keeps documents and cached assignments", async () => {
+    let failRename = true;
+    let workspace = { id: "w1", name: "Work", color: "#B86B3C" };
+    const renameCalls = installFetch((cc) => {
+      const url = cc.url.replace("http://localhost:4000", "");
+      if (url === "/api/workspaces/w1" && cc.method === "PATCH") {
+        if (failRename) return { __status: 503, error: "Rename unavailable" };
+        const previousName = workspace.name;
+        workspace = { ...workspace, name: JSON.parse(String(cc.body)).name };
+        docs = docs.map((item) => item.workspace === previousName ? { ...item, workspace: workspace.name } : item);
+        return { workspace, previousName, documentsMoved: true };
+      }
+      return { docs, user, workspaces: [workspace, { id: "w2", name: "Side project", color: "#7A8B6F" }], doc: docs[0], collaborators: [], activity: [] };
+    });
+    const trigger = mustLabel(c, "Rename workspace Work");
+    await click(trigger.parentElement!.querySelector("button")!);
+    await click(trigger);
+    let dialog = must(document, '[role="dialog"]');
+    assert.match(dialog.textContent ?? "", /Rename workspace/);
+    let input = must<HTMLInputElement>(dialog, "input");
+    assert.equal(input.value, "Work");
+    assert.equal(document.activeElement, input);
+    assert.equal(must<HTMLButtonElement>(dialog, 'button[type="submit"]').disabled, true);
+    await setValue(input, "Cancelled");
+    await key(input, "Escape");
+    assert.equal(renameCalls.filter((call) => call.method === "PATCH").length, 0);
+    await click(trigger);
+    dialog = must(document, '[role="dialog"]');
+    input = must<HTMLInputElement>(dialog, "input");
+    await setValue(input, "  Team project  ");
+    await click(must(dialog, 'button[type="submit"]'));
+    await settle(80);
+    assert.equal(must(dialog, '[role="alert"]').textContent, "Rename unavailable");
+    assert.equal(input.value, "  Team project  ");
+    const queueBefore = pendingCreates.load(user.id);
+    pendingCreates.save(user.id, [{ id: "rename-pending", category: "doc", title: "Offline draft", workspace: "Work" }]);
+    failRename = false;
+    await click(must(dialog, 'button[type="submit"]'));
+    await settle(80);
+    assert.equal(q(document, '[role="dialog"]'), null);
+    assert.ok(mustLabel(c, "Rename workspace Team project"));
+    assert.equal(byLabel(c, "Rename workspace Work"), null);
+    assert.ok(listShows(c, "Meeting notes"), "selected folder keeps its documents after rename");
+    assert.equal(wsCache.load(user.id).find((item) => item.id === "w1")?.name, "Team project");
+    assert.ok(docCache.load(user.id).filter((item) => item.role === "owner").every((item) => item.workspace !== "Work"));
+    assert.equal(docCache.load(user.id).find((item) => item.title === "Meeting notes")?.workspace, "Team project");
+    assert.equal(pendingCreates.load(user.id).find((item) => item.id === "rename-pending")?.workspace, "Team project");
+    assert.equal(JSON.parse(String(renameCalls.filter((call) => call.method === "PATCH")[1].body)).name, "Team project");
+    // Restore the folder name for the deletion and compact-layout scenarios below.
+    await click(mustLabel(c, "Rename workspace Team project"));
+    await setValue(must(document, '[role="dialog"] input'), "Work");
+    await click(must(document, '[role="dialog"] button[type="submit"]'));
+    await settle(80);
+    pendingCreates.save(user.id, queueBefore);
+  });
+
   await check("workspace deletion confirms, handles failures, and preserves documents", async () => {
     win.confirm = () => { throw new Error("Workspace deletion must use an app dialog"); };
     let failDelete = true;
@@ -323,7 +379,7 @@ async function main() {
     });
     // Select the folder before deleting, so a successful deletion returns to All Documents.
     const trigger = mustLabel(c, "Delete workspace Work");
-    await click(trigger.previousElementSibling!);
+    await click(trigger.parentElement!.querySelector("button")!);
     await act(async () => trigger.focus());
     await click(trigger);
     let dialog = must(document, '[role="dialog"][aria-modal="true"]');

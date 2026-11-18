@@ -35,7 +35,7 @@ const toItem = (d: LocalDoc, now: number): DocumentItem => ({
   content: d.content,
   wordCount: d.wordCount,
   starred: d.starred,
-  coverImage: d.coverImage,
+  coverImage: d.coverImage === "/image_20261007_225227.jpg" ? undefined : d.coverImage,
   tags: d.tags,
   role: d.role,
   ownerName: d.ownerName,
@@ -64,6 +64,7 @@ function WorkspaceApp() {
   const [trashDocs, setTrashDocs] = useState<LocalDoc[]>([]);
   const [wsList, setWsList] = useState<WsInfo[]>([]);
   const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
+  const [renamingWorkspace, setRenamingWorkspace] = useState<WsInfo | null>(null);
   const [deletingWorkspaceId, setDeletingWorkspaceId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>("all");
@@ -540,6 +541,22 @@ function WorkspaceApp() {
     showToast("Workspace created");
   };
 
+  const renameWorkspace = async (name: string) => {
+    if (!renamingWorkspace || !user) return;
+    if (!isOnline) throw new Error("You're offline. Connect to rename a workspace.");
+    const result = await api.renameWorkspace(renamingWorkspace.id, name);
+    setWsList((prev) => prev.map((item) => item.id === result.workspace.id ? result.workspace : item));
+    if (result.documentsMoved) {
+      const move = (items: LocalDoc[]) => items.map((doc) => doc.role === "owner" && doc.workspace === result.previousName ? { ...doc, workspace: result.workspace.name } : doc);
+      setDocs(move);
+      setTrashDocs(move);
+      docCache.save(user.id, move(docCache.load(user.id)));
+      pendingCreates.save(user.id, pendingCreates.load(user.id).map((doc) => doc.workspace === result.previousName ? { ...doc, workspace: result.workspace.name } : doc));
+    }
+    if (selectedWorkspace === result.previousName) setSelectedWorkspace(result.workspace.name);
+    showToast("Workspace renamed");
+  };
+
   const handleDeleteWorkspace = async (id: string) => {
     const workspace = wsList.find((item) => item.id === id);
     if (!workspace || deletingWorkspaceId || !needOnline("deleting a workspace")) return;
@@ -609,6 +626,16 @@ function WorkspaceApp() {
           onClose={() => setShowCreateWorkspace(false)}
         />
       )}
+      {renamingWorkspace && (
+        <CreateWorkspaceDialog
+          key={renamingWorkspace.id}
+          isLight={isLight}
+          isOnline={isOnline}
+          initialName={renamingWorkspace.name}
+          onCreate={renameWorkspace}
+          onClose={() => setRenamingWorkspace(null)}
+        />
+      )}
 
       {sessionOffline && (
         <div
@@ -643,6 +670,11 @@ function WorkspaceApp() {
           onSelectWorkspace={(name) => { setSelectedWorkspace(name); if (compact) setCompactPanel("documents"); }}
           onNewDoc={(kind) => { handleCreateDocument(kind); setCompactPanel(null); }}
           onNewWorkspace={() => { setCompactPanel(null); handleNewWorkspace(); }}
+          onRenameWorkspace={(id) => {
+            if (deletingWorkspaceId || !needOnline("renaming a workspace")) return;
+            const workspace = wsList.find((item) => item.id === id);
+            if (workspace) { setCompactPanel(null); setRenamingWorkspace(workspace); }
+          }}
           onDeleteWorkspace={(id) => { setCompactPanel(null); void handleDeleteWorkspace(id); }}
           deletingWorkspaceId={deletingWorkspaceId}
           searchQuery={searchQuery}

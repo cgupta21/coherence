@@ -9,10 +9,12 @@ interface Props {
   isOnline: boolean;
   onCreate: (name: string) => Promise<void>;
   onClose: () => void;
+  initialName?: string;
 }
 
-export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: Props) {
-  const [name, setName] = useState("");
+export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose, initialName }: Props) {
+  const renaming = initialName !== undefined;
+  const [name, setName] = useState(initialName ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -22,10 +24,11 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
   useEffect(() => {
     const previousFocus = document.activeElement;
     input.current?.focus();
+    if (renaming) input.current?.select();
     return () => {
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, []);
+  }, [renaming]);
 
   const close = () => {
     if (!inFlight.current) onClose();
@@ -42,7 +45,7 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
       await onCreate(value);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the workspace. Please try again.");
+      setError(err instanceof Error ? err.message : `Could not ${renaming ? "rename" : "create"} the workspace. Please try again.`);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -98,7 +101,7 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
           </div>
           <button
             type="button"
-            aria-label="Close create workspace"
+            aria-label={renaming ? "Close rename workspace" : "Close create workspace"}
             disabled={busy}
             onClick={close}
             className={`p-1.5 rounded-lg hover:bg-[#B86B3C]/10 hover:text-[#B86B3C] disabled:opacity-40 ${muted}`}
@@ -106,9 +109,9 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
             <X className="h-4 w-4" />
           </button>
         </div>
-        <h2 id={`${id}-title`} className="sora text-[20px] font-semibold mb-1.5">Create workspace</h2>
+        <h2 id={`${id}-title`} className="sora text-[20px] font-semibold mb-1.5">{renaming ? "Rename workspace" : "Create workspace"}</h2>
         <p id={`${id}-description`} className={`text-[13px] leading-relaxed mb-6 ${muted}`}>
-          Keep related documents together in one place.
+          {renaming ? "Choose a new name for this workspace." : "Keep related documents together in one place."}
         </p>
         <form onSubmit={submit}>
           <label htmlFor={`${id}-name`} className="block text-[13px] font-medium mb-2">Workspace name</label>
@@ -128,7 +131,7 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
             }`}
           />
           {error && <p id={`${id}-error`} role="alert" className="mt-2 text-[12px] text-red-500">{error}</p>}
-          {!isOnline && <p role="status" className={`mt-2 text-[12px] ${muted}`}>You&apos;re offline. Connect to create a workspace.</p>}
+          {!isOnline && <p role="status" className={`mt-2 text-[12px] ${muted}`}>You&apos;re offline. Connect to {renaming ? "rename" : "create"} a workspace.</p>}
           <div className="flex justify-end gap-2.5 mt-6">
             <button
               type="button"
@@ -140,11 +143,11 @@ export function CreateWorkspaceDialog({ isLight, isOnline, onCreate, onClose }: 
             </button>
             <button
               type="submit"
-              disabled={busy || !name.trim() || !isOnline}
+              disabled={busy || !name.trim() || !isOnline || (renaming && name.trim() === initialName)}
               className="h-10 flex items-center justify-center gap-2 rounded-xl bg-[#B86B3C] px-4 text-[13px] font-semibold text-white hover:bg-[#a75f35] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {busy ? "Creating…" : "Create workspace"}
+              {renaming ? busy ? "Saving…" : "Save changes" : busy ? "Creating…" : "Create workspace"}
             </button>
           </div>
         </form>
