@@ -36,6 +36,7 @@ import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createWsTicket } from "./ticket";
 import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
+import { retainActivityDay, timelineDayStart } from "./activityRetention";
 
 export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
@@ -1215,6 +1216,8 @@ route("GET", "/api/docs/:id/activity", true, async ({ user, params, url }) => {
   const limit = Number(url.searchParams.get("limit") ?? 50);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw bad("Activity limit must be between 1 and 100");
   if (before && (!/^\d+$/.test(before) || !Number.isSafeInteger(Number(before)) || Number(before) < 1)) throw bad("Invalid activity cursor");
+  const dayStart = timelineDayStart(now());
+  await retainActivityDay(params[0], dayStart);
   const cursor = before ? await db.get<{ id: number; created_at: number }>("SELECT id, created_at FROM activity WHERE doc_id = $1 AND id = $2", [params[0], Number(before)]) : null;
   if (before && !cursor) throw notFound("Activity not found");
   const rows = await db.query(
@@ -1224,7 +1227,7 @@ route("GET", "/api/docs/:id/activity", true, async ({ user, params, url }) => {
       ORDER BY created_at DESC, id DESC LIMIT $4`,
     [params[0], cursor?.created_at ?? null, cursor?.id ?? 0, limit + 1]
   );
-  return { activity: rows.slice(0, limit), hasMore: rows.length > limit };
+  return { activity: rows.slice(0, limit), hasMore: rows.length > limit, dayStart };
 });
 
 // --- chat (persisted in PostgreSQL) ---

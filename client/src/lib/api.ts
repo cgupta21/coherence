@@ -236,7 +236,7 @@ export const api = {
   deleteSnapshot: (id: string, sid: string) =>
     request<{ ok: true }>(`/api/docs/${id}/snapshots/${sid}`, "DELETE"),
 
-  activity: (id: string, before?: number) => request<{ activity: ActivityEntry[]; hasMore?: boolean }>(`/api/docs/${id}/activity${before === undefined ? "" : `?before=${before}`}`),
+  activity: (id: string, before?: number) => request<{ activity: ActivityEntry[]; hasMore?: boolean; dayStart?: number }>(`/api/docs/${id}/activity${before === undefined ? "" : `?before=${before}`}`),
 
   chatMembers: (docId: string) => request<{ members: ChatMember[] }>(`/api/docs/${docId}/chat/members`),
 

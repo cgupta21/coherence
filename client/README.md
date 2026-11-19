@@ -27,6 +27,8 @@ Verification: `bun run test:mentions` and `bun run test:sync`.
 
 ## Sync timeline
 
-The collaborators panel displays the full loaded activity history instead of
-truncating it to eight entries. Scroll down and choose **Load older activity**
-to fetch another page. Loaded history stays visible as the panel refreshes.
+The collaborators panel shows all of today's loaded activity and the three
+most recent entries from earlier days. At midnight in India, yesterday's long
+timeline reduces to those three entries, including when the page stays open.
+Scroll down and choose **Load older activity** to fetch more of today's history.
+Verification: `bun run test:timeline`.

@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { win } from "./ui";
 import { docCache, pendingCreates, wsCache } from "../src/lib/offlineStore";
+import { timelineDayStart } from "../src/lib/time";
 
 // ---- environment the page expects from Next.js and the browser
 let compactLayout = false;
@@ -55,7 +56,8 @@ const sharedMembers = new Map<string, { userId: string; name: string; email: str
 let trash: typeof docs = [];
 let failCreate = false;
 let activityHistoryEnabled = false;
-const timelineHistory = Array.from({ length: 60 }, (_, index) => ({ id: 60 - index, text: `History event ${60 - index}`, at: 1_700_000_000_000 - index * 1000 }));
+const fixtureDay = timelineDayStart(Date.now()) + 12 * 60 * 60 * 1000;
+const timelineHistory = Array.from({ length: 60 }, (_, index) => ({ id: 60 - index, text: `History event ${60 - index}`, at: fixtureDay - index * 1000 }));
 const calls = installFetch((c) => {
   const url = c.url.replace("http://localhost:4000", "");
   if (url === "/api/me") return { user };

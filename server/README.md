@@ -48,3 +48,7 @@ Activity history uses `GET /api/docs/:id/activity?before=<activity-id>&limit=50`
 The endpoint returns `activity` with stable IDs and `hasMore`; its default page
 size is 50 and its maximum is 100. The cursor is scoped to the document, and
 pagination orders equal-time events by ID to avoid skipping or duplicating rows.
+On each timeline read, calendar-day retention deletes previous-day activity for
+that document except its three most recent older entries. Today's activity is
+kept in full. The shared cutoff is midnight in India (UTC+05:30), independent
+of server timezone, and the response includes its `dayStart` timestamp.

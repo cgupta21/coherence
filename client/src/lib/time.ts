@@ -1,3 +1,18 @@
+const TIMELINE_DAY_MS = 24 * 60 * 60 * 1000;
+const TIMELINE_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+/** All collaborators use the same Indian calendar day, independent of device timezone. */
+export function timelineDayStart(timestamp: number) {
+  return Math.floor((timestamp + TIMELINE_OFFSET_MS) / TIMELINE_DAY_MS) * TIMELINE_DAY_MS - TIMELINE_OFFSET_MS;
+}
+
+/** Keep today's complete timeline and only the latest three entries from earlier days. */
+export function dailyTimeline<T extends { at: number; id?: number }>(entries: T[], dayStart: number) {
+  let previous = 0;
+  return [...entries].sort((a, b) => b.at - a.at || (b.id ?? 0) - (a.id ?? 0))
+    .filter((entry) => entry.at >= dayStart || previous++ < 3);
+}
+
 export function relativeTime(ts: number, nowMs: number): string {
   if (!nowMs) return "";
   const diff = Math.max(0, nowMs - ts);

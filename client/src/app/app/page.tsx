@@ -20,7 +20,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, NetworkError, api, type ActivityEntry, type ApiDoc, type Collaborator } from "@/lib/api";
 import { docCache, pendingCreates, wsCache, type LocalDoc } from "@/lib/offlineStore";
-import { relativeTime } from "@/lib/time";
+import { dailyTimeline, relativeTime, timelineDayStart } from "@/lib/time";
 import { useCollabDoc } from "@/lib/sync/useCollabDoc";
 
 type WsInfo = { id: string; name: string; color: string };
@@ -89,6 +89,7 @@ function WorkspaceApp() {
   useEffect(() => { if (!compact) setCompactPanel(null); }, [compact]);
   const beforeFocus = useRef({ sidebar: false, list: false, collab: false });
   const [clock, setClock] = useState(0);
+  const activityDayStart = clock ? timelineDayStart(clock) : 0;
   const [activityServer, setActivityServer] = useState<ActivityEntry[]>([]);
   const [activityHasMore, setActivityHasMore] = useState(false);
   const [activityLoadingOlder, setActivityLoadingOlder] = useState(false);
@@ -351,15 +352,30 @@ function WorkspaceApp() {
     activityLoadingEpoch.current = null;
     setActivityServer([]); setLocalEvents([]); setActivityHasMore(false); setActivityLoadingOlder(false);
   }, [activeId]);
+  useEffect(() => {
+    if (!activityDayStart) return;
+    activityEpoch.current++;
+    activityExhausted.current = false;
+    activityLoadingEpoch.current = null;
+    setActivityServer((current) => dailyTimeline(current, activityDayStart));
+    setLocalEvents((current) => dailyTimeline(current, activityDayStart));
+    setActivityHasMore(false); setActivityLoadingOlder(false);
+    const updateClock = () => setClock(Date.now());
+    const timer = setTimeout(updateClock, Math.max(1, activityDayStart + 86_400_000 - Date.now() + 25));
+    window.addEventListener("focus", updateClock);
+    const visibility = () => { if (document.visibilityState === "visible") updateClock(); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", updateClock); document.removeEventListener("visibilitychange", visibility); };
+  }, [activityDayStart]);
   const refreshSide = useCallback(async () => {
-    if (!activeId || !isOnline || activeDocument?.pendingCreate) {
+    if (!activeId || !isOnline || activeDocument?.pendingCreate || !activityDayStart) {
       return;
     }
     const epoch = activityEpoch.current;
     try {
       const [a, c] = await Promise.all([api.activity(activeId), api.collaborators(activeId)]);
       if (epoch !== activityEpoch.current || openDocRef.current !== activeId) return;
-      setActivityServer((current) => mergeActivity(current, a.activity));
+      setActivityServer((current) => dailyTimeline(mergeActivity(current, a.activity), a.dayStart ?? activityDayStart));
       if (!a.hasMore) activityExhausted.current = true;
       setActivityHasMore(!!a.hasMore && !activityExhausted.current);
       setMembers(c.collaborators);
@@ -368,7 +384,7 @@ function WorkspaceApp() {
     } catch {
       /* offline or no access: keep what we have */
     }
-  }, [activeId, isOnline, activeDocument?.pendingCreate]);
+  }, [activeId, isOnline, activeDocument?.pendingCreate, activityDayStart]);
 
   useEffect(() => {
     setMembers([]);
@@ -386,7 +402,7 @@ function WorkspaceApp() {
     try {
       const result = await api.activity(activeId, oldest);
       if (epoch !== activityEpoch.current || openDocRef.current !== activeId) return;
-      setActivityServer((current) => mergeActivity(current, result.activity));
+      setActivityServer((current) => dailyTimeline(mergeActivity(current, result.activity), result.dayStart ?? activityDayStart));
       if (!result.hasMore) activityExhausted.current = true;
       setActivityHasMore(!!result.hasMore && !activityExhausted.current);
     } catch (err) {
@@ -394,7 +410,7 @@ function WorkspaceApp() {
     } finally {
       if (activityLoadingEpoch.current === epoch) { activityLoadingEpoch.current = null; setActivityLoadingOlder(false); }
     }
-  }, [activeId, isOnline, activityHasMore, activityServer, showToast]);
+  }, [activeId, isOnline, activityHasMore, activityServer, activityDayStart, showToast]);
 
   // log connectivity changes in the sync timeline + refresh once synced
   const prevStatus = useRef(collab.status);
@@ -416,10 +432,9 @@ function WorkspaceApp() {
 
   const activity = useMemo(
     () =>
-      [...localEvents, ...activityServer]
-        .sort((a, b) => b.at - a.at)
+      dailyTimeline([...localEvents, ...activityServer], activityDayStart)
         .map((a) => ({ who: a.text, time: relativeTime(a.at, clock) })),
-    [localEvents, activityServer, clock]
+    [localEvents, activityServer, clock, activityDayStart]
   );
 
   const activeDocId = activeDocument?.id;
