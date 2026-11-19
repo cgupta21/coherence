@@ -23,11 +23,14 @@ export function CollaborativeInput({ text, multiline, onEdit, value, ...props }:
     let changing = false, composing = false;
     el.value = draft.value;
     const refresh = () => {
-      const start = Y.createRelativePositionFromTypeIndex(draft.text, el.selectionStart ?? 0);
-      const end = Y.createRelativePositionFromTypeIndex(draft.text, el.selectionEnd ?? 0);
+      const from = el.selectionStart ?? 0, to = el.selectionEnd ?? from;
+      // A caret belongs to the character just typed. Following the character on
+      // its right pulls it past a peer's insertion at the same position.
+      const start = Y.createRelativePositionFromTypeIndex(draft.text, from, from === to ? -1 : 1);
+      const end = Y.createRelativePositionFromTypeIndex(draft.text, to, -1);
       const direction = el.selectionDirection;
       draft.refresh();
-      el.value = draft.value;
+      if (el.value !== draft.value) el.value = draft.value;
       el.setSelectionRange(
         Y.createAbsolutePositionFromRelativePosition(start, draft.doc)?.index ?? el.value.length,
         Y.createAbsolutePositionFromRelativePosition(end, draft.doc)?.index ?? el.value.length,

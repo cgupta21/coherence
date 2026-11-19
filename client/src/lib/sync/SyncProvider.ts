@@ -70,6 +70,8 @@ export class SyncProvider {
   private listeners = new Set<() => void>();
   private chatListeners = new Set<(event: ChatBroadcastEvent) => void>();
   private beforeRemote = new Set<() => void>();
+  private remoteHolds = 0;
+  private deferredRemote: Array<() => void> = [];
   private destroyed = false;
   private lastLocalState: Record<string, unknown> | null = null;
   private revision = 0;
@@ -118,6 +120,19 @@ export class SyncProvider {
   onBeforeRemoteUpdate(fn: () => void) {
     this.beforeRemote.add(fn);
     return () => { this.beforeRemote.delete(fn); };
+  }
+
+  /** Keep remote document rendering out of an active native IME composition. */
+  holdRemoteUpdates() {
+    this.remoteHolds++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.remoteHolds--;
+      while (!this.remoteHolds && this.deferredRemote.length) this.deferredRemote.shift()!();
+      this.refreshStatus();
+    };
   }
 
   connect() {
@@ -191,7 +206,7 @@ export class SyncProvider {
     if (this.forcedOffline || !this.browserOnline) return this.setStatus("offline");
     if (!this.ws) return this.setStatus(this.wantConnection ? "connecting" : "offline");
     if (this.ws.readyState === WebSocket.OPEN) {
-      return this.setStatus(this.synced ? "synced" : "syncing");
+      return this.setStatus(this.synced && !this.deferredRemote.length ? "synced" : "syncing");
     }
     return this.setStatus("connecting");
   }
@@ -319,6 +334,11 @@ export class SyncProvider {
         const type = decoding.readVarUint(decoder);
         if (type === MSG_SYNC) {
           if (decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1) {
+            if (this.remoteHolds) {
+              this.deferredRemote.push(() => { if (this.ws === ws) ws.onmessage?.(ev); });
+              this.refreshStatus();
+              return;
+            }
             this.beforeRemote.forEach((flush) => flush());
           }
           const reply = encoding.createEncoder();
@@ -393,6 +413,8 @@ export class SyncProvider {
   }
 
   private closeSocket() {
+    // Reconnects exchange the full CRDT state; never replay frames from an old socket.
+    this.deferredRemote = [];
     this.generation++;
     this.opening = false;
     if (this.ackTimer) clearTimeout(this.ackTimer);

@@ -6,7 +6,7 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Awareness } from "y-protocols/awareness";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
-import { flushCodeInput } from "@/lib/sync/pendingInput";
+import { flushCodeInput, protectComposition } from "@/lib/sync/pendingInput";
 import { LOCAL, langFromPath } from "@/lib/code/files";
 import { loadLanguage } from "@/lib/code/languages";
 import { buildCodeExtensions, detectIndent, normalizeSharedEol } from "@/lib/code/editorSetup";
@@ -79,9 +79,11 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
     viewRef.current = view;
     viewCallbackRef.current?.(view);
     const unbind = provider?.onBeforeRemoteUpdate(() => flushCodeInput(view));
+    const unprotect = provider && protectComposition(provider, view.contentDOM, () => flushCodeInput(view));
 
     return () => {
       cancelled = true;
+      unprotect?.();
       unbind?.();
       viewRef.current = null;
       viewCallbackRef.current?.(null);

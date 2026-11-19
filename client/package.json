@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test:history": "tsx test/history-ui.dom.tsx",
     "test:sync": "tsx test/provider.e2e.ts && tsx test/chat.e2e.ts",
-    "test:collab": "tsx test/provider.unit.ts && tsx test/text-fields.e2e.ts && tsx test/concurrent-editors.dom.tsx && tsx test/collaborative-input.dom.tsx",
+    "test:collab": "tsx test/provider.unit.ts && tsx test/text-fields.e2e.ts && tsx test/concurrent-editors.dom.tsx && tsx test/same-line-cursors.dom.tsx && tsx test/composition-sync.dom.tsx && tsx test/collaborative-input.dom.tsx",
     "test:logic": "tsx test/media.e2e.ts && tsx test/code-files.e2e.ts && tsx test/slides.e2e.ts && tsx test/render.e2e.tsx && tsx test/formula.e2e.ts && tsx test/sheet-model.e2e.ts",
     "test:dom": "tsx test/presence-ui.dom.tsx && tsx test/app-dialog.dom.tsx && tsx test/code-editor.dom.ts && tsx test/sheet-ui.dom.tsx && tsx test/slides-ui.dom.tsx && tsx test/code-ui.dom.tsx && tsx test/rich-ui.dom.tsx && tsx test/shell-ui.dom.tsx && tsx test/page-ui.dom.tsx && tsx test/chat-ui.dom.tsx && tsx test/offline-session.dom.tsx && tsx test/avatar-ui.dom.tsx && tsx test/profile-ui.dom.tsx"
   },

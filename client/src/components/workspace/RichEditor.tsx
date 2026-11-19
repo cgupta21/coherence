@@ -34,7 +34,7 @@ import {
   Paperclip,
 } from "lucide-react";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
-import { flushRichInput } from "@/lib/sync/pendingInput";
+import { flushRichInput, protectComposition } from "@/lib/sync/pendingInput";
 import { countWords, fragmentText } from "@/lib/richText";
 import { FontSize } from "@/lib/richFontSize";
 import { normalizeFontSize, RICH_FONT_SIZE } from "@/lib/fontSize";
@@ -165,7 +165,10 @@ export const RichEditor: React.FC<Props> = ({
 
   useEffect(() => {
     if (!editor) return;
-    return provider.onBeforeRemoteUpdate(() => flushRichInput(editor.view));
+    const flush = () => { if (!editor.isDestroyed) flushRichInput(editor.view); };
+    const unbind = provider.onBeforeRemoteUpdate(flush);
+    const unprotect = protectComposition(provider, editor.view.dom, flush);
+    return () => { unprotect(); unbind(); };
   }, [editor, provider]);
 
   useEffect(() => {
