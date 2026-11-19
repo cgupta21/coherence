@@ -202,6 +202,7 @@ h2,
 .coh-prose em { font-style: italic; }
 .coh-prose u { text-decoration: underline; }
 .coh-prose s { text-decoration: line-through; }
+.coh-comment-highlight { background: rgba(216, 174, 69, 0.22); border-bottom: 2px solid #B86B3C; cursor: pointer; }
 .coh-prose hr { border: none; border-top: 1px solid var(--coh-line); margin: 1.4em 0; }
 
 .coh-prose ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }

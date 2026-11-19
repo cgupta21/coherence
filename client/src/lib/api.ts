@@ -186,6 +186,12 @@ export interface ChatHistoryResponse {
   unreadCount: number;
 }
 
+export interface DiscussionMember { userId: string; name: string; email: string; username: string }
+export interface DiscussionAnchor { kind: "rich"; start: Record<string, unknown>; end: Record<string, unknown> }
+export interface DiscussionMessage { id: string; threadId: string; userId: string; userName: string; body: string; mentions: string[]; createdAt: number }
+export interface DiscussionThread { id: string; docId: string; userId: string; quote: string; anchor: DiscussionAnchor | null; createdAt: number; resolvedAt: number | null; resolvedBy: string | null; messages: DiscussionMessage[] }
+export interface MentionNotification { id: string; docId: string; threadId: string; actorName: string; docTitle: string; body: string; createdAt: number; readAt: number | null }
+
 // ---------- endpoints ----------
 export const api = {
   signup: (b: { name: string; email: string; password: string; workspaceName?: string }) =>
@@ -233,6 +239,14 @@ export const api = {
     request<{ ok: true }>(`/api/docs/${id}/snapshots/${sid}`, "DELETE"),
 
   activity: (id: string) => request<{ activity: ActivityEntry[] }>(`/api/docs/${id}/activity`),
+
+  discussions: (docId: string, before?: string) => request<{ threads: DiscussionThread[]; members: DiscussionMember[]; hasMore: boolean }>(`/api/docs/${docId}/discussions${before ? `?before=${encodeURIComponent(before)}` : ""}`),
+  discussion: (docId: string, id: string) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${id}`),
+  comment: (docId: string, body: { id: string; body: string; quote?: string; anchor?: DiscussionAnchor | null }) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions`, "POST", body),
+  reply: (docId: string, threadId: string, body: string, id: string) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${threadId}/replies`, "POST", { body, id }),
+  resolveDiscussion: (docId: string, id: string, resolved: boolean) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${id}`, "PATCH", { resolved }),
+  notifications: (before?: string) => request<{ notifications: MentionNotification[]; hasMore: boolean; unreadCount: number }>(`/api/notifications${before ? `?before=${encodeURIComponent(before)}` : ""}`),
+  readNotifications: (id?: string) => request<{ ok: true }>("/api/notifications/read", "POST", { id }),
 
   getChat: (docId: string, opts?: { before?: string; after?: string; limit?: number }) => {
     const params = new URLSearchParams();

@@ -138,6 +138,40 @@ CREATE TABLE IF NOT EXISTS chat_reads (
   PRIMARY KEY (doc_id, user_id)
 );
 
+-- Text discussions and mention inbox. Anchors are Yjs relative positions, so
+-- comments follow their original text as collaborators edit the document.
+CREATE TABLE IF NOT EXISTS discussion_threads (
+  id TEXT PRIMARY KEY,
+  doc_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  quote TEXT NOT NULL DEFAULT '',
+  anchor JSONB,
+  created_at BIGINT NOT NULL,
+  resolved_at BIGINT,
+  resolved_by TEXT REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_discussions_doc ON discussion_threads(doc_id, created_at DESC, id);
+CREATE TABLE IF NOT EXISTS discussion_messages (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES discussion_threads(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  mentions JSONB NOT NULL DEFAULT '[]',
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_discussion_messages_thread ON discussion_messages(thread_id, created_at, id);
+CREATE TABLE IF NOT EXISTS mention_notifications (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doc_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  thread_id TEXT NOT NULL REFERENCES discussion_threads(id) ON DELETE CASCADE,
+  message_id TEXT NOT NULL REFERENCES discussion_messages(id) ON DELETE CASCADE,
+  actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at BIGINT NOT NULL,
+  read_at BIGINT
+);
+CREATE INDEX IF NOT EXISTS idx_mentions_user ON mention_notifications(user_id, created_at DESC);
+
 -- OAuth account links --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS oauth_accounts (
   id               TEXT PRIMARY KEY,

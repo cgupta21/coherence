@@ -70,6 +70,7 @@ export class SyncProvider {
   private listeners = new Set<() => void>();
   private chatListeners = new Set<(event: ChatBroadcastEvent) => void>();
   private beforeRemote = new Set<() => void>();
+  private discussionListeners = new Set<(threadId: string) => void>();
   private remoteHolds = 0;
   private deferredRemote: Array<() => void> = [];
   private destroyed = false;
@@ -122,6 +123,11 @@ export class SyncProvider {
     return () => { this.beforeRemote.delete(fn); };
   }
 
+  onDiscussion(fn: (threadId: string) => void) {
+    this.discussionListeners.add(fn);
+    return () => { this.discussionListeners.delete(fn); };
+  }
+
   /** Keep remote document rendering out of an active native IME composition. */
   holdRemoteUpdates() {
     this.remoteHolds++;
@@ -171,6 +177,7 @@ export class SyncProvider {
     this.listeners.clear();
     this.chatListeners.clear();
     this.beforeRemote.clear();
+    this.discussionListeners.clear();
   }
 
   // ---- internals ----
@@ -377,6 +384,9 @@ export class SyncProvider {
           } else this.requestAck();
         } else if (type === MSG_AWARENESS) {
           awarenessProtocol.applyAwarenessUpdate(this.awareness, decoding.readVarUint8Array(decoder), this);
+        } else if (type === 4) {
+          const threadId = decoding.readVarString(decoder);
+          this.discussionListeners.forEach((listener) => listener(threadId));
         } else if (type === MSG_CHAT) {
           try {
             const raw = decoding.readVarString(decoder);

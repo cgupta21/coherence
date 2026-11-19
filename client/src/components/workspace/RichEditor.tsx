@@ -37,6 +37,7 @@ import type { SyncProvider } from "@/lib/sync/SyncProvider";
 import { flushRichInput, protectComposition } from "@/lib/sync/pendingInput";
 import { countWords, fragmentText } from "@/lib/richText";
 import { FontSize } from "@/lib/richFontSize";
+import { DiscussionHighlights } from "@/lib/discussionAnchors";
 import { normalizeFontSize, RICH_FONT_SIZE } from "@/lib/fontSize";
 import { FontSizeControl } from "@/components/common/FontSizeControl";
 import { mediaExtensions } from "@/lib/richMedia";
@@ -127,6 +128,7 @@ export const RichEditor: React.FC<Props> = ({
         // undo/redo is provided by Collaboration (it must only undo *your own* changes)
         StarterKit.configure({ undoRedo: false, link: false, dropcursor: { color: "#B86B3C", width: 3 } }),
         FontSize,
+        DiscussionHighlights,
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         TaskList,
         TaskItem.configure({ nested: true }),

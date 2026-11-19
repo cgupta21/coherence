@@ -35,6 +35,7 @@ import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, rese
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createWsTicket } from "./ticket";
+import { registerDiscussionRoutes } from "./discussions";
 
 export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
@@ -1243,6 +1244,7 @@ const serializeChatMessage = (r: ChatRow) => ({
 });
 
 const chatRateLimits = new Map<string, number[]>();
+registerDiscussionRoutes(route, (status, message) => new HttpError(status, message), checkChatRateLimit);
 function checkChatRateLimit(userId: string) {
   const t = now();
   const cutoff = t - 10_000;

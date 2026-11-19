@@ -22,6 +22,22 @@ diagram (`users`, `documents`, `snapshots`, `activity`, `document_collaborators`
 and includes the supporting `workspaces`, `media`, `oauth_accounts`, `chat_messages` and
 `chat_reads` tables.
 
+Selected-text discussions and mention notifications use `discussion_threads`,
+`discussion_messages`, and `mention_notifications`. These tables are created
+automatically at startup for existing databases. Comment writes and mention
+notifications commit atomically; client IDs make retries idempotent. The APIs
+recheck document access and exclude trashed documents and revoked memberships
+from notification results. Permanent document deletion removes discussions and
+their notifications.
+
+Discussion routes are `/api/docs/:id/discussions`,
+`/api/docs/:id/discussions/:tid`, and
+`/api/docs/:id/discussions/:tid/replies`. The private inbox uses
+`/api/notifications` and `/api/notifications/read`. WebSocket message type `4`
+invalidates a thread by ID; clients fetch its contents through authenticated
+HTTP. Mention usernames are derived from member email prefixes, with unique
+suffixes where prefixes collide; the member list returns the exact handles.
+
 To apply it manually:
 
 ```bash

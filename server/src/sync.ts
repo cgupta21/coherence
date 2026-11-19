@@ -354,6 +354,16 @@ export function broadcastChat(docId: string, event: ChatBroadcastEvent) {
   for (const c of room.conns) safeSend(c, msg);
 }
 
+/** Lightweight invalidation; discussion bodies and private inboxes stay behind authenticated HTTP. */
+export function broadcastDiscussion(docId: string, threadId: string) {
+  const room = rooms.get(docId);
+  if (!room) return;
+  const enc = encoding.createEncoder();
+  encoding.writeVarUint(enc, 4);
+  encoding.writeVarString(enc, threadId);
+  for (const connection of room.conns) safeSend(connection, encoding.toUint8Array(enc));
+}
+
 const CLOSE_AFTER_MS = 30_000;
 const CLOSE_RETRY_MS = 5_000;
 

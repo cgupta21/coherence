@@ -146,6 +146,23 @@ async function main() {
     }, "Bob sees Ann by username via ticket flow", 3000);
     console.log("✓ ticket flow: presence with usernames synchronized within 3s");
 
+    // Discussions use a separate invalidation event, while mention inboxes are
+    // private, persisted HTTP resources available even after leaving a room.
+    let discussionEvent = "";
+    const unsubscribe = tB.p.onDiscussion((threadId) => { discussionEvent = threadId; });
+    const commentId = crypto.randomUUID();
+    const comment = await post(`/api/docs/${doc.id}/discussions`, { id: commentId, body: "Please review @bob" }, a);
+    await until(() => discussionEvent === commentId, "live discussion reaches Bob");
+    assert.equal(comment.thread.id, commentId);
+    await post(`/api/docs/${doc.id}/discussions`, { id: commentId, body: "Please review @bob" }, a);
+    const inbox = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number; notifications: { id: string; threadId: string }[] };
+    assert.equal(inbox.unreadCount, 1); assert.equal(inbox.notifications[0].threadId, commentId);
+    await post("/api/notifications/read", { id: inbox.notifications[0].id }, b);
+    const afterRead = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number };
+    assert.equal(afterRead.unreadCount, 0);
+    unsubscribe();
+    console.log("✓ live discussions + durable, deduplicated mention notifications + read state");
+
     tB.p.destroy();
     await until(() => {
       const states = Array.from(tA.p.awareness.getStates().values());
