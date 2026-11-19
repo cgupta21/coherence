@@ -19,6 +19,7 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  MessageSquare,
 } from "lucide-react";
 import { DocumentItem } from "@/types/workspace";
 import { colorFor, type CollabState } from "@/lib/sync/useCollabDoc";
@@ -31,7 +32,6 @@ import { exportSlidesPdf } from "@/lib/slides/pdf";
 import { readDeck } from "@/lib/slides/model";
 import { ShareDialog } from "./ShareDialog";
 import { HistoryDialog } from "./HistoryDialog";
-import { DocumentDiscussions } from "./DocumentDiscussions";
 import { RichEditor } from "./RichEditor";
 import { CodeWorkspace } from "./CodeWorkspace";
 import { SlideEditor } from "./SlideEditor";
@@ -60,7 +60,6 @@ interface DocumentEditorProps {
   unreadCount?: number;
   onOpenChat?: () => void;
   onUnreadChanged?: (count: number) => void;
-  discussionRequest?: { threadId: string; nonce: number };
 }
 
 export const DocumentEditor: React.FC<DocumentEditorProps> = ({
@@ -78,7 +77,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   currentUserName,
   emptyMessage,
   onMembersChanged,
-  discussionRequest,
+  onOpenChat,
+  unreadCount = 0,
 }) => {
   const [tagInput, setTagInput] = useState("");
   const [title, setTitle] = useState("");
@@ -463,9 +463,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
               <span className="hidden 2xl:inline text-[11px]">Collab</span>
             </button>
           )}
-          {bound && provider && !document.pendingCreate && <DocumentDiscussions key={document.id} docId={document.id}
-            editor={category === "doc" || category === "note" ? editor : null} provider={provider} isOnline={isOnline && status !== "offline"}
-            isLight={isLight} openRequest={discussionRequest} />}
+          {onOpenChat && <button type="button" onClick={onOpenChat} aria-label="Open document chat" className={topButton}>
+            <MessageSquare className="h-3.5 w-3.5 text-[#B86B3C]" /><span>Chat</span>
+            {unreadCount > 0 && <span className="rounded-full bg-[#B86B3C] px-1.5 text-[10px] text-white">{unreadCount}</span>}
+          </button>}
         </div>
       </div>
 

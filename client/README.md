@@ -8,21 +8,21 @@ bun install
 bun run dev                  # http://localhost:3000
 ```
 
-## Comments and mentions
+## Chat and mentions
 
-Open a document or note, select text, and choose **Comment on selection**. The
-highlight follows that text as collaborators edit; clicking it opens its
-discussion. The **Comments** button also supports general document comments,
-including code workspaces, spreadsheets, and presentations.
+Open **Chat** from the document header or right panel. Chat is available for
+documents, notes, code workspaces, spreadsheets, and presentations.
 
-Type `@` in a comment or reply to choose a member by name or username. Members
-can reply, resolve discussions, filter resolved discussions, and reopen them.
-The workspace **Mentions** inbox keeps unread notifications across sessions;
-clicking a notification opens its document and discussion. All members,
-including viewers, can discuss a document without changing its content.
+Type `@` in a chat message to choose a member by name or username. Suggestions
+stay inside the composer and long usernames wrap. Enter chooses a suggestion;
+Enter sends the message after selection, and Shift+Enter adds a line break.
+Mention suggestions are also available when editing a message.
 
-Posting comments and updating discussions requires a connection. Failed posts
-keep the draft for retry. Discussions update through the document WebSocket,
-with polling on reconnect; the inbox also checks mentions from other documents.
+The workspace **Mentions** inbox keeps unread chat notifications across
+sessions. Clicking one opens the matching document's Chat panel and displays
+the exact mentioned message, including older messages outside loaded history.
+All members, including viewers, can chat without changing document content.
+Offline chat messages are queued and sent on reconnect. The separate Comments
+panel and selected-text discussion highlights have been removed.
 
-Verification: `bun run test:discussions` and `bun run test:sync`.
+Verification: `bun run test:mentions` and `bun run test:sync`.

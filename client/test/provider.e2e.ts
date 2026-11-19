@@ -146,22 +146,21 @@ async function main() {
     }, "Bob sees Ann by username via ticket flow", 3000);
     console.log("✓ ticket flow: presence with usernames synchronized within 3s");
 
-    // Discussions use a separate invalidation event, while mention inboxes are
-    // private, persisted HTTP resources available even after leaving a room.
-    let discussionEvent = "";
-    const unsubscribe = tB.p.onDiscussion((threadId) => { discussionEvent = threadId; });
-    const commentId = crypto.randomUUID();
-    const comment = await post(`/api/docs/${doc.id}/discussions`, { id: commentId, body: "Please review @bob" }, a);
-    await until(() => discussionEvent === commentId, "live discussion reaches Bob");
-    assert.equal(comment.thread.id, commentId);
-    await post(`/api/docs/${doc.id}/discussions`, { id: commentId, body: "Please review @bob" }, a);
-    const inbox = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number; notifications: { id: string; threadId: string }[] };
-    assert.equal(inbox.unreadCount, 1); assert.equal(inbox.notifications[0].threadId, commentId);
+    // Chat delivers mentions live; the private inbox survives retries and room changes.
+    let chatEvent = "";
+    const unsubscribe = tB.p.onChat((event) => { if (event.type === "message") chatEvent = event.message?.id ?? ""; });
+    const messageId = crypto.randomUUID();
+    const chat = await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a);
+    await until(() => chatEvent === messageId, "live chat mention reaches Bob");
+    assert.equal(chat.message.id, messageId);
+    await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a);
+    const inbox = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number; notifications: { id: string; messageId: string }[] };
+    assert.equal(inbox.unreadCount, 1); assert.equal(inbox.notifications[0].messageId, messageId);
     await post("/api/notifications/read", { id: inbox.notifications[0].id }, b);
     const afterRead = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number };
     assert.equal(afterRead.unreadCount, 0);
     unsubscribe();
-    console.log("✓ live discussions + durable, deduplicated mention notifications + read state");
+    console.log("✓ live chat mentions + durable, deduplicated notifications + read state");
 
     tB.p.destroy();
     await until(() => {

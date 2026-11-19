@@ -4,7 +4,7 @@ import { Bell, X } from "lucide-react";
 import { api, type MentionNotification } from "@/lib/api";
 
 export function NotificationInbox({ isOnline, isLight, onOpen, onNotify }: {
-  isOnline: boolean; isLight: boolean; onOpen: (docId: string, threadId: string) => void; onNotify: (message: string) => void;
+  isOnline: boolean; isLight: boolean; onOpen: (docId: string, messageId: string) => void; onNotify: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false), [items, setItems] = useState<MentionNotification[]>([]), [unread, setUnread] = useState(0);
   const [hasMore, setHasMore] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false), [loaded, setLoaded] = useState(false);
@@ -36,7 +36,7 @@ export function NotificationInbox({ isOnline, isLight, onOpen, onNotify }: {
     try {
       await api.readNotifications(item?.id);
       if (!live.current) return;
-      if (item) { setOpen(false); onOpen(item.docId, item.threadId); }
+      if (item) { setOpen(false); onOpen(item.docId, item.messageId); }
       await refresh();
     } catch (err) { if (live.current) setError(err instanceof Error ? err.message : "Could not mark notifications read"); }
     finally { if (live.current) setBusy(false); }
@@ -63,7 +63,7 @@ export function NotificationInbox({ isOnline, isLight, onOpen, onNotify }: {
           {!isOnline && <p role="status" className="text-xs">Connect to refresh your mention inbox.</p>}
           {error && <p role="alert" className="text-sm text-red-500">{error} <button className="underline" onClick={() => { void refresh(); }}>Retry</button></p>}
           {!loaded && isOnline && !error && <p role="status" className="text-sm opacity-60">Loading mentions…</p>}
-          {loaded && !items.length && <p className="text-sm opacity-60">No mentions yet. You’ll be notified when a member mentions you in a comment or reply.</p>}
+          {loaded && !items.length && <p className="text-sm opacity-60">No mentions yet. You’ll be notified when a member mentions you in chat.</p>}
           {items.map((item) => <button key={item.id} onClick={() => { void read(item); }} disabled={!isOnline || busy} className={`block w-full rounded-lg border p-3 text-left disabled:opacity-50 ${item.readAt ? "border-current/10" : "border-[#B86B3C]/40 bg-[#B86B3C]/10"}`}>
             <p className="text-sm"><strong>{item.actorName}</strong> mentioned you in <strong>{item.docTitle}</strong></p>
             <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs opacity-70">{item.body}</p>

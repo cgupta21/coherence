@@ -575,6 +575,8 @@ async function main() {
       // Verify no chat button in the middle between focus and collab
       const chatBtn = byLabel(m.container, "Open Chat");
       assert.equal(chatBtn, null, `No middle chat button in DocumentEditor for category '${kind}'`);
+      assert.equal(byLabel(m.container, "Comments"), null, `Comments option is removed for category '${kind}'`);
+      assert.equal(byLabel(m.container, "Comment on selection"), null, `Selection comments are removed for category '${kind}'`);
       assert.ok(byLabel(m.container, "Enter focus mode"), `Focus button exists for category '${kind}'`);
       assert.ok(byLabel(m.container, "Toggle Collaborators Panel"), `Collab button exists for category '${kind}'`);
 

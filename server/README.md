@@ -22,21 +22,21 @@ diagram (`users`, `documents`, `snapshots`, `activity`, `document_collaborators`
 and includes the supporting `workspaces`, `media`, `oauth_accounts`, `chat_messages` and
 `chat_reads` tables.
 
-Selected-text discussions and mention notifications use `discussion_threads`,
-`discussion_messages`, and `mention_notifications`. These tables are created
-automatically at startup for existing databases. Comment writes and mention
-notifications commit atomically; client IDs make retries idempotent. The APIs
-recheck document access and exclude trashed documents and revoked memberships
-from notification results. Permanent document deletion removes discussions and
-their notifications.
+Chat mentions use the `mentions` column in `chat_messages` and the
+`chat_mention_notifications` table, added automatically at startup. A chat
+write and its notifications commit atomically; client IDs make send retries
+idempotent. Edits notify newly mentioned members once per message and recipient.
+Notifications for deleted messages, removed mentions, trashed documents, or
+revoked memberships are excluded. Permanent document deletion cascades to chat
+and its notifications.
 
-Discussion routes are `/api/docs/:id/discussions`,
-`/api/docs/:id/discussions/:tid`, and
-`/api/docs/:id/discussions/:tid/replies`. The private inbox uses
-`/api/notifications` and `/api/notifications/read`. WebSocket message type `4`
-invalidates a thread by ID; clients fetch its contents through authenticated
-HTTP. Mention usernames are derived from member email prefixes, with unique
-suffixes where prefixes collide; the member list returns the exact handles.
+`GET /api/docs/:id/chat/members` returns members' exact mention handles;
+`GET /api/docs/:id/chat/messages/:mid` retrieves a mentioned message after
+checking document access. The private inbox uses `/api/notifications` and
+`/api/notifications/read`. Existing chat WebSocket events include mention IDs.
+Usernames derive from member email prefixes, with unique suffixes on collision.
+Discussion routes have been retired. Existing discussion tables and stored
+comments in older databases remain intact; the migration does not drop them.
 
 To apply it manually:
 

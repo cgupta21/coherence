@@ -12,7 +12,8 @@ import {
   X,
   MessageSquare,
 } from "lucide-react";
-import { api, type ChatMessage } from "@/lib/api";
+import { api, type ChatMessage, type ChatMember } from "@/lib/api";
+import { MentionTextarea } from "./MentionTextarea";
 import type { SyncProvider, ChatBroadcastEvent } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
 import { useAppDialog } from "@/components/common/AppDialog";
@@ -33,6 +34,7 @@ export interface ChatPanelProps {
   isLight: boolean;
   onUnreadChanged?: (count: number) => void;
   onClose?: () => void;
+  focusRequest?: { messageId: string; nonce: number };
 }
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/g;
@@ -56,7 +58,7 @@ export function setSessionChat(docId: string, messages: ClientMessage[]) {
   }
 }
 
-function renderMessageContent(text: string, isLight: boolean) {
+function renderMessageContent(text: string, isLight: boolean, members: ChatMember[], own = false) {
   const parts = text.split(URL_REGEX);
   return parts.map((part, index) => {
     if (/^https?:\/\//i.test(part)) {
@@ -81,7 +83,10 @@ function renderMessageContent(text: string, isLight: boolean) {
         /* invalid url */
       }
     }
-    return <span key={index}>{part}</span>;
+    return <span key={index}>{part.split(/(@[a-z0-9_]+)/gi).map((token, i) => {
+      const member = members.find((member) => `@${member.username}`.toLowerCase() === token.toLowerCase());
+      return member ? <span key={i} title={member.name} className={`rounded px-0.5 font-semibold break-all ${own ? "bg-black/15 text-white" : "bg-[#B86B3C]/15 text-[#B86B3C]"}`}>{token}</span> : token;
+    })}</span>;
   });
 }
 
@@ -122,6 +127,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   isLight,
   onUnreadChanged,
   onClose,
+  focusRequest,
 }) => {
   const { confirmDialog, showMessage, dialog } = useAppDialog(isLight);
   const [messages, setMessages] = useState<ClientMessage[]>([]);
@@ -132,10 +138,31 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [members, setMembers] = useState<ChatMember[]>([]);
+  const [focusedMessage, setFocusedMessage] = useState<ChatMessage>();
+  const [focusError, setFocusError] = useState("");
 
   const listRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
   const pendingSends = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      if (!isOnline) return;
+      void api.chatMembers(docId).then((result) => { if (!cancelled && Array.isArray(result.members)) setMembers(result.members); }).catch(() => {});
+    };
+    load(); const timer = setInterval(load, 30_000); window.addEventListener("focus", load);
+    return () => { cancelled = true; clearInterval(timer); window.removeEventListener("focus", load); };
+  }, [docId, isOnline]);
+  useEffect(() => {
+    let cancelled = false;
+    setFocusedMessage(undefined); setFocusError("");
+    if (focusRequest && isOnline) void api.chatMessage(docId, focusRequest.messageId).then((result) => {
+      if (!cancelled) setFocusedMessage(result.message);
+    }).catch((err) => { if (!cancelled) setFocusError(err instanceof Error ? err.message : "Could not open mentioned message"); });
+    return () => { cancelled = true; };
+  }, [docId, focusRequest, isOnline]);
 
   // Keep callback refs fresh
   const onUnreadRef = useRef(onUnreadChanged);
@@ -232,8 +259,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   useEffect(() => {
     if (!provider) return;
     const unsubscribe = provider.onChat((event: ChatBroadcastEvent) => {
+      if ((event.message?.docId ?? event.docId) !== docId) return;
       if (event.type === "message" && event.message) {
         const incoming = event.message;
+        setFocusedMessage((current) => current?.id === incoming.id ? incoming : current);
         setMessages((prev) => {
           const existingIdx = prev.findIndex((m) => m.id === incoming.id);
           if (existingIdx !== -1) {
@@ -251,19 +280,21 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         }
       } else if (event.type === "edit" && event.message) {
         const updated = event.message;
+        setFocusedMessage((current) => current?.id === updated.id ? updated : current);
         setMessages((prev) =>
           prev.map((m) => (m.id === updated.id ? { ...m, ...updated, localStatus: "sent" } : m))
         );
       } else if (event.type === "delete" && event.messageId) {
         const mid = event.messageId;
         const delAt = event.deletedAt || Date.now();
+        setFocusedMessage((current) => current?.id === mid ? undefined : current);
         setMessages((prev) =>
           prev.map((m) => (m.id === mid ? { ...m, text: "", deletedAt: delAt, localStatus: "sent" } : m))
         );
       }
     });
     return unsubscribe;
-  }, [provider, markRead, scrollToBottom]);
+  }, [provider, docId, markRead, scrollToBottom]);
 
   // Reconnect handling: auto-retry pending and fetch missed messages
   useEffect(() => {
@@ -406,16 +437,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     }
   };
 
-  // Key handler: Enter to send, Shift+Enter for newline
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
-
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputText(e.target.value);
+  const handleTextChange = (value: string) => {
+    setInputText(value);
     setTyping(true);
   };
 
@@ -425,6 +448,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     if (!trimmed) return;
     try {
       const res = await api.editChat(docId, messageId, trimmed);
+      setFocusedMessage((current) => current?.id === messageId ? res.message : current);
       setMessages((prev) =>
         prev.map((m) => (m.id === messageId ? { ...m, ...res.message, localStatus: "sent" } : m))
       );
@@ -440,6 +464,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     if (!(await confirmDialog({ title: "Delete message?", description: "This message will be removed from the conversation for everyone.", confirmLabel: "Delete message", danger: true }))) return;
     try {
       await api.deleteChat(docId, messageId);
+      setFocusedMessage((current) => current?.id === messageId ? undefined : current);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === messageId ? { ...m, text: "", deletedAt: Date.now(), localStatus: "sent" } : m
@@ -492,6 +517,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </button>
         )}
       </div>
+
+      {focusError && <p role="alert" className="px-4 py-2 text-xs text-red-500">{focusError}</p>}
+      {focusedMessage && <section aria-label="Mentioned message" className="mx-3 my-2 max-h-44 shrink-0 overflow-y-auto rounded-xl border border-[#B86B3C]/50 bg-[#B86B3C]/10 p-3">
+        <div className="flex justify-between gap-2 text-xs"><strong>Mentioned message · {focusedMessage.userName}</strong><button aria-label="Dismiss mentioned message" onClick={() => setFocusedMessage(undefined)}><X className="h-3.5 w-3.5" /></button></div>
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm">{renderMessageContent(focusedMessage.text, isLight, members)}</p>
+      </section>}
 
       {/* Offline banner */}
       {!isOnline && (
@@ -601,9 +632,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                 {/* Message bubble / edit input */}
                 {isEditing ? (
                   <div className="w-full max-w-[280px] p-2 rounded-xl border border-[#B86B3C] bg-white/5 space-y-2">
-                    <textarea
+                    <MentionTextarea label="Edit chat message" members={members}
                       value={editText}
-                      onChange={(e) => setEditText(e.target.value)}
+                      onChange={setEditText}
                       className={`w-full text-[12.5px] p-2 rounded-lg bg-transparent border outline-none resize-none ${
                         isLight
                           ? "border-[rgba(0,0,0,0.15)] text-[#1E1F1D]"
@@ -690,7 +721,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                       {isDeleted ? (
                         <span>This message was deleted</span>
                       ) : (
-                        renderMessageContent(m.text, isLight)
+                        renderMessageContent(m.text, isLight, members, isOwn)
                       )}
                       {m.editedAt && !isDeleted && (
                         <span
@@ -762,17 +793,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               : "bg-[#181917] border-[rgba(241,235,221,0.1)] focus-within:border-[#B86B3C]"
           }`}
         >
-          <textarea
+          <div className="min-w-0 flex-1"><MentionTextarea label="Chat message" members={members} placement="above" submitOnEnter
             value={inputText}
             onChange={handleTextChange}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a message… (Enter to send)"
+            onSubmit={() => { void handleSendMessage(); }}
+            placeholder="Type a message… (Enter to send, @ to mention)"
             rows={1}
-            className={`flex-1 text-[12.5px] bg-transparent outline-none resize-none px-2 py-1 max-h-[100px] leading-relaxed ${
+            className={`block min-h-[28px] w-full text-[12.5px] bg-transparent outline-none resize-none px-2 py-1 max-h-[100px] leading-relaxed ${
               isLight ? "text-[#1E1F1D] placeholder-[#8A8780]" : "text-[#F1EBDD] placeholder-[#737169]"
             }`}
-            style={{ minHeight: "28px" }}
-          />
+          /></div>
           <button
             type="submit"
             disabled={!inputText.trim()}

@@ -178,6 +178,7 @@ export interface ChatMessage {
   createdAt: number;
   editedAt?: number;
   deletedAt?: number;
+  mentions?: string[];
 }
 
 export interface ChatHistoryResponse {
@@ -186,11 +187,8 @@ export interface ChatHistoryResponse {
   unreadCount: number;
 }
 
-export interface DiscussionMember { userId: string; name: string; email: string; username: string }
-export interface DiscussionAnchor { kind: "rich"; start: Record<string, unknown>; end: Record<string, unknown> }
-export interface DiscussionMessage { id: string; threadId: string; userId: string; userName: string; body: string; mentions: string[]; createdAt: number }
-export interface DiscussionThread { id: string; docId: string; userId: string; quote: string; anchor: DiscussionAnchor | null; createdAt: number; resolvedAt: number | null; resolvedBy: string | null; messages: DiscussionMessage[] }
-export interface MentionNotification { id: string; docId: string; threadId: string; actorName: string; docTitle: string; body: string; createdAt: number; readAt: number | null }
+export interface ChatMember { userId: string; name: string; email: string; username: string }
+export interface MentionNotification { id: string; docId: string; messageId: string; actorName: string; docTitle: string; body: string; createdAt: number; readAt: number | null }
 
 // ---------- endpoints ----------
 export const api = {
@@ -240,11 +238,8 @@ export const api = {
 
   activity: (id: string) => request<{ activity: ActivityEntry[] }>(`/api/docs/${id}/activity`),
 
-  discussions: (docId: string, before?: string) => request<{ threads: DiscussionThread[]; members: DiscussionMember[]; hasMore: boolean }>(`/api/docs/${docId}/discussions${before ? `?before=${encodeURIComponent(before)}` : ""}`),
-  discussion: (docId: string, id: string) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${id}`),
-  comment: (docId: string, body: { id: string; body: string; quote?: string; anchor?: DiscussionAnchor | null }) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions`, "POST", body),
-  reply: (docId: string, threadId: string, body: string, id: string) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${threadId}/replies`, "POST", { body, id }),
-  resolveDiscussion: (docId: string, id: string, resolved: boolean) => request<{ thread: DiscussionThread }>(`/api/docs/${docId}/discussions/${id}`, "PATCH", { resolved }),
+  chatMembers: (docId: string) => request<{ members: ChatMember[] }>(`/api/docs/${docId}/chat/members`),
+  chatMessage: (docId: string, messageId: string) => request<{ message: ChatMessage }>(`/api/docs/${docId}/chat/messages/${messageId}`),
   notifications: (before?: string) => request<{ notifications: MentionNotification[]; hasMore: boolean; unreadCount: number }>(`/api/notifications${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   readNotifications: (id?: string) => request<{ ok: true }>("/api/notifications/read", "POST", { id }),
 

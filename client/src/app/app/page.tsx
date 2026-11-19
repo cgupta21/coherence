@@ -71,7 +71,7 @@ function WorkspaceApp() {
   const [currentTab, setCurrentTab] = useState<string>("all");
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
   const [selectedDocId, setSelectedDocId] = useState<string>("");
-  const [discussionTarget, setDiscussionTarget] = useState<{ docId: string; threadId: string; nonce: number }>();
+  const [chatTarget, setChatTarget] = useState<{ docId: string; messageId: string; nonce: number }>();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
@@ -645,11 +645,12 @@ function WorkspaceApp() {
       )}
 
       <div className={`flex shrink-0 items-center justify-end border-b px-3 ${isLight ? "border-black/10 bg-white" : "border-white/10 bg-[#171816]"}`}>
-        <NotificationInbox key={user.id} isOnline={isOnline} isLight={isLight} onNotify={showToast} onOpen={(docId, threadId) => {
+        <NotificationInbox key={user.id} isOnline={isOnline} isLight={isLight} onNotify={showToast} onOpen={(docId, messageId) => {
           void api.getDoc(docId).then(({ doc }) => {
             setDocs((current) => [doc, ...current.filter((item) => item.id !== doc.id)]);
-            setCurrentTab("all"); setSelectedWorkspace(""); setSearchQuery(""); setSelectedDocId(docId); setCompactPanel(null);
-            setDiscussionTarget({ docId, threadId, nonce: Date.now() });
+            setCurrentTab("all"); setSelectedWorkspace(""); setSearchQuery(""); setSelectedDocId(docId);
+            setCollabCollapsed(false); setRightPanelTab("chat"); setCompactPanel(compact ? "people" : null);
+            setChatTarget({ docId, messageId, nonce: Date.now() });
           }).catch((err) => showToast(err instanceof Error ? err.message : "Could not open mentioned document"));
         }} />
       </div>
@@ -744,7 +745,6 @@ function WorkspaceApp() {
               : "Select an existing document or create a new one."
           }
           onMembersChanged={refreshSide}
-          discussionRequest={discussionTarget?.docId === activeDocument?.id ? discussionTarget : undefined}
           unreadCount={unreadChatCount}
           onOpenChat={() => {
             setCollabCollapsed(false);
@@ -775,6 +775,7 @@ function WorkspaceApp() {
           activeTab={rightPanelTab}
           onTabChange={setRightPanelTab}
           onUnreadChanged={setUnreadChatCount}
+          focusRequest={chatTarget?.docId === activeDocument?.id ? chatTarget : undefined}
         />
         </WorkspacePanel>
       </div>

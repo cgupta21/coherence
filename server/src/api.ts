@@ -35,7 +35,7 @@ import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, rese
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createWsTicket } from "./ticket";
-import { registerDiscussionRoutes } from "./discussions";
+import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
 
 export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
@@ -1230,6 +1230,7 @@ interface ChatRow {
   created_at: number;
   edited_at: number | null;
   deleted_at: number | null;
+  mentions: string[];
 }
 
 const serializeChatMessage = (r: ChatRow) => ({
@@ -1241,10 +1242,10 @@ const serializeChatMessage = (r: ChatRow) => ({
   createdAt: r.created_at,
   editedAt: r.edited_at ?? undefined,
   deletedAt: r.deleted_at ?? undefined,
+  mentions: r.deleted_at ? [] : r.mentions ?? [],
 });
 
 const chatRateLimits = new Map<string, number[]>();
-registerDiscussionRoutes(route, (status, message) => new HttpError(status, message), checkChatRateLimit);
 function checkChatRateLimit(userId: string) {
   const t = now();
   const cutoff = t - 10_000;
@@ -1267,7 +1268,7 @@ function checkChatRateLimit(userId: string) {
 
 const CHAT_SELECT = `
   SELECT m.id, m.doc_id, m.user_id, u.name AS user_name, m.text,
-         m.created_at, m.edited_at, m.deleted_at
+         m.created_at, m.edited_at, m.deleted_at, m.mentions
     FROM chat_messages m
     JOIN users u ON u.id = m.user_id
 `;
@@ -1369,7 +1370,10 @@ route("POST", "/api/docs/:id/chat", true, async ({ user, params, body }) => {
       `${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`,
       [clientId, docId]
     );
-    if (existing) return { message: serializeChatMessage(existing) };
+    if (existing) {
+      if (existing.user_id !== user!.id) throw forbidden("This message ID belongs to another member");
+      return { message: serializeChatMessage(existing) };
+    }
   }
 
   checkChatRateLimit(user!.id);
@@ -1382,28 +1386,23 @@ route("POST", "/api/docs/:id/chat", true, async ({ user, params, body }) => {
 
   const id = clientId || uid();
   const t = now();
+  const mentions = await chatMentionIds(docId, text, user!.id);
   await db.run(
-    `INSERT INTO chat_messages (id, doc_id, user_id, text, created_at)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (id) DO NOTHING`,
-    [id, docId, user!.id, text, t]
+    `WITH changed_messages AS (
+      INSERT INTO chat_messages (id, doc_id, user_id, text, created_at, mentions)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (id) DO NOTHING RETURNING *
+    ) ${chatNotificationInsert("$5")}`,
+    [id, docId, user!.id, text, t, JSON.stringify(mentions)]
   );
+  const message = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`, [id, docId]);
+  if (!message) throw new HttpError(409, "Message ID already exists");
+  if (message.user_id !== user!.id) throw forbidden("This message ID belongs to another member");
   await db.run(
     `INSERT INTO chat_reads (doc_id, user_id, last_read_at) VALUES ($1, $2, $3)
      ON CONFLICT (doc_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at`,
     [docId, user!.id, t]
   );
 
-  const message: ChatRow = {
-    id,
-    doc_id: docId,
-    user_id: user!.id,
-    user_name: user!.name,
-    text,
-    created_at: t,
-    edited_at: null,
-    deleted_at: null,
-  };
   broadcastChat(docId, { type: "message", message: serializeChatMessage(message) });
   return { message: serializeChatMessage(message) };
 });
@@ -1448,8 +1447,13 @@ route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, params, body }) =
   }
 
   const t = now();
-  await db.run("UPDATE chat_messages SET text = $1, edited_at = $2 WHERE id = $3", [text, t, mid]);
-  const updated = { ...message, text, edited_at: t };
+  checkChatRateLimit(user!.id);
+  const mentions = await chatMentionIds(docId, text, user!.id);
+  await db.run(`WITH changed_messages AS (
+    UPDATE chat_messages SET text = $1, edited_at = $2, mentions = $4::jsonb WHERE id = $3 AND deleted_at IS NULL RETURNING *
+  ) ${chatNotificationInsert("$2")}`, [text, t, mid, JSON.stringify(mentions)]);
+  const updated = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`, [mid, docId]);
+  if (!updated || updated.deleted_at) throw bad("Cannot edit a deleted message");
   broadcastChat(docId, { type: "edit", message: serializeChatMessage(updated) });
   return { message: serializeChatMessage(updated) };
 });
@@ -1474,6 +1478,36 @@ route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ user, params }) => {
   await db.run("UPDATE chat_messages SET deleted_at = $1 WHERE id = $2", [t, mid]);
   broadcastChat(docId, { type: "delete", messageId: mid, docId, deletedAt: t });
   return { success: true, messageId: mid };
+});
+
+route("GET", "/api/docs/:id/chat/members", true, async ({ user, params }) => {
+  const doc = await getDocFor(params[0], user!.id);
+  if (doc.deleted_at) throw notFound("Document not found");
+  return { members: await chatMembers(params[0]) };
+});
+route("GET", "/api/docs/:id/chat/messages/:mid", true, async ({ user, params }) => {
+  const doc = await getDocFor(params[0], user!.id);
+  if (doc.deleted_at) throw notFound("Document not found");
+  const message = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2 AND m.deleted_at IS NULL`, [params[1], params[0]]);
+  if (!message) throw notFound("Message not found");
+  return { message: serializeChatMessage(message) };
+});
+route("GET", "/api/notifications", true, async ({ user, url }) => {
+  const before = url.searchParams.get("before");
+  const cursor = before ? await db.get<{ created_at: number; id: string }>("SELECT created_at, id FROM chat_mention_notifications WHERE id = $1 AND user_id = $2", [before, user!.id]) : null;
+  if (before && !cursor) throw notFound("Notification not found");
+  const rows = await db.query(`SELECT n.id, n.doc_id AS "docId", n.message_id AS "messageId", n.created_at AS "createdAt", n.read_at AS "readAt",
+    u.name AS "actorName", d.title AS "docTitle", m.text AS body FROM chat_mention_notifications n JOIN documents d ON d.id = n.doc_id
+    JOIN users u ON u.id = n.actor_id JOIN chat_messages m ON m.id = n.message_id
+    WHERE ${visibleChatMention} AND ($2::bigint IS NULL OR (n.created_at, n.id) < ($2, $3)) ORDER BY n.created_at DESC, n.id DESC LIMIT 51`, [user!.id, cursor?.created_at ?? null, cursor?.id ?? ""]);
+  const count = await db.get<{ count: number }>(`SELECT COUNT(*)::int AS count FROM chat_mention_notifications n JOIN documents d ON d.id = n.doc_id
+    JOIN chat_messages m ON m.id = n.message_id WHERE ${visibleChatMention} AND n.read_at IS NULL`, [user!.id]);
+  return { notifications: rows.slice(0, 50), hasMore: rows.length > 50, unreadCount: count?.count ?? 0 };
+});
+route("POST", "/api/notifications/read", true, async ({ user, body }) => {
+  if (body.id !== undefined && typeof body.id !== "string") throw bad("Invalid notification");
+  await db.run("UPDATE chat_mention_notifications SET read_at = COALESCE(read_at, $1) WHERE user_id = $2 AND ($3::text IS NULL OR id = $3)", [now(), user!.id, body.id ?? null]);
+  return { ok: true };
 });
 
 // ---------- entry ----------

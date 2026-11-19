@@ -26,6 +26,7 @@ export interface ChatBroadcastEvent {
     createdAt: number;
     editedAt?: number | null;
     deletedAt?: number | null;
+    mentions?: string[];
   };
   messageId?: string;
   docId?: string;
@@ -352,16 +353,6 @@ export function broadcastChat(docId: string, event: ChatBroadcastEvent) {
   encoding.writeVarString(enc, JSON.stringify(event));
   const msg = encoding.toUint8Array(enc);
   for (const c of room.conns) safeSend(c, msg);
-}
-
-/** Lightweight invalidation; discussion bodies and private inboxes stay behind authenticated HTTP. */
-export function broadcastDiscussion(docId: string, threadId: string) {
-  const room = rooms.get(docId);
-  if (!room) return;
-  const enc = encoding.createEncoder();
-  encoding.writeVarUint(enc, 4);
-  encoding.writeVarString(enc, threadId);
-  for (const connection of room.conns) safeSend(connection, encoding.toUint8Array(enc));
 }
 
 const CLOSE_AFTER_MS = 30_000;
