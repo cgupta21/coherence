@@ -115,6 +115,7 @@ export function DocumentDiscussions({ docId, editor, provider, isOnline, isLight
     finally { if (mounted.current) setBusy(undefined); }
   };
   const visible = threads.filter((thread) => filter === "all" || (filter === "resolved" ? !!thread.resolvedAt : !thread.resolvedAt));
+  const filterColors = { backgroundColor: isLight ? "#FFFFFF" : "#1B1C19", color: isLight ? "#1E1F1D" : "#F1EBDD" };
   const renderBody = (body: string) => body.split(/(@[a-z0-9_]+)/gi).map((part, i) => {
     const member = members.find((member) => `@${member.username}`.toLowerCase() === part.toLowerCase());
     return member ? <span key={i} className="font-medium text-[#B86B3C]" title={member.name}>{part}</span> : part;
@@ -131,7 +132,12 @@ export function DocumentDiscussions({ docId, editor, provider, isOnline, isLight
       <aside aria-label="Document comments" className={`fixed right-3 top-16 bottom-6 z-50 flex w-[min(380px,calc(100vw-24px))] flex-col rounded-xl border shadow-2xl select-text ${isLight ? "border-black/15 bg-white text-[#1E1F1D]" : "border-white/15 bg-[#1B1C19] text-[#F1EBDD]"}`}>
         <div className="flex items-center justify-between border-b border-current/15 px-4 py-3"><h2 className="font-semibold">Comments</h2><button onClick={() => setOpen(false)} aria-label="Close comments"><X className="h-4 w-4" /></button></div>
         <div className="flex items-center justify-between gap-2 px-4 py-3">
-          <select aria-label="Discussion filter" value={filter} onChange={(event) => setFilter(event.target.value)} style={{ colorScheme: isLight ? "light" : "dark" }} className="rounded border border-current/20 bg-transparent px-2 py-1 text-sm"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All discussions</option></select>
+          <select aria-label="Discussion filter" value={filter} onChange={(event) => setFilter(event.target.value)}
+            style={{ ...filterColors, colorScheme: isLight ? "light" : "dark" }} className="rounded border border-current/20 px-2 py-1 text-sm">
+            <option value="open" style={filterColors}>Open</option>
+            <option value="resolved" style={filterColors}>Resolved</option>
+            <option value="all" style={filterColors}>All discussions</option>
+          </select>
           <button onClick={() => begin(canSelect)} disabled={!isOnline} className="flex items-center gap-1 text-xs text-[#B86B3C] disabled:opacity-50"><Plus className="h-3.5 w-3.5" />New comment</button>
         </div>
         <div ref={panel} className="min-h-0 flex-1 overflow-y-auto space-y-3 px-4 pb-4">
