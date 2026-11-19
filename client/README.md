@@ -2,6 +2,12 @@
 
 Next.js app. See the repository README for how to run the whole project.
 
+See [the collaboration audit](../docs/collaboration.md) for the Yjs architecture,
+live presence, offline recovery and deployment requirements. `bun run test:browser`
+tests ten isolated browser sessions against the real app and a temporary backend.
+It uses installed Windows Chrome/Edge, Playwright Chromium, or the test-only
+`PLAYWRIGHT_EXECUTABLE_PATH` override. Run it separately from production builds.
+
 ```bash
 cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000
 bun install

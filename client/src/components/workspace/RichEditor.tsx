@@ -179,6 +179,8 @@ export const RichEditor: React.FC<Props> = ({
   // keep the document list (preview text, word count, "last edited") in step with the CRDT
   useEffect(() => {
     const frag = ydoc.getXmlFragment("default");
+    let frame: number | null = null;
+    let touched = false;
     const publish = (touch: boolean) => {
       const text = fragmentText(frag);
       const words = countWords(text);
@@ -187,11 +189,23 @@ export const RichEditor: React.FC<Props> = ({
     };
     const handler = (_e: unknown, tr: Y.Transaction) => {
       // loading from this device's IndexedDB is not an "edit"
-      publish(!(tr.origin instanceof IndexeddbPersistence));
+      touched ||= !(tr.origin instanceof IndexeddbPersistence);
+      if (frame !== null) return;
+      // Rendering and synchronization stay immediate. Expensive full-text preview
+      // and statistics work runs once per frame, even during a burst of remote edits.
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        const touch = touched;
+        touched = false;
+        publish(touch);
+      });
     };
     publish(false);
     frag.observeDeep(handler);
-    return () => frag.unobserveDeep(handler);
+    return () => {
+      frag.unobserveDeep(handler);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, [ydoc, onContent]);
 
   const s = useEditorState({

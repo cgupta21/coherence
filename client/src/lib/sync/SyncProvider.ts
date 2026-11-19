@@ -8,6 +8,7 @@ const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
 const MSG_CHAT = 2;
 const MSG_ACK = 3;
+const MSG_HEARTBEAT = 4;
 
 export interface ChatMessage {
   id: string;
@@ -53,6 +54,9 @@ interface Options {
   createSocket?: (url: string) => WebSocket;
   /** Called when the server keeps refusing us — caller should verify auth / access. */
   onAccessProblem?: () => void;
+  /** Override heartbeat timing for deterministic transport tests. */
+  heartbeatIntervalMs?: number;
+  heartbeatTimeoutMs?: number;
 }
 
 export class SyncProvider {
@@ -73,6 +77,11 @@ export class SyncProvider {
   private beforeRemote = new Set<() => void>();
   private remoteHolds = 0;
   private deferredRemote: Array<() => void> = [];
+  private deferredBytes = 0;
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private awarenessTimer: ReturnType<typeof setTimeout> | null = null;
+  private presenceSignature = "";
+  private lastReceived = 0;
   private destroyed = false;
   private lastLocalState: Record<string, unknown> | null = null;
   private revision = 0;
@@ -218,6 +227,9 @@ export class SyncProvider {
   private send(msg: Uint8Array) {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try {
+        // Y.Doc retains edits; reconnect and exchange state rather than grow an
+        // unbounded browser transport queue on a slow or broken network.
+        if (this.ws.bufferedAmount > 16 * 1024 * 1024) { this.reconnect(); return; }
         this.ws.send(msg);
       } catch {
         this.reconnect();
@@ -313,6 +325,14 @@ export class SyncProvider {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       opened = true;
+      this.lastReceived = Date.now();
+      this.heartbeat = setInterval(() => {
+        if (this.ws !== ws) return;
+        if (Date.now() - this.lastReceived > (this.opts.heartbeatTimeoutMs ?? 45_000)) { this.reconnect(); return; }
+        const ping = encoding.createEncoder();
+        encoding.writeVarUint(ping, MSG_HEARTBEAT);
+        this.send(encoding.toUint8Array(ping));
+      }, this.opts.heartbeatIntervalMs ?? 15_000);
       this.retry = 0;
       this.failedBeforeOpen = 0;
       this.refreshStatus();
@@ -331,13 +351,20 @@ export class SyncProvider {
 
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
+      this.lastReceived = Date.now();
       try {
         const decoder = decoding.createDecoder(new Uint8Array(ev.data as ArrayBuffer));
         const type = decoding.readVarUint(decoder);
         if (type === MSG_SYNC) {
           if (decoding.peekVarUint(decoder) !== syncProtocol.messageYjsSyncStep1) {
             if (this.remoteHolds) {
-              this.deferredRemote.push(() => { if (this.ws === ws) ws.onmessage?.(ev); });
+              const size = ev.data.byteLength;
+              if (this.deferredRemote.length >= 4096 || this.deferredBytes + size > 32 * 1024 * 1024) { this.reconnect(); return; }
+              this.deferredBytes += size;
+              this.deferredRemote.push(() => {
+                this.deferredBytes -= size;
+                if (this.ws === ws) ws.onmessage?.(ev);
+              });
               this.refreshStatus();
               return;
             }
@@ -417,6 +444,11 @@ export class SyncProvider {
   private closeSocket() {
     // Reconnects exchange the full CRDT state; never replay frames from an old socket.
     this.deferredRemote = [];
+    this.deferredBytes = 0;
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    this.heartbeat = null;
+    if (this.awarenessTimer) clearTimeout(this.awarenessTimer);
+    this.awarenessTimer = null;
     this.generation++;
     this.opening = false;
     if (this.ackTimer) clearTimeout(this.ackTimer);
@@ -458,7 +490,7 @@ export class SyncProvider {
   };
 
   private onAwarenessUpdate = (
-    { added, updated, removed }: { added: number[]; updated: number[]; removed: number[] },
+    _changes: { added: number[]; updated: number[]; removed: number[] },
     origin: unknown
   ) => {
     if (origin !== "local") {
@@ -469,11 +501,24 @@ export class SyncProvider {
     if (local !== null) {
       this.lastLocalState = local;
     }
-    const changed = added.concat(updated, removed);
-    const enc = encoding.createEncoder();
-    encoding.writeVarUint(enc, MSG_AWARENESS);
-    encoding.writeVarUint8Array(enc, awarenessProtocol.encodeAwarenessUpdate(this.awareness, changed));
-    this.send(encoding.toUint8Array(enc));
+    const announce = () => {
+      this.awarenessTimer = null;
+      const enc = encoding.createEncoder();
+      encoding.writeVarUint(enc, MSG_AWARENESS);
+      encoding.writeVarUint8Array(enc, awarenessProtocol.encodeAwarenessUpdate(this.awareness, [this.doc.clientID]));
+      this.send(encoding.toUint8Array(enc));
+    };
+    const presence = { ...local };
+    delete presence.cursor;
+    delete presence.selection;
+    const signature = JSON.stringify(presence);
+    if (local === null || signature !== this.presenceSignature) {
+      if (this.awarenessTimer) clearTimeout(this.awarenessTimer);
+      this.presenceSignature = signature;
+      announce(); // status changes and disconnects are immediate
+    } else if (!this.awarenessTimer) {
+      this.awarenessTimer = setTimeout(announce, 50); // coalesce pointer/selection and typing bursts
+    }
     this.emit();
   };
 

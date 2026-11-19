@@ -26,6 +26,7 @@ export class SerialSaver<T> {
   private chain: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
+  private waiters: { target: number; resolve: () => void; reject: (error: unknown) => void }[] = [];
   private readonly delayMs: number;
   private readonly retryMs: number;
 
@@ -42,6 +43,14 @@ export class SerialSaver<T> {
   markDirty() {
     this.dirtySeq++;
     this.schedule(this.delayMs);
+  }
+
+  /** A durability fence that shares the normal batch instead of forcing a write per client. */
+  whenDurable(): Promise<void> {
+    if (!this.dirty) return Promise.resolve();
+    if (this.closed) return Promise.reject(new Error("Saver is closed"));
+    this.schedule(this.delayMs);
+    return new Promise((resolve, reject) => this.waiters.push({ target: this.dirtySeq, resolve, reject }));
   }
 
   private schedule(ms: number) {
@@ -71,11 +80,19 @@ export class SerialSaver<T> {
       try {
         await this.opts.write(snap);
       } catch (err) {
+        const waiters = this.waiters;
+        this.waiters = [];
+        waiters.forEach((waiter) => waiter.reject(err));
         this.opts.onError?.(err);
         this.schedule(this.retryMs);
         throw err;
       }
       this.savedSeq = Math.max(this.savedSeq, seqAtSnapshot);
+      this.waiters = this.waiters.filter((waiter) => {
+        if (waiter.target > this.savedSeq) return true;
+        waiter.resolve();
+        return false;
+      });
     });
     // keep the chain usable after a failure
     this.chain = run.catch(() => {});
@@ -85,6 +102,8 @@ export class SerialSaver<T> {
   /** Stop timers (no more automatic saves/retries). Call flush() first if data must be kept. */
   close() {
     this.closed = true;
+    this.waiters.forEach((waiter) => waiter.reject(new Error("Saver closed before persistence")));
+    this.waiters = [];
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;

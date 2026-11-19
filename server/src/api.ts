@@ -37,6 +37,7 @@ import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createWsTicket } from "./ticket";
 import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
 import { retainActivityDay, timelineDayStart } from "./activityRetention";
+import { workspacePresence } from "./workspacePresence";
 
 export const ORIGIN = (process.env.CLIENT_ORIGIN ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 console.log("[config] CLIENT_ORIGIN:", process.env.CLIENT_ORIGIN);
@@ -746,6 +747,22 @@ route("POST", "/api/ws-ticket", true, async ({ user, body }) => {
 });
 
 // --- workspaces ---
+route("POST", "/api/presence", true, async ({ user, body }) => {
+  const tabId = String(body?.tabId ?? "");
+  if (!/^[a-zA-Z0-9-]{1,80}$/.test(tabId)) throw bad("Valid tab ID required");
+  if (body?.leave === true) workspacePresence.remove(user!.id, tabId);
+  else if (!workspacePresence.touch(user!.id, tabId, body?.away === true)) throw new HttpError(429, "Too many active tabs");
+  return { ok: true };
+});
+
+route("GET", "/api/docs/:id/presence", true, async ({ user, params }) => {
+  await getDocFor(params[0], user!.id);
+  const members = await db.query<{ id: string }>(
+    `SELECT owner_id AS id FROM documents WHERE id = $1
+     UNION SELECT user_id AS id FROM document_collaborators WHERE doc_id = $1`, [params[0]]);
+  return { members: workspacePresence.states(members.map((member) => member.id)) };
+});
+
 route("GET", "/api/workspaces", true, async (c) => ({
   workspaces: await db.query(
     "SELECT id, name, color FROM workspaces WHERE owner_id = $1 ORDER BY created_at",

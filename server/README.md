@@ -7,6 +7,10 @@ bun test
 
 REST under `/api/*`, WebSocket sync at `/ws?doc=<id>` (authenticated by the HttpOnly session cookie, or an `Authorization: Bearer` header for scripts; a token in the URL is not accepted).
 
+See [the collaboration audit](../docs/collaboration.md) for durability batching,
+heartbeats, backpressure, workspace presence, ten-browser verification and
+single-instance deployment requirements.
+
 ## Database
 
 PostgreSQL only. Set `DATABASE_URL` in `.env` for a real server:

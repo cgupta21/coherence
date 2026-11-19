@@ -3,6 +3,7 @@ import * as syncProtocol from "y-protocols/sync";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
+import { workspacePresence } from "./workspacePresence";
 import type { ServerWebSocket } from "bun";
 import { db, now } from "./db";
 import { getUser, roleFor, type Role } from "./auth";
@@ -14,6 +15,7 @@ const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
 export const MSG_CHAT = 2;
 const MSG_ACK = 3;
+const MSG_HEARTBEAT = 4;
 
 export interface ChatBroadcastEvent {
   type: "message" | "edit" | "delete";
@@ -43,6 +45,8 @@ export interface ConnData {
   /** awareness client ids this connection controls */
   controlled: Set<number>;
   rejectedWrite?: boolean;
+  closed?: boolean;
+  ackPending?: boolean;
 }
 type Conn = ServerWebSocket<ConnData>;
 
@@ -86,7 +90,9 @@ class Room {
       this.saver.markDirty();
       const conn = origin as Conn | undefined;
       if (conn && typeof conn === "object" && "data" in conn) {
-        void this.logEdit(conn.data.userId, conn.data.userName);
+        void this.logEdit(conn.data.userId, conn.data.userName).catch((error) => {
+          console.error(`[sync] activity logging for ${this.id} failed:`, error);
+        });
       }
     });
 
@@ -151,13 +157,14 @@ class Room {
   }
 
   private async write(s: RoomSnapshot) {
-    await db.run(
+    const affected = await db.run(
       `UPDATE documents
           SET document_state = $1, content_text = $2, word_count = $3,
               title = $4, tags = $5, updated_at = $6
         WHERE id = $7`,
       [Buffer.from(s.state), s.text, s.words, s.title, JSON.stringify(s.tags), now(), this.id]
     );
+    if (affected !== 1) throw new Error("Document disappeared before persistence");
   }
 
   /** True when there are edits that have not been written yet. */
@@ -172,6 +179,10 @@ class Room {
    */
   persist(): Promise<void> {
     return this.saver.flush();
+  }
+
+  whenDurable(): Promise<void> {
+    return this.saver.whenDurable();
   }
 
   /** Fire-and-forget persist that never produces an unhandled rejection. */
@@ -222,7 +233,7 @@ export async function getRoom(id: string): Promise<Room> {
       return room;
     })();
     roomLoads.set(id, loading);
-    void loading.finally(() => roomLoads.delete(id));
+    void loading.then(() => roomLoads.delete(id), () => roomLoads.delete(id));
   }
 
   const room = await loading;
@@ -302,6 +313,7 @@ export function kickUser(docId: string, userId?: string) {
 
 /** Close every live socket a user has (their session was revoked: logout, password change, ...). */
 export function kickAllForUser(userId: string) {
+  workspacePresence.remove(userId);
   for (const room of rooms.values()) {
     for (const c of [...room.conns]) {
       if (c.data.userId === userId) c.close(4401, "session ended");
@@ -382,7 +394,10 @@ function scheduleClose(room: Room, delay = CLOSE_AFTER_MS) {
 
 function safeSend(c: Conn, msg: Uint8Array) {
   try {
-    c.sendBinary(msg);
+    if (c.data.closed) return;
+    if (c.getBufferedAmount?.() > 16 * 1024 * 1024 || c.sendBinary(msg) === 0) {
+      c.close(1013, "Slow connection; reconnect to synchronize");
+    }
   } catch {
     /* socket closing */
   }
@@ -390,6 +405,10 @@ function safeSend(c: Conn, msg: Uint8Array) {
 
 export async function onOpen(ws: Conn) {
   const room = await getRoom(ws.data.docId);
+  if (ws.data.closed) {
+    if (!room.conns.size) scheduleClose(room);
+    return;
+  }
   room.conns.add(ws);
 
   // Server -> client: sync step 1 so the client replies with what we are missing
@@ -413,7 +432,7 @@ export async function onOpen(ws: Conn) {
 export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
   if (typeof data === "string") return;
   const room = rooms.get(ws.data.docId);
-  if (!room) return;
+  if (!room || ws.data.closed || !room.conns.has(ws)) return;
   try {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     // Reject oversized WebSocket messages (defense in depth beyond Bun's maxPayloadLength)
@@ -424,7 +443,9 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
     const decoder = decoding.createDecoder(bytes);
     const type = decoding.readVarUint(decoder);
 
-    if (type === MSG_SYNC) {
+    if (type === MSG_HEARTBEAT) {
+      safeSend(ws, new Uint8Array([MSG_HEARTBEAT]));
+    } else if (type === MSG_SYNC) {
       const syncType = decoding.peekVarUint(decoder);
       // Viewers may *ask* for state (step 1) but never write (step 2 / update).
       if (ws.data.role === "viewer" && syncType !== syncProtocol.messageYjsSyncStep1) {
@@ -440,18 +461,31 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
       if (encoding.length(enc) > 1) safeSend(ws, encoding.toUint8Array(enc));
     } else if (type === MSG_ACK) {
       const sequence = decoding.readVarUint(decoder);
+      if (ws.data.ackPending) return; // one persistence fence per connection
+      ws.data.ackPending = true;
       // WebSocket frames are ordered: all edits before this fence have been applied.
       // Do not tell the browser it is saved until the database write also succeeds.
-      void room.persist().then(() => {
+      void room.whenDurable().then(() => {
         if (!room.conns.has(ws)) return;
         const enc = encoding.createEncoder();
         encoding.writeVarUint(enc, MSG_ACK);
         encoding.writeVarUint(enc, sequence);
         encoding.writeVarUint(enc, ws.data.role === "viewer" && ws.data.rejectedWrite ? 0 : 1);
         safeSend(ws, encoding.toUint8Array(enc));
-      }).catch(() => ws.close(1011, "Could not persist document"));
+      }).catch(() => ws.close(1011, "Could not persist document"))
+        .finally(() => { ws.data.ackPending = false; });
     } else if (type === MSG_AWARENESS) {
       const rawUpdate = decoding.readVarUint8Array(decoder);
+      // A browser session controls exactly one Awareness ID. Never allow it to remove,
+      // impersonate, or take ownership of a different tab's cursor.
+      if (rawUpdate.byteLength > 64 * 1024) { ws.close(1009, "Awareness too large"); return; }
+      const awarenessDecoder = decoding.createDecoder(rawUpdate);
+      if (decoding.readVarUint(awarenessDecoder) !== 1) { ws.close(1008, "Invalid Awareness owner"); return; }
+      const clientId = decoding.readVarUint(awarenessDecoder);
+      const conflict = clientId === room.doc.clientID ||
+        (ws.data.controlled.size > 0 && !ws.data.controlled.has(clientId)) ||
+        [...room.conns].some((other) => other !== ws && other.data.controlled.has(clientId));
+      if (conflict) { ws.close(1008, "Invalid Awareness owner"); return; }
       const sanitized = awarenessProtocol.modifyAwarenessUpdate(rawUpdate, (state) => {
         if (state && typeof state === "object") {
           const user = (state as Record<string, unknown>).user as Record<string, unknown> | undefined;
@@ -478,6 +512,7 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
 }
 
 export function onClose(ws: Conn) {
+  ws.data.closed = true;
   const room = rooms.get(ws.data.docId);
   if (!room) return;
   room.conns.delete(ws);

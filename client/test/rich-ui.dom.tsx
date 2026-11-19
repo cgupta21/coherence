@@ -43,6 +43,21 @@ const mediaServer = () =>
   installFetch((c) => (c.method === "POST" ? { media: { id: `m${seq++}`, name: "x", mime: "x", size: 4, url: "/api/media/x" } } : {}));
 
 async function main() {
+  await check("rapid edits batch previews while the shared content updates immediately", async () => {
+    const s = setup();
+    const m = await mount(s.el);
+    await settle(50);
+    const initialReports = s.reports.length;
+    await act(async () => {
+      for (let i = 0; i < 30; i++) ed().commands.insertContentAt(1, String.fromCharCode(65 + i % 26));
+      assert.equal(fragmentText(s.ydoc.getXmlFragment("default")).length, 30);
+      assert.equal(s.reports.length, initialReports, "summary work waits for a display frame");
+    });
+    await settle(50);
+    assert.equal(s.reports.length, initialReports + 1);
+    assert.equal(s.reports.at(-1)?.[0].length, 30);
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy();
+  });
   await check("font size changes only selected text, persists after reload and is kept in PDF output", async () => {
     const s = setup();
     const m = await mount(s.el);

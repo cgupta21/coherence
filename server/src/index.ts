@@ -105,6 +105,9 @@ const server = Bun.serve<ConnData>({
   },
   websocket: {
     maxPayloadLength: 16 * 1024 * 1024,
+    backpressureLimit: 16 * 1024 * 1024,
+    closeOnBackpressureLimit: true,
+    idleTimeout: 60,
     sendPings: true,
     open: (ws) => {
       if (shutdown.reason) ws.close(1012, "server restarting");

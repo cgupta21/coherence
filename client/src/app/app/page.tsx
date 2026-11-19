@@ -22,6 +22,7 @@ import { ApiError, NetworkError, api, type ActivityEntry, type ApiDoc, type Coll
 import { docCache, pendingCreates, wsCache, type LocalDoc } from "@/lib/offlineStore";
 import { dailyTimeline, relativeTime, timelineDayStart } from "@/lib/time";
 import { useCollabDoc } from "@/lib/sync/useCollabDoc";
+import { useWorkspacePresence } from "@/lib/sync/useWorkspacePresence";
 
 type WsInfo = { id: string; name: string; color: string };
 
@@ -326,6 +327,7 @@ function WorkspaceApp() {
   }, [documents, selectedDocId, filteredDocuments, inTrash]);
 
   const activeId = activeDocument?.id ?? null;
+  const workspacePeers = useWorkspacePresence(user?.id ?? null, activeId, isOnline);
   useEffect(() => {
     openDocRef.current = activeId;
   });
@@ -796,6 +798,7 @@ function WorkspaceApp() {
           onToggleCollapse={() => compact ? setCompactPanel(null) : setCollabCollapsed(!collabCollapsed)}
           status={collab.status}
           peers={collab.peers}
+          workspacePeers={workspacePeers}
           members={members}
           currentUserId={user.id}
           currentUserName={user.name}

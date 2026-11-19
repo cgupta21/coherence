@@ -14,6 +14,7 @@ class Socket {
   onmessage: ((e: { data: Uint8Array }) => void) | null = null;
   onerror = null;
   sent: Uint8Array[] = [];
+  bufferedAmount = 0;
   send(data: Uint8Array) { this.sent.push(data); }
   close() { this.readyState = 3; }
   open() { this.readyState = 1; this.onopen?.(); }
@@ -98,6 +99,44 @@ async function main() {
   staleMessage({ data: frame(3, (e) => encoding.writeVarUint(e, first)) });
   assert.equal(p.status, "offline"); assert.equal(p.pendingLocal, true);
   p.destroy(); doc.destroy(); server.destroy();
+  const slowDoc = new Y.Doc();
+  const transports: Socket[] = [];
+  const slow = new SyncProvider(slowDoc, { getUrl: () => "ws://test",
+    createSocket: () => { const socket = new Socket(); transports.push(socket); return socket as unknown as WebSocket; },
+  });
+  slow.connect(); await tick();
+  transports[0].open();
+  slow.awareness.setLocalState({ user: { id: "u", name: "User" }, editing: false });
+  const awarenessFrames = () => transports[0].sent.filter((data) => decoding.readVarUint(decoding.createDecoder(data)) === 1);
+  const initialFrames = awarenessFrames().length;
+  for (let i = 0; i < 100; i++) slow.awareness.setLocalStateField("cursor", { anchor: i, head: i });
+  await tick(70);
+  assert.equal(awarenessFrames().length, initialFrames + 1, "100 cursor moves share one latest-state broadcast");
+  slow.awareness.setLocalStateField("editing", true);
+  assert.equal(awarenessFrames().length, initialFrames + 2, "editing status propagates immediately");
+  transports[0].bufferedAmount = 17 * 1024 * 1024;
+  slowDoc.getText("local").insert(0, "retained through backpressure");
+  assert.equal(transports[0].readyState, 3, "slow socket is closed instead of growing its queue");
+  assert.equal(slow.pendingLocal, true);
+  assert.equal(slowDoc.getText("local").toString(), "retained through backpressure");
+  assert.equal(transports[0].onmessage, null, "retired socket listeners are detached");
+  slow.destroy(); slowDoc.destroy();
+  const heartbeatDoc = new Y.Doc();
+  const heartbeatSocket = new Socket();
+  const heartbeatProvider = new SyncProvider(heartbeatDoc, {
+    getUrl: () => "ws://heartbeat", createSocket: () => heartbeatSocket as unknown as WebSocket,
+    heartbeatIntervalMs: 20, heartbeatTimeoutMs: 200,
+  });
+  heartbeatProvider.connect(); await tick(); heartbeatSocket.open();
+  await tick(60);
+  assert.ok(heartbeatSocket.sent.some((data) => data[0] === 4), "idle clients request an application heartbeat");
+  heartbeatSocket.receive(new Uint8Array([4]));
+  heartbeatDoc.getText("local").insert(0, "blackhole draft");
+  await tick(260);
+  assert.equal(heartbeatSocket.readyState, 3, "a blackholed OPEN socket is retired automatically");
+  assert.equal(heartbeatProvider.pendingLocal, true);
+  assert.equal(heartbeatDoc.getText("local").toString(), "blackhole draft");
+  heartbeatProvider.destroy(); heartbeatDoc.destroy();
   console.log("Provider stale connections, two-way handshake, durable acknowledgements and pending input: ALL PASSED");
 }
 main().catch((error) => { console.error(error); process.exit(1); });

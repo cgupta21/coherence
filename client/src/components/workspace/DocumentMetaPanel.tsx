@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState, useSyncExternalStore } from "react";
 import {
   Users,
   Activity,
@@ -11,6 +11,7 @@ import type { SyncStatus } from "@/lib/sync/SyncProvider";
 import type { SyncProvider } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
 import type { Collaborator } from "@/lib/api";
+import type { WorkspacePeer } from "@/lib/sync/useWorkspacePresence";
 import { ChatPanel } from "./ChatPanel";
 import { UserAvatar } from "@/components/common/UserAvatar";
 
@@ -30,6 +31,7 @@ interface DocumentMetaPanelProps {
   onToggleCollapse?: () => void;
   status: SyncStatus;
   peers: Peer[];
+  workspacePeers?: WorkspacePeer[];
   members: Collaborator[];
   currentUserId: string;
   currentUserName: string;
@@ -55,6 +57,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   onToggleCollapse,
   status,
   peers,
+  workspacePeers = [],
   members,
   currentUserId,
   currentUserName,
@@ -79,6 +82,10 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   const TERRA = "#B86B3C";
   const GREY = "#98958A";
   const meOnline = status === "synced" || status === "syncing";
+  const subscribe = useCallback((notify: () => void) => provider?.subscribe(notify) ?? (() => {}), [provider]);
+  const presenceSnapshot = useSyncExternalStore(subscribe, () => provider?.getSnapshot() ?? null, () => null);
+  const meState = presenceSnapshot?.awarenessStates.find(([id]) => id === provider?.doc.clientID)?.[1];
+  const meAway = !!meState?.away;
 
   // Deduplicate remote active peers by unique userId (excluding self)
   const activeRemoteUsers = new Map<string, {
@@ -88,6 +95,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
     color: string;
     editing: boolean;
     typing: boolean;
+    away: boolean;
   }>();
 
   for (const p of peers) {
@@ -101,11 +109,13 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
         color: p.color || colorFor(p.userId),
         editing: !!p.editing,
         typing: !!p.typing,
+        away: !!p.away,
       });
     } else {
       if (existing.avatar === undefined && p.avatar !== undefined) existing.avatar = p.avatar;
       if (p.editing) existing.editing = true;
       if (p.typing) existing.typing = true;
+      existing.away = existing.away && !!p.away;
     }
   }
 
@@ -132,7 +142,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   }
 
   // Active count: current user (if online) + unique active remote collaborators
-  const activeCount = (meOnline ? 1 : 0) + activeRemoteUsers.size;
+  const activeCount = (meOnline && !meAway ? 1 : 0) + [...activeRemoteUsers.values()].filter((peer) => !peer.away).length;
 
   // Build the complete collaborator list:
   // 1. Current user ("You")
@@ -143,17 +153,17 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       key: "me",
       name: `${currentUserName.split(" ")[0] || "You"} (You)`,
       avatar: currentUserAvatar,
-      status: meOnline ? "Online" : status === "connecting" ? "Connecting…" : "Offline",
+      status: meOnline ? (meAway ? "Away" : meState?.editing ? "Editing..." : "Online · Viewing") : status === "connecting" ? "Connecting…" : "Offline",
       color: colorFor(currentUserId),
-      dot: meOnline ? GREEN : GREY,
+      dot: meOnline && !meAway ? meState?.editing ? TERRA : GREEN : GREY,
     },
     ...Array.from(activeRemoteUsers.values()).map((p) => ({
       key: `user-${p.userId}`,
       name: p.name,
       avatar: p.avatar !== undefined ? p.avatar : membersById.get(p.userId)?.avatar,
-      status: p.editing ? "Editing..." : "Online",
+      status: p.away ? "Away" : p.editing ? "Editing..." : "Online · Viewing",
       color: p.color,
-      dot: p.editing ? TERRA : GREEN,
+      dot: p.away ? GREY : p.editing ? TERRA : GREEN,
     })),
     ...(Array.from(knownUsers.values()) as KnownUser[])
       .filter((u: KnownUser) => !activeRemoteUsers.has(u.userId))
@@ -161,9 +171,11 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
         key: `offline-${u.userId}`,
         name: u.name,
         avatar: u.avatar,
-        status: "Offline",
+        status: workspacePeers.some((peer) => peer.userId === u.userId)
+          ? workspacePeers.find((peer) => peer.userId === u.userId)?.away ? "Away · Workspace" : "Online · Workspace"
+          : "Offline",
         color: u.color,
-        dot: GREY,
+        dot: workspacePeers.some((peer) => peer.userId === u.userId && !peer.away) ? GREEN : GREY,
       })),
   ];
 

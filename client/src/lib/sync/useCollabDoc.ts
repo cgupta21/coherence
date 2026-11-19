@@ -6,6 +6,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import { SyncProvider, type SyncSnapshot, type SyncStatus } from "./SyncProvider";
 import { WS_URL } from "@/lib/config";
 import { ApiError, api, type User } from "@/lib/api";
+import { trackDocumentPresence } from "./presence";
 
 export interface Peer {
   clientId: number;
@@ -14,6 +15,7 @@ export interface Peer {
   avatar?: string | null;
   color: string;
   editing: boolean;
+  away?: boolean;
   /** path of the file this person has open (code workspaces) */
   file?: string;
   typing?: boolean;
@@ -31,11 +33,13 @@ export interface Peer {
   sheetEditing?: { sheetId: string; r: number; c: number; value: string } | null;
 }
 
-const PALETTE = ["#D8C7A5", "#7A8B6F", "#5C7A9A", "#B86B3C", "#9A5C7A", "#6F8B8B"];
 export const colorFor = (id: string) => {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return PALETTE[h % PALETTE.length];
+  // A six-color palette repeated frequently with ten collaborators. Hash across RGB
+  // values while keeping colors bright enough for carets in both themes.
+  return "#" + [80 + h % 130, 80 + (h >>> 8) % 130, 80 + (h >>> 16) % 130]
+    .map((channel) => channel.toString(16).padStart(2, "0")).join("");
 };
 
 interface Core {
@@ -185,6 +189,7 @@ export function useCollabDoc(opts: {
   }, [core, forcedOffline]);
 
   const provider = core?.provider ?? null;
+  useEffect(() => provider ? trackDocumentPresence(provider.awareness) : undefined, [provider]);
   const subscribe = useCallback((cb: () => void) => (provider ? provider.subscribe(cb) : EMPTY()), [provider]);
   const snapshot = useSyncExternalStore(
     subscribe,
@@ -239,9 +244,10 @@ export function useCollabDoc(opts: {
         name: peerName,
         avatar: typeof u?.avatar === "string" || u?.avatar === null ? u.avatar : undefined,
         color: peerColor,
-        editing: !!raw.editing,
+        editing: !raw.away && !!raw.editing,
+        away: !!raw.away,
         file: typeof raw.file === "string" ? raw.file : undefined,
-        typing: !!raw.typing,
+        typing: !raw.away && !!raw.typing,
         slide: typeof raw.slide === "string" ? raw.slide : undefined,
         selected: typeof raw.selected === "string" ? raw.selected : null,
         editingElement: typeof raw.editing === "string" ? raw.editing : null,

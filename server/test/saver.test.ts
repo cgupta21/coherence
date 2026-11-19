@@ -36,6 +36,39 @@ function fakeDb(latencies: number[], failures = new Set<number>()) {
 }
 
 describe("SerialSaver", () => {
+  test("ten durability fences share one batch and wait for the actual database write", async () => {
+    const db = fakeDb([20]);
+    let version = 0;
+    const saver = new SerialSaver<number>({ snapshot: () => version, write: db.write, delayMs: 30 });
+    let acknowledged = 0;
+    const fences: Promise<void>[] = [];
+    for (let i = 0; i < 10; i++) {
+      version++;
+      saver.markDirty();
+      fences.push(saver.whenDurable().then(() => { acknowledged++; }));
+    }
+    await sleep(10);
+    expect(acknowledged).toBe(0);
+    expect(db.calls).toBe(0);
+    await Promise.all(fences);
+    expect(acknowledged).toBe(10);
+    expect(db.calls).toBe(1);
+    expect(db.stored).toBe(10);
+    saver.close();
+  });
+
+  test("failed batches reject durability fences and retain changes for retry", async () => {
+    const db = fakeDb([1, 1], new Set([1]));
+    const saver = new SerialSaver({ snapshot: () => 7, write: db.write, delayMs: 5, retryMs: 10 });
+    saver.markDirty();
+    await expect(saver.whenDurable()).rejects.toThrow("failed");
+    expect(saver.dirty).toBe(true);
+    await saver.whenDurable();
+    expect(db.stored).toBe(7);
+    expect(db.maxActive).toBe(1);
+    saver.close();
+  });
+
   test("REGRESSION: an older snapshot can never overwrite a newer one, even if the first write is the slowest", async () => {
     // First write takes 80 ms, later ones 1 ms: with unserialised writes the OLD value lands last.
     const db = fakeDb([80, 1, 1, 1]);
