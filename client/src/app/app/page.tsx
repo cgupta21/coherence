@@ -25,6 +25,12 @@ import { useCollabDoc } from "@/lib/sync/useCollabDoc";
 
 type WsInfo = { id: string; name: string; color: string };
 
+function mergeActivity(previous: ActivityEntry[], incoming: ActivityEntry[]) {
+  const entries = new Map<string, ActivityEntry>();
+  for (const entry of [...previous, ...incoming]) entries.set(entry.id === undefined ? JSON.stringify([entry.text, entry.at]) : `id:${entry.id}`, entry);
+  return [...entries.values()].sort((a, b) => b.at - a.at || (b.id ?? 0) - (a.id ?? 0));
+}
+
 const toItem = (d: LocalDoc, now: number): DocumentItem => ({
   id: d.id,
   title: d.title,
@@ -84,6 +90,11 @@ function WorkspaceApp() {
   const beforeFocus = useRef({ sidebar: false, list: false, collab: false });
   const [clock, setClock] = useState(0);
   const [activityServer, setActivityServer] = useState<ActivityEntry[]>([]);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const [activityLoadingOlder, setActivityLoadingOlder] = useState(false);
+  const activityEpoch = useRef(0);
+  const activityExhausted = useRef(false);
+  const activityLoadingEpoch = useRef<number | null>(null);
   const [localEvents, setLocalEvents] = useState<ActivityEntry[]>([]);
   const [members, setMembers] = useState<Collaborator[]>([]);
   const [rightPanelTab, setRightPanelTab] = useState<"collab" | "chat">("collab");
@@ -334,13 +345,23 @@ function WorkspaceApp() {
   });
 
   // activity + member list for the open document
+  useEffect(() => {
+    activityEpoch.current++;
+    activityExhausted.current = false;
+    activityLoadingEpoch.current = null;
+    setActivityServer([]); setLocalEvents([]); setActivityHasMore(false); setActivityLoadingOlder(false);
+  }, [activeId]);
   const refreshSide = useCallback(async () => {
     if (!activeId || !isOnline || activeDocument?.pendingCreate) {
       return;
     }
+    const epoch = activityEpoch.current;
     try {
       const [a, c] = await Promise.all([api.activity(activeId), api.collaborators(activeId)]);
-      setActivityServer(a.activity);
+      if (epoch !== activityEpoch.current || openDocRef.current !== activeId) return;
+      setActivityServer((current) => mergeActivity(current, a.activity));
+      if (!a.hasMore) activityExhausted.current = true;
+      setActivityHasMore(!!a.hasMore && !activityExhausted.current);
       setMembers(c.collaborators);
       const collaboratorCount = c.collaborators.filter((member) => member.role !== "owner").length;
       setDocs((prev) => prev.map((doc) => doc.id === activeId && doc.collaboratorCount !== collaboratorCount ? { ...doc, collaboratorCount } : doc));
@@ -350,12 +371,30 @@ function WorkspaceApp() {
   }, [activeId, isOnline, activeDocument?.pendingCreate]);
 
   useEffect(() => {
-    setActivityServer([]);
     setMembers([]);
     refreshSide();
     const t = setInterval(refreshSide, 20_000);
     return () => clearInterval(t);
   }, [refreshSide]);
+
+  const loadOlderActivity = useCallback(async () => {
+    if (!activeId || !isOnline || !activityHasMore || activityLoadingEpoch.current !== null) return;
+    const oldest = activityServer.at(-1)?.id;
+    if (oldest === undefined) return;
+    const epoch = activityEpoch.current;
+    activityLoadingEpoch.current = epoch; setActivityLoadingOlder(true);
+    try {
+      const result = await api.activity(activeId, oldest);
+      if (epoch !== activityEpoch.current || openDocRef.current !== activeId) return;
+      setActivityServer((current) => mergeActivity(current, result.activity));
+      if (!result.hasMore) activityExhausted.current = true;
+      setActivityHasMore(!!result.hasMore && !activityExhausted.current);
+    } catch (err) {
+      if (epoch === activityEpoch.current) showToast(err instanceof Error ? err.message : "Could not load older activity");
+    } finally {
+      if (activityLoadingEpoch.current === epoch) { activityLoadingEpoch.current = null; setActivityLoadingOlder(false); }
+    }
+  }, [activeId, isOnline, activityHasMore, activityServer, showToast]);
 
   // log connectivity changes in the sync timeline + refresh once synced
   const prevStatus = useRef(collab.status);
@@ -379,7 +418,6 @@ function WorkspaceApp() {
     () =>
       [...localEvents, ...activityServer]
         .sort((a, b) => b.at - a.at)
-        .slice(0, 8)
         .map((a) => ({ who: a.text, time: relativeTime(a.at, clock) })),
     [localEvents, activityServer, clock]
   );
@@ -748,6 +786,9 @@ function WorkspaceApp() {
           currentUserName={user.name}
           currentUserAvatar={user.avatar}
           activity={activity}
+          activityHasMore={activityHasMore}
+          activityLoadingOlder={activityLoadingOlder}
+          onLoadOlderActivity={loadOlderActivity}
           docId={activeDocument?.id}
           role={activeDocument?.role}
           provider={collab.provider}

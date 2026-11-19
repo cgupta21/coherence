@@ -43,3 +43,8 @@ To apply it manually:
 ```bash
 psql "$DATABASE_URL" -f db/schema.sql
 ```
+
+Activity history uses `GET /api/docs/:id/activity?before=<activity-id>&limit=50`.
+The endpoint returns `activity` with stable IDs and `hasMore`; its default page
+size is 50 and its maximum is 100. The cursor is scoped to the document, and
+pagination orders equal-time events by ID to avoid skipping or duplicating rows.

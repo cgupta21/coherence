@@ -54,6 +54,8 @@ const sharedMembers = new Map<string, { userId: string; name: string; email: str
 ]);
 let trash: typeof docs = [];
 let failCreate = false;
+let activityHistoryEnabled = false;
+const timelineHistory = Array.from({ length: 60 }, (_, index) => ({ id: 60 - index, text: `History event ${60 - index}`, at: 1_700_000_000_000 - index * 1000 }));
 const calls = installFetch((c) => {
   const url = c.url.replace("http://localhost:4000", "");
   if (url === "/api/me") return { user };
@@ -82,7 +84,12 @@ const calls = installFetch((c) => {
     return { doc: d };
   }
   if (c.method === "PATCH") return { doc: docs[0] };
-  if (url.endsWith("/activity")) return { activity: [] };
+  if (/\/activity(?:\?|$)/.test(url)) {
+    if (!activityHistoryEnabled) return { activity: [], hasMore: false };
+    const cursor = new URL(c.url, "http://localhost:4000").searchParams.get("before");
+    const rows = cursor ? timelineHistory.filter((entry) => entry.id < Number(cursor)) : timelineHistory;
+    return { activity: rows.slice(0, 50), hasMore: rows.length > 50 };
+  }
   const sharing = /^\/api\/docs\/([^/]+)\/collaborators(?:\/([^/]+))?$/.exec(url);
   if (sharing) {
     const [, id, target] = sharing;
@@ -125,6 +132,19 @@ async function main() {
   );
   await settle(400);
   const c = m.container;
+
+  await check("the full app shows activity beyond eight entries and loads older history", async () => {
+    activityHistoryEnabled = true;
+    await click(qa(c, "h3").find((element) => element.textContent === "Compiler project")!); await settle(50);
+    await click(qa(c, "h3").find((element) => element.textContent === "Meeting notes")!); await settle(80);
+    const timeline = mustLabel(c, "Collaborators and sync timeline");
+    assert.ok(Array.from(timeline.querySelectorAll("p")).some((entry) => entry.textContent === "History event 11"), "the page must not truncate the server's first page to eight entries");
+    const older = Array.from(timeline.querySelectorAll("button")).find((button) => button.textContent === "Load older activity")!;
+    await click(older); await settle(50);
+    assert.ok(Array.from(timeline.querySelectorAll("p")).some((entry) => entry.textContent === "History event 1"));
+    assert.equal(Array.from(timeline.querySelectorAll("button")).some((button) => button.textContent === "Load older activity"), false);
+    activityHistoryEnabled = false;
+  });
 
   await check("failed creation keeps the local document and retry queue", async () => {
     failCreate = true;

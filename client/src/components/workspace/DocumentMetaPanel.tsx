@@ -35,6 +35,9 @@ interface DocumentMetaPanelProps {
   currentUserName: string;
   currentUserAvatar?: string | null;
   activity: { who: string; time: string }[];
+  activityHasMore?: boolean;
+  activityLoadingOlder?: boolean;
+  onLoadOlderActivity?: () => void;
   docId?: string;
   role?: "owner" | "editor" | "viewer";
   provider?: SyncProvider | null;
@@ -57,6 +60,9 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   currentUserName,
   currentUserAvatar,
   activity,
+  activityHasMore = false,
+  activityLoadingOlder = false,
+  onLoadOlderActivity,
   docId,
   role = "viewer",
   provider = null,
@@ -331,7 +337,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
           />
         </div>
       ) : (
-        <div className="panel-scroll flex-1 min-h-0 overflow-y-auto">
+        <div role="region" aria-label="Collaborators and sync timeline" tabIndex={0} className="panel-scroll flex-1 min-h-0 overflow-y-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#B86B3C]">
           {/* Collaborators Header */}
           <div
             className={`p-4 border-b ${
@@ -425,6 +431,10 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
                 </div>
               ))}
             </div>
+            {activityHasMore && onLoadOlderActivity && <button type="button" disabled={!isOnline || activityLoadingOlder}
+              onClick={onLoadOlderActivity} className="mt-4 w-full rounded-lg border border-[#B86B3C]/30 px-3 py-2 text-xs text-[#B86B3C] disabled:opacity-50">
+              {activityLoadingOlder ? "Loading activity…" : "Load older activity"}
+            </button>}
           </div>
 
         </div>

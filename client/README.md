@@ -24,3 +24,9 @@ has no duplicate Chat button, and the Mentions bar and notification inbox are
 not displayed. Mention suggestions and highlighting remain inside chat.
 
 Verification: `bun run test:mentions` and `bun run test:sync`.
+
+## Sync timeline
+
+The collaborators panel displays the full loaded activity history instead of
+truncating it to eight entries. Scroll down and choose **Load older activity**
+to fetch another page. Loaded history stays visible as the panel refreshes.

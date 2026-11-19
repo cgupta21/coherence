@@ -1209,15 +1209,22 @@ route("GET", "/api/docs/:id/media", true, async ({ user, params }) => {
 });
 
 // --- activity (ER: performs / logs) ---
-route("GET", "/api/docs/:id/activity", true, async ({ user, params }) => {
+route("GET", "/api/docs/:id/activity", true, async ({ user, params, url }) => {
   await getDocFor(params[0], user!.id);
+  const before = url.searchParams.get("before");
+  const limit = Number(url.searchParams.get("limit") ?? 50);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw bad("Activity limit must be between 1 and 100");
+  if (before && (!/^\d+$/.test(before) || !Number.isSafeInteger(Number(before)) || Number(before) < 1)) throw bad("Invalid activity cursor");
+  const cursor = before ? await db.get<{ id: number; created_at: number }>("SELECT id, created_at FROM activity WHERE doc_id = $1 AND id = $2", [params[0], Number(before)]) : null;
+  if (before && !cursor) throw notFound("Activity not found");
   const rows = await db.query(
-    `SELECT action AS text, created_at AS at
+    `SELECT id, action AS text, created_at AS at
        FROM activity WHERE doc_id = $1
-      ORDER BY created_at DESC, id DESC LIMIT 12`,
-    [params[0]]
+        AND ($2::bigint IS NULL OR (created_at, id) < ($2, $3))
+      ORDER BY created_at DESC, id DESC LIMIT $4`,
+    [params[0], cursor?.created_at ?? null, cursor?.id ?? 0, limit + 1]
   );
-  return { activity: rows };
+  return { activity: rows.slice(0, limit), hasMore: rows.length > limit };
 });
 
 // --- chat (persisted in PostgreSQL) ---
