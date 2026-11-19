@@ -73,7 +73,7 @@
 @media (max-width: 1279px) {
   .workspace-panel { display: none; }
   .workspace-panel-open { display: block; position: fixed; inset: 0; z-index: 80; }
-  .workspace-panel-content { position: absolute; inset: 0 auto 0 0; width: min(360px, calc(100vw - 24px)); display: flex; flex-direction: column; box-shadow: 0 0 60px #0006; padding-bottom: env(safe-area-inset-bottom); }
+  .workspace-panel-content { position: absolute; inset: 0 auto 0 0; width: min(360px, calc(100vw - 24px)); display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: 0 0 60px #0006; padding-bottom: env(safe-area-inset-bottom); }
   .workspace-panel[data-side="right"] .workspace-panel-content { inset: 0 0 0 auto; }
   .workspace-panel-content > aside, .workspace-panel-content > div:last-child { width: 100% !important; max-width: 100% !important; flex: 1; min-height: 0; }
   .workspace-panel-content > aside { display: flex; }
@@ -124,6 +124,16 @@ h2,
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Keep long side-panel content reachable instead of hiding its scrollbar. */
+.panel-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 107, 60, 0.6) transparent;
+}
+.panel-scroll::-webkit-scrollbar { display: block; width: 6px; height: 6px; }
+.panel-scroll::-webkit-scrollbar-track { background: transparent; }
+.panel-scroll::-webkit-scrollbar-thumb { background: rgba(184, 107, 60, 0.6); border-radius: 3px; }
 
 /* Visible subtle scrollbar for scrollable toolbars and tab strips */
 .toolbar-scroll {

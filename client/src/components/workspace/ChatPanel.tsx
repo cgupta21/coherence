@@ -471,7 +471,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
   return (
     <div
-      className={`flex flex-col h-full min-w-0 select-text transition-colors duration-200 ${
+      className={`flex flex-col h-full min-h-0 min-w-0 overflow-hidden select-text transition-colors duration-200 ${
         isLight ? "bg-[#EDE9E1] text-[#1E1F1D]" : "bg-[#141513] text-[#F1EBDD]"
       }`}
     >
@@ -513,7 +513,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       <div
         ref={listRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 py-3 space-y-3.5 min-w-0"
+        className="panel-scroll flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3.5 min-w-0"
       >
         {/* Load older button */}
         {hasMore && (

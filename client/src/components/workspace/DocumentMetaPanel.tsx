@@ -245,7 +245,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
 
   return (
     <aside
-      className={`w-[230px] 2xl:w-[260px] shrink-0 border-l hidden xl:flex flex-col h-full select-none transition-all duration-200 ${
+      className={`w-[230px] 2xl:w-[260px] shrink-0 border-l hidden xl:flex flex-col h-full min-h-0 overflow-hidden select-none transition-all duration-200 ${
         isLight
           ? "border-[rgba(0,0,0,0.08)] bg-[#EDE9E1] text-[#1E1F1D]"
           : "border-[rgba(241,235,221,0.06)] bg-[#141513] text-[#F1EBDD]"
@@ -315,7 +315,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
       </div>
 
       {tab === "chat" && docId ? (
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           <ChatPanel
             key={docId}
             docId={docId}
@@ -331,7 +331,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
           />
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto flex flex-col min-h-0">
+        <div className="panel-scroll flex-1 min-h-0 overflow-y-auto">
           {/* Collaborators Header */}
           <div
             className={`p-4 border-b ${
@@ -387,11 +387,7 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
           </div>
 
           {/* Realtime Activity Stream */}
-          <div
-            className={`p-4 border-b ${
-              isLight ? "border-[rgba(0,0,0,0.08)]" : "border-[rgba(241,235,221,0.06)]"
-            }`}
-          >
+          <div className="p-4">
             <div className="flex items-center gap-1.5 text-[12px] font-semibold mb-3 sora">
               <Activity className="h-3.5 w-3.5 text-[#7A8B6F]" />
               <span>Sync Timeline</span>
