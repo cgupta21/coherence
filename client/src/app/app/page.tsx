@@ -13,7 +13,6 @@ import { CreateWorkspaceDialog } from "@/components/workspace/CreateWorkspaceDia
 import { DocumentBrowser } from "@/components/workspace/DocumentBrowser";
 import { DocumentEditor } from "@/components/workspace/DocumentEditor";
 import { DocumentMetaPanel } from "@/components/workspace/DocumentMetaPanel";
-import { NotificationInbox } from "@/components/workspace/NotificationInbox";
 import { Toast } from "@/components/common/Toast";
 import { useAppDialog } from "@/components/common/AppDialog";
 import { DocCategory, DocumentItem, WorkspaceFolder } from "@/types/workspace";
@@ -71,7 +70,6 @@ function WorkspaceApp() {
   const [currentTab, setCurrentTab] = useState<string>("all");
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
   const [selectedDocId, setSelectedDocId] = useState<string>("");
-  const [chatTarget, setChatTarget] = useState<{ docId: string; messageId: string; nonce: number }>();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
@@ -644,16 +642,6 @@ function WorkspaceApp() {
         </div>
       )}
 
-      <div className={`flex shrink-0 items-center justify-end border-b px-3 ${isLight ? "border-black/10 bg-white" : "border-white/10 bg-[#171816]"}`}>
-        <NotificationInbox key={user.id} isOnline={isOnline} isLight={isLight} onNotify={showToast} onOpen={(docId, messageId) => {
-          void api.getDoc(docId).then(({ doc }) => {
-            setDocs((current) => [doc, ...current.filter((item) => item.id !== doc.id)]);
-            setCurrentTab("all"); setSelectedWorkspace(""); setSearchQuery(""); setSelectedDocId(docId);
-            setCollabCollapsed(false); setRightPanelTab("chat"); setCompactPanel(compact ? "people" : null);
-            setChatTarget({ docId, messageId, nonce: Date.now() });
-          }).catch((err) => showToast(err instanceof Error ? err.message : "Could not open mentioned document"));
-        }} />
-      </div>
       <header className={`flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-2 xl:hidden ${isLight ? "border-black/10 bg-white" : "border-white/10 bg-[#171816]"}`}>
         <div className="flex items-center gap-1">
           <button aria-label="Open workspace navigation" aria-expanded={compactPanel === "navigation"} onClick={() => setCompactPanel("navigation")} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-[#B86B3C]/10"><Menu className="h-5 w-5" /></button>
@@ -745,13 +733,6 @@ function WorkspaceApp() {
               : "Select an existing document or create a new one."
           }
           onMembersChanged={refreshSide}
-          unreadCount={unreadChatCount}
-          onOpenChat={() => {
-            setCollabCollapsed(false);
-            setRightPanelTab("chat");
-            if (compact) setCompactPanel("people");
-          }}
-          onUnreadChanged={setUnreadChatCount}
         />
         </div>
         <WorkspacePanel label="People & chat" side="right" open={compactPanel === "people"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
@@ -775,7 +756,6 @@ function WorkspaceApp() {
           activeTab={rightPanelTab}
           onTabChange={setRightPanelTab}
           onUnreadChanged={setUnreadChatCount}
-          focusRequest={chatTarget?.docId === activeDocument?.id ? chatTarget : undefined}
         />
         </WorkspacePanel>
       </div>

@@ -43,7 +43,6 @@ interface DocumentMetaPanelProps {
   activeTab?: "collab" | "chat";
   onTabChange?: (tab: "collab" | "chat") => void;
   onUnreadChanged?: (count: number) => void;
-  focusRequest?: { messageId: string; nonce: number };
 }
 
 export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
@@ -66,7 +65,6 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
   activeTab,
   onTabChange,
   onUnreadChanged,
-  focusRequest,
 }) => {
   const [internalTab, setInternalTab] = useState<"collab" | "chat">("collab");
   const tab = activeTab ?? internalTab;
@@ -330,7 +328,6 @@ export const DocumentMetaPanel: React.FC<DocumentMetaPanelProps> = ({
             isOnline={isOnline}
             isLight={isLight}
             onUnreadChanged={onUnreadChanged}
-            focusRequest={focusRequest}
           />
         </div>
       ) : (

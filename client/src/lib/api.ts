@@ -188,7 +188,6 @@ export interface ChatHistoryResponse {
 }
 
 export interface ChatMember { userId: string; name: string; email: string; username: string }
-export interface MentionNotification { id: string; docId: string; messageId: string; actorName: string; docTitle: string; body: string; createdAt: number; readAt: number | null }
 
 // ---------- endpoints ----------
 export const api = {
@@ -239,9 +238,6 @@ export const api = {
   activity: (id: string) => request<{ activity: ActivityEntry[] }>(`/api/docs/${id}/activity`),
 
   chatMembers: (docId: string) => request<{ members: ChatMember[] }>(`/api/docs/${docId}/chat/members`),
-  chatMessage: (docId: string, messageId: string) => request<{ message: ChatMessage }>(`/api/docs/${docId}/chat/messages/${messageId}`),
-  notifications: (before?: string) => request<{ notifications: MentionNotification[]; hasMore: boolean; unreadCount: number }>(`/api/notifications${before ? `?before=${encodeURIComponent(before)}` : ""}`),
-  readNotifications: (id?: string) => request<{ ok: true }>("/api/notifications/read", "POST", { id }),
 
   getChat: (docId: string, opts?: { before?: string; after?: string; limit?: number }) => {
     const params = new URLSearchParams();

@@ -34,7 +34,6 @@ export interface ChatPanelProps {
   isLight: boolean;
   onUnreadChanged?: (count: number) => void;
   onClose?: () => void;
-  focusRequest?: { messageId: string; nonce: number };
 }
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/g;
@@ -127,7 +126,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   isLight,
   onUnreadChanged,
   onClose,
-  focusRequest,
 }) => {
   const { confirmDialog, showMessage, dialog } = useAppDialog(isLight);
   const [messages, setMessages] = useState<ClientMessage[]>([]);
@@ -139,8 +137,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [members, setMembers] = useState<ChatMember[]>([]);
-  const [focusedMessage, setFocusedMessage] = useState<ChatMessage>();
-  const [focusError, setFocusError] = useState("");
 
   const listRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
@@ -155,14 +151,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     load(); const timer = setInterval(load, 30_000); window.addEventListener("focus", load);
     return () => { cancelled = true; clearInterval(timer); window.removeEventListener("focus", load); };
   }, [docId, isOnline]);
-  useEffect(() => {
-    let cancelled = false;
-    setFocusedMessage(undefined); setFocusError("");
-    if (focusRequest && isOnline) void api.chatMessage(docId, focusRequest.messageId).then((result) => {
-      if (!cancelled) setFocusedMessage(result.message);
-    }).catch((err) => { if (!cancelled) setFocusError(err instanceof Error ? err.message : "Could not open mentioned message"); });
-    return () => { cancelled = true; };
-  }, [docId, focusRequest, isOnline]);
 
   // Keep callback refs fresh
   const onUnreadRef = useRef(onUnreadChanged);
@@ -262,7 +250,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       if ((event.message?.docId ?? event.docId) !== docId) return;
       if (event.type === "message" && event.message) {
         const incoming = event.message;
-        setFocusedMessage((current) => current?.id === incoming.id ? incoming : current);
         setMessages((prev) => {
           const existingIdx = prev.findIndex((m) => m.id === incoming.id);
           if (existingIdx !== -1) {
@@ -280,14 +267,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         }
       } else if (event.type === "edit" && event.message) {
         const updated = event.message;
-        setFocusedMessage((current) => current?.id === updated.id ? updated : current);
         setMessages((prev) =>
           prev.map((m) => (m.id === updated.id ? { ...m, ...updated, localStatus: "sent" } : m))
         );
       } else if (event.type === "delete" && event.messageId) {
         const mid = event.messageId;
         const delAt = event.deletedAt || Date.now();
-        setFocusedMessage((current) => current?.id === mid ? undefined : current);
         setMessages((prev) =>
           prev.map((m) => (m.id === mid ? { ...m, text: "", deletedAt: delAt, localStatus: "sent" } : m))
         );
@@ -448,7 +433,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     if (!trimmed) return;
     try {
       const res = await api.editChat(docId, messageId, trimmed);
-      setFocusedMessage((current) => current?.id === messageId ? res.message : current);
       setMessages((prev) =>
         prev.map((m) => (m.id === messageId ? { ...m, ...res.message, localStatus: "sent" } : m))
       );
@@ -464,7 +448,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     if (!(await confirmDialog({ title: "Delete message?", description: "This message will be removed from the conversation for everyone.", confirmLabel: "Delete message", danger: true }))) return;
     try {
       await api.deleteChat(docId, messageId);
-      setFocusedMessage((current) => current?.id === messageId ? undefined : current);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === messageId ? { ...m, text: "", deletedAt: Date.now(), localStatus: "sent" } : m
@@ -517,12 +500,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </button>
         )}
       </div>
-
-      {focusError && <p role="alert" className="px-4 py-2 text-xs text-red-500">{focusError}</p>}
-      {focusedMessage && <section aria-label="Mentioned message" className="mx-3 my-2 max-h-44 shrink-0 overflow-y-auto rounded-xl border border-[#B86B3C]/50 bg-[#B86B3C]/10 p-3">
-        <div className="flex justify-between gap-2 text-xs"><strong>Mentioned message · {focusedMessage.userName}</strong><button aria-label="Dismiss mentioned message" onClick={() => setFocusedMessage(undefined)}><X className="h-3.5 w-3.5" /></button></div>
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm">{renderMessageContent(focusedMessage.text, isLight, members)}</p>
-      </section>}
 
       {/* Offline banner */}
       {!isOnline && (

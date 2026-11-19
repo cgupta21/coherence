@@ -83,7 +83,7 @@ psql "$DATABASE_URL" -f server/db/schema.sql
 - Import keeps text boxes, simple shapes, pictures and solid backgrounds. Tables, charts, SmartArt, groups and gradients are skipped (you get a message).
 
 ## Document Chat & Real-Time Discussion
-- **Universal:** Available in all 5 document kinds via the right panel **Chat** tab or header **Chat** button (opens an overlay drawer in Focus mode or when right panel is collapsed).
+- **Universal:** Available in all 5 document kinds via the existing right panel **Chat** tab and collapsed-panel chat control.
 - **Persistent & Decoupled:** Messages stored in PostgreSQL (`chat_messages`, `chat_reads`), independent from Yjs document snapshots (snapshot restore never wipes or rewinds chat).
 - **Permissions:** Owner, editors, and viewers can read and send messages. Authors can edit their own messages; owners can delete any message. Removed collaborators lose chat access immediately.
 - **REST Endpoints:**
@@ -96,7 +96,7 @@ psql "$DATABASE_URL" -f server/db/schema.sql
 - **Limits:** 20 messages / 10 s per user (HTTP 429).
 - **Real-Time Delivery:** WebSocket message type 2 broadcasts new messages, edits, and deletes to all clients in the document room.
 - **Typing Indicator:** Powered by awareness state (`typing: boolean`).
-- **Mentions:** Type `@` to choose a document member in chat or message edits. The **Mentions** inbox keeps unread notifications and opens the matching chat message, including older history. Mentions notify only current members, excluding the sender, and retries do not duplicate notifications.
+- **Mentions:** Type `@` to choose a document member in chat or message edits. Mentions are highlighted inside chat. The workspace has no separate mention notification bar or inbox.
 - **Offline Reliability:** Offline sends are queued, displayed with state (sending/failed with Retry), and auto-sent when reconnected.
 
 ## Manual Acceptance Script (Walkthrough)
@@ -106,7 +106,7 @@ psql "$DATABASE_URL" -f server/db/schema.sql
 4. **Access Revocation:** User A removes User B from **Share** → User B's live sync and chat WebSocket close immediately (4403), and further chat REST requests return 403/404.
 5. **Editing & Deletion:** User A edits an existing message → "(edited)" indicator updates live for everyone. User A deletes a message → soft-deleted indicator ("This message was deleted") is shown.
 6. **Persistence & Unread:** Refresh the page → history, deleted state, and unread counts are properly restored.
-7. **Mention:** User A types `@` in Chat and chooses User B. Send the message → User B receives a mention notification. Open it → the correct document's Chat panel displays the mentioned message.
+7. **Mention:** User A types `@` in the existing Chat tab and chooses User B. Send the message → the mention appears highlighted in the conversation for both users.
 
 ## Demo script for your guide
 1. Both users edit the same document → text appears live; presence shows in the right panel.

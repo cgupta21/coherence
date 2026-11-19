@@ -384,9 +384,6 @@ export class SyncProvider {
             const raw = decoding.readVarString(decoder);
             const ev = JSON.parse(raw) as ChatBroadcastEvent;
             this.chatListeners.forEach((fn) => fn(ev));
-            if (typeof window !== "undefined" && (ev.type !== "message" || ev.message?.mentions?.length)) {
-              window.dispatchEvent(new Event("coherence:notifications"));
-            }
           } catch {
             /* ignore malformed chat message */
           }
