@@ -1,0 +1,2407 @@
+{
+  "sourceFilesRead": 467,
+  "scanFiles": 480,
+  "patternFindings": [
+    {
+      "path": "README.md",
+      "line": 48,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "0bda586a2ba6b164048e603d6b7abd719306c6c9bb1a0f23aa8a9c00222d99ed",
+      "length": 43,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "README.md",
+      "line": 225,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "21cac56ec615b34e17b5ffe1117371c6c91ab12a951e982564fd68195ec141f7",
+      "length": 44,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "README.md",
+      "line": 145,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "b24a38fac13bf81ecc2ea105fba5722be291faa73a7292515ed32f4c264a2982",
+      "length": 33,
+      "resolution": "Empty/example configuration or setup documentation placeholder."
+    },
+    {
+      "path": "README.md",
+      "line": 160,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "85181ffe8627ea5c1e1713caeca67baf55c6ad6052eec39c7795363660452814",
+      "length": 40,
+      "resolution": "Empty/example configuration or setup documentation placeholder."
+    },
+    {
+      "path": "client/test/browser-collaboration.ts",
+      "line": 56,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/chat.e2e.ts",
+      "line": 39,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/provider.e2e.ts",
+      "line": 41,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "server/.env.example",
+      "line": 51,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "d14af28f7c13e4d8bd5cb4d88866c17078fdb9f0af46b297882cad3967b49ce1",
+      "length": 57,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/.env.example",
+      "line": 83,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9e081a881eb5cfbc8bade43e85eaf0300387c5aa92db96cec8fe3b44662d6cfd",
+      "length": 81,
+      "resolution": "Empty/example configuration or setup documentation placeholder."
+    },
+    {
+      "path": "server/.env.example",
+      "line": 90,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "ac20209936f12404f91e0f9bc58dd24a0cc4dda20b5240ad8f1b8bfb34268f2d",
+      "length": 81,
+      "resolution": "Empty/example configuration or setup documentation placeholder."
+    },
+    {
+      "path": "server/README.md",
+      "line": 19,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "d14af28f7c13e4d8bd5cb4d88866c17078fdb9f0af46b297882cad3967b49ce1",
+      "length": 57,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/src/api.ts",
+      "line": 494,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "ab5cfc36d00c31cdbd459069fa48a1af5380d5044005f8a9aeeb4f1b642f6d96",
+      "length": 27,
+      "resolution": "Reviewed clientSecret variable reference populated from environment; not an embedded credential."
+    },
+    {
+      "path": "server/src/api.ts",
+      "line": 594,
+      "kind": "secret-assignment",
+      "syntheticContext": false,
+      "valueSha256": "ab5cfc36d00c31cdbd459069fa48a1af5380d5044005f8a9aeeb4f1b642f6d96",
+      "length": 27,
+      "resolution": "Reviewed clientSecret variable reference populated from environment; not an embedded credential."
+    },
+    {
+      "path": "server/test/auth.test.ts",
+      "line": 128,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d4a331cdb88a094b37b60e70581dfa8d1e07228aff9c48cd3776d0b32a05da24",
+      "length": 47,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "server/test/auth.test.ts",
+      "line": 130,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "ae52f057ba3dfa3b4cde4f6625493ea4d6684caf30a6a680dac00e56a5fa506a",
+      "length": 47,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "server/test/auth.test.ts",
+      "line": 153,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "41512f84c8387318051c1b19617176e26b25402cd9eb304d09dd46f3ed910033",
+      "length": 35,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "server/test/auth.test.ts",
+      "line": 174,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a56dfa7db1aded3d4788cb060c305ff1ec418fa43c0ef4c7bd2a24ab73a67608",
+      "length": 31,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "line": 179,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "f0e1920d412c62dfd3898a16a30bc543a493e21f1ba19ba23423becb22fd24b6",
+      "length": 92,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "line": 185,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "788bb2b62a5e82f6b76e22b34f3803bdacc677e30319866d11dc40d00070d3bd",
+      "length": 37,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "line": 185,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "935bf6011bc7db56e44c2f7cee431fbb9e658a209a62be273f8369478262406c",
+      "length": 41,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "line": 185,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "935bf6011bc7db56e44c2f7cee431fbb9e658a209a62be273f8369478262406c",
+      "length": 41,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "line": 186,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "56455021a09cdbed62b82e706fe939258548230c44f3066c152b50cabf910764",
+      "length": 61,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/oauth.test.ts",
+      "line": 36,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "bfb2bde91ee0f727bd9e8c4ce28da0890d9fda45b64d12d75268657e9258d7d8",
+      "length": 28,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/oauth.test.ts",
+      "line": 41,
+      "kind": "secret-assignment",
+      "syntheticContext": false,
+      "valueSha256": "2cad9f8a8542a5ee97be582a4baf3e7bb0f84eacb6ceffc621c6fdd43a688406",
+      "length": 28,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/oauth.test.ts",
+      "line": 63,
+      "kind": "secret-assignment",
+      "syntheticContext": false,
+      "valueSha256": "cf0d23a99f0f1fe80d33d994a48cd147bb0d92bda365b786f1d9c2f07b22f646",
+      "length": 23,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/oauth.test.ts",
+      "line": 67,
+      "kind": "secret-assignment",
+      "syntheticContext": false,
+      "valueSha256": "4ad3eaa3c6f6adf85d7e2b5bd094962ac624aa912142c50377fb223e68ea7c7c",
+      "length": 23,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/postgres.test.ts",
+      "line": 5,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "3dd37756849c2539fe96f2779aad5a0b4f034d8b6a21238eda93d2c7bb628d62",
+      "length": 48,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/presence.test.ts",
+      "line": 164,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9cc90ba209f92b584a0b0b268d24d9e973779f978bd48fe817f390b6c212d093",
+      "length": 24,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/secret.test.ts",
+      "line": 76,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "1db464110b744311c1527729230991411e2d0ac8a4f6965958514d9ae38c7e53",
+      "length": 46,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/secret.test.ts",
+      "line": 77,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "da59768b93703205932538d3de028b814868534753cc82d714a14c814cc77ea0",
+      "length": 37,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/secret.test.ts",
+      "line": 86,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "1db464110b744311c1527729230991411e2d0ac8a4f6965958514d9ae38c7e53",
+      "length": 46,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/security.test.ts",
+      "line": 20,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9cc90ba209f92b584a0b0b268d24d9e973779f978bd48fe817f390b6c212d093",
+      "length": 24,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/shutdown.test.ts",
+      "line": 41,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "fea2fd7cd706c35612b9497b1f53fb3a6225f21727af6093a3c3823b9772823f",
+      "length": 33,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/sync.test.ts",
+      "line": 26,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9cc90ba209f92b584a0b0b268d24d9e973779f978bd48fe817f390b6c212d093",
+      "length": 24,
+      "resolution": "Synthetic defensive test configuration or its historical patch; reviewed as non-production fixture."
+    },
+    {
+      "path": "server/test/ws-auth.test.ts",
+      "line": 20,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/code-rename-browser.ts",
+      "line": 46,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/dependency-security-browser.ts",
+      "line": 39,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/infrastructure.test.ts",
+      "line": 33,
+      "kind": "ticket",
+      "syntheticContext": true,
+      "valueSha256": "8a6c304248b1043b1cc68da8a97bea8581df117d2cfd708b3dc99abf7edf3f9d",
+      "length": 22,
+      "resolution": "Deliberately fake ticket string in sanitizer regression; not a usable credential."
+    },
+    {
+      "path": "client/test/offline-isolation-browser.ts",
+      "line": 93,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/security-hardening-browser.ts",
+      "line": 41,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "client/test/session-expiry-browser.ts",
+      "line": 79,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": "docs/audit/PHASE-03C-REPORT.md",
+      "line": 263,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "df9cad6cf421cfd9910ab89b724b23ea237770426f06382fcddff3437572a6fd",
+      "length": 42,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": "server/test/phase02c-reproduce.ts",
+      "line": 9,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/cumulative.patch",
+      "line": 365,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/cumulative.patch",
+      "line": 761,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/cumulative.patch",
+      "line": 1178,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/cumulative.patch",
+      "line": 76806,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/cumulative.patch",
+      "line": 80362,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/phase02c.patch",
+      "line": 85,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/phase02c.patch",
+      "line": 16605,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase02c/phase02c.patch",
+      "line": 17935,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/baseline.patch",
+      "line": 3307,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 365,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 707,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 1027,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 1444,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 95413,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/cumulative.patch",
+      "line": 99662,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03a/phase03a.patch",
+      "line": 45,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/baseline.patch",
+      "line": 4000,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 389,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 768,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 1093,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 1492,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 1624,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 163952,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/cumulative.patch",
+      "line": 168370,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03b/phase03b.patch",
+      "line": 204,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/baseline.patch",
+      "line": 4142,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 3804,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "df9cad6cf421cfd9910ab89b724b23ea237770426f06382fcddff3437572a6fd",
+      "length": 42,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 389,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 768,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 1148,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "104527868936ed73873156875a2d079e1410a42d290e98c369558a965c1bcc86",
+      "length": 37,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 1676,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "9aa653e80a46f8c745d4656473148b9e47740d73a5f1b069360bae2248d68716",
+      "length": 36,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 1808,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "a74289fb72e92be307417eb9a9a0ed33506808cd75dcf34fb92717a18e01236b",
+      "length": 17,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 183039,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "d5c15430a32febcf68f256056dc3fa06e11510e9eed58926f45b6b2727ea561b",
+      "length": 32,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 186141,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 188438,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/cumulative.patch",
+      "line": 1033,
+      "kind": "ticket",
+      "syntheticContext": true,
+      "valueSha256": "8a6c304248b1043b1cc68da8a97bea8581df117d2cfd708b3dc99abf7edf3f9d",
+      "length": 22,
+      "resolution": "Deliberately fake ticket string in sanitizer regression; not a usable credential."
+    },
+    {
+      "path": ".cache/phase03c/phase03c.patch",
+      "line": 521,
+      "kind": "credential-url",
+      "syntheticContext": true,
+      "valueSha256": "df9cad6cf421cfd9910ab89b724b23ea237770426f06382fcddff3437572a6fd",
+      "length": 42,
+      "resolution": "Reviewed documentation placeholder, loopback audit URL, or synthetic connection-parser test."
+    },
+    {
+      "path": ".cache/phase03c/phase03c.patch",
+      "line": 19260,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "0c8e86dc7b4cd1ea942541dd1ad5e3c705bc0ce0a71f1f2a39985e124ffe41a1",
+      "length": 18,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/phase03c.patch",
+      "line": 20161,
+      "kind": "secret-assignment",
+      "syntheticContext": true,
+      "valueSha256": "7aede781a21b6bcee74f011c65c582fa02cc1f42dd7cd0f1ffb1dddb119300b3",
+      "length": 30,
+      "resolution": "Environment/variable reference or fresh random test value; no embedded credential."
+    },
+    {
+      "path": ".cache/phase03c/phase03c.patch",
+      "line": 39,
+      "kind": "ticket",
+      "syntheticContext": true,
+      "valueSha256": "8a6c304248b1043b1cc68da8a97bea8581df117d2cfd708b3dc99abf7edf3f9d",
+      "length": 22,
+      "resolution": "Deliberately fake ticket string in sanitizer regression; not a usable credential."
+    }
+  ],
+  "unresolved": [],
+  "localDocumentationLinks": [
+    {
+      "from": "client/README.md",
+      "target": "../docs/collaboration.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../collaboration.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/public/sw.js",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/public/sw.js",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/offlineStore.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/code/files.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/code/files.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/components/workspace/CodeWorkspace.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/auth.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/index.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/index.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/sync.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/ticket.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/bun.lock",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/bun.lock",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/bun.lock",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/bun.lock",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/bun.lock",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/package-lock.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/next.config.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/sync.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/sync/useCollabDoc.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/sheet-ui.dom.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/sheet-ui.dom.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/components/workspace/SheetEditor.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/browser-collaboration.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/browser-collaboration.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/browser-collaboration.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/test/browser-collaboration.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/api.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/login/page.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/next.config.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/index.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/login/page.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/login/page.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/signup/page.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/components/hero/HeroSection.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/components/how-it-works/HowItWorksSection.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/constants/landing-data.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/privacy-policy/page.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/index.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/sync.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/sync.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../server/src/index.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/sync/SyncProvider.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/layout.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/app/layout.tsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "../../client/src/lib/sync/useCollabDoc.ts",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/landing-1536.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/landing-390.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/workspace-390.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/workspace-drawer-390.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/editor-doc.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/editor-note.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/editor-code.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/editor-slides.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/editor-sheet.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/sheet-import.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/sharing-roles.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/chat.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/offline-draft.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "screenshots/rename-reconnect.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-01-AUDIT.md",
+      "target": "browser-evidence.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "PHASE-01-AUDIT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "browser-evidence.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "phase-02a-screenshots/legacy-offline-draft.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "phase-02a-screenshots/legacy-rename-reconnect.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "phase-02a-screenshots/nested-rename-reconnect.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "phase-02a-screenshots/ten-collaborators.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02A-REPORT.md",
+      "target": "phase-02a-screenshots/legacy-recovery.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "PHASE-01-AUDIT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "PHASE-02A-REPORT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "browser-evidence.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "phase-02b-screenshots/account-a-offline.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "phase-02b-screenshots/account-b-shared-offline.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "phase-02b-screenshots/blocked-clear.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02B-REPORT.md",
+      "target": "phase-02b-screenshots/completed-clear.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "../authentication.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-evidence/browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-evidence/browser.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-evidence/reproduction-before.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-evidence/reproduction-after.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/expired-local-draft.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/other-account-isolated.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/same-account-recovered.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/code-expired-local.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/code-recovered.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-02C-REPORT.md",
+      "target": "phase-02c-screenshots/offline-expired-draft.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/baseline-preservation.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "../dependencies.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/audit-summary.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/dependency-inventory.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/audit-summary.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/advisory-reconciliation-data.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/dependency-inventory.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/locked-installs.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/server-verification.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/client-verification.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/final-verification.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/ten-browser-retry.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/session-browser.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/offline-browser.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/code-browser.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-bun.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-npm.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-browser-final.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-browser-npm.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-screenshots/presentation.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-screenshots/spreadsheet.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-bun-browser-export.pptx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-bun-browser-export.xlsx",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/office-bun-browser-export.csv",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/vendored-ws-review.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/bundles-before.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/bundles-after.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/bundles-npm-isolated.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/npm-bundle-comparison.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03A-REPORT.md",
+      "target": "phase-03a-evidence/npm-startup-result.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "../security.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/verification-initial.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/verification-final.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/verification-browser-entry.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/verification-wire-boundary.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/csp-before-production.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/csp-before-development.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/csp-report-only-parser-production.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/csp-final-production.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/csp-final-development.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/eval-investigation.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/office-browser-csp.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/office-browser-csp-2.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/office-browser-csp-final.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/inline-script-inventory.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/reproduction-before-isolated.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/reproduction-after.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/awareness-final.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/security-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/office-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/session-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/offline-browser-rollout.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/code-browser-rollout.txt",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-screenshots/security-ten-collaborators.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-screenshots/security-code.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-screenshots/security-sheet.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-screenshots/security-slides.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/baseline-preservation.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03B-REPORT.md",
+      "target": "phase-03b-evidence/dependency-integrity.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/test-inventory.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "../testing.md",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/repeatability.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/remaining-proxy-observations.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/verification-runner-final.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/attempt-classification.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/verification-initial.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/verification-worker-fix.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/verification-final.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/final-security-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/final-dependency-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/final-session-browser.json",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/invalid-newline-fixture.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/postgres-ten-collaborators.png",
+      "exists": true
+    },
+    {
+      "from": "docs/audit/PHASE-03C-REPORT.md",
+      "target": "phase-03c-evidence/dependency-integrity.json",
+      "exists": true
+    },
+    {
+      "from": "docs/collaboration.md",
+      "target": "audit/PHASE-02A-REPORT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/collaboration.md",
+      "target": "audit/PHASE-02B-REPORT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/collaboration.md",
+      "target": "authentication.md",
+      "exists": true
+    },
+    {
+      "from": "docs/collaboration.md",
+      "target": "security.md",
+      "exists": true
+    },
+    {
+      "from": "docs/dependencies.md",
+      "target": "audit/PHASE-03A-REPORT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/security.md",
+      "target": "dependencies.md",
+      "exists": true
+    },
+    {
+      "from": "docs/security.md",
+      "target": "audit/PHASE-03B-REPORT.md",
+      "exists": true
+    },
+    {
+      "from": "docs/testing.md",
+      "target": "dependencies.md",
+      "exists": true
+    },
+    {
+      "from": "server/README.md",
+      "target": "../docs/collaboration.md",
+      "exists": true
+    }
+  ],
+  "missingLinks": [],
+  "duplicateScreenshotGroups": [
+    [
+      "docs/audit/phase-02a-screenshots/legacy-offline-draft.png",
+      "docs/audit/phase-03b-screenshots/code-browser-legacy-offline-draft.png"
+    ],
+    [
+      "docs/audit/phase-02a-screenshots/legacy-rename-reconnect.png",
+      "docs/audit/phase-03b-screenshots/code-browser-legacy-rename-reconnect.png"
+    ]
+  ],
+  "imagesPendingVisualReview": 66,
+  "history": {
+    "objects": 1293,
+    "textBlobsScanned": 738,
+    "findings": [],
+    "scope": "Existing reachable Git history; no credentials/configuration files copied from .git itself."
+  },
+  "office": [
+    {
+      "path": "docs/audit/phase-03a-evidence/office-bun-browser-export.pptx",
+      "entries": 50,
+      "xmlEntriesInspected": 28,
+      "sensitiveHits": [],
+      "review": "Synthetic Office regression exports; ordinary document/media entries retained as referenced evidence."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/office-bun-browser-export.xlsx",
+      "entries": 19,
+      "xmlEntriesInspected": 13,
+      "sensitiveHits": [],
+      "review": "Synthetic Office regression exports; ordinary document/media entries retained as referenced evidence."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/office-npm-browser-export.pptx",
+      "entries": 50,
+      "xmlEntriesInspected": 28,
+      "sensitiveHits": [],
+      "review": "Synthetic Office regression exports; ordinary document/media entries retained as referenced evidence."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/office-npm-browser-export.xlsx",
+      "entries": 19,
+      "xmlEntriesInspected": 13,
+      "sensitiveHits": [],
+      "review": "Synthetic Office regression exports; ordinary document/media entries retained as referenced evidence."
+    }
+  ],
+  "visualReview": {
+    "images": 66,
+    "auditScreenshots": 59,
+    "contactSheets": 6,
+    "outcome": "Existing branding and synthetic audit scenarios; no visible credentials found."
+  },
+  "stagedWhitespace": [
+    {
+      "path": "client/src/lib/offlineDrafts.ts",
+      "line": 109,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "client/test/code-identity.e2e.ts",
+      "line": 192,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "client/test/offline-storage.test.ts",
+      "line": 59,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/PHASE-02A-REPORT.md",
+      "line": 114,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/PHASE-02B-REPORT.md",
+      "line": 108,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/browser-evidence.md",
+      "line": 25,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/client-build-npm-isolated-final.txt",
+      "line": 14,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/client-build-npm-isolated-final.txt",
+      "line": 15,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/client-build-npm-isolated-final.txt",
+      "line": 16,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/client-build-npm-isolated-final.txt",
+      "line": 33,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 131,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 153,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 175,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 197,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 219,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 241,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 263,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 285,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 307,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 329,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 351,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 373,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 395,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 417,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 439,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 461,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 483,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 505,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 527,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 549,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 571,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 593,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 615,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 637,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 659,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 681,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 703,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 725,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 747,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 769,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 791,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 813,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 835,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 857,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 879,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 901,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 923,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 945,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 967,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 989,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1011,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1033,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1055,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1077,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1099,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1121,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1143,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1165,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1187,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1209,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1231,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "line": 1253,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/build-browser-jszip.txt",
+      "line": 16,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/build-browser-jszip.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/build-browser-jszip.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/build-browser-jszip.txt",
+      "line": 35,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-final.txt",
+      "line": 16,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-final.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-final.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-final.txt",
+      "line": 35,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-report-only-parser.txt",
+      "line": 16,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-report-only-parser.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-report-only-parser.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build-report-only-parser.txt",
+      "line": 35,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build.txt",
+      "line": 16,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build.txt",
+      "line": 18,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/production-build.txt",
+      "line": 35,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-no-pg-final.txt",
+      "line": 71,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-no-pg-wire-final.txt",
+      "line": 71,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-no-pg.txt",
+      "line": 70,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-postgres-final.txt",
+      "line": 71,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-postgres-wire-final.txt",
+      "line": 71,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/server-postgres.txt",
+      "line": 70,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 382,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 404,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 426,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 448,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 470,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 492,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 514,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 536,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 558,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 580,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 602,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 624,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 646,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 668,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 690,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 712,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 734,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 756,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 778,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 800,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 822,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 844,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 866,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 888,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 910,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 932,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 954,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 976,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 998,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1020,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1043,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1065,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1087,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1109,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1131,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1153,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1175,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1197,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1219,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1241,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1263,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1285,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1307,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1329,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1351,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1373,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1395,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1417,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1439,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1461,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1485,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1507,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1529,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1551,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1574,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "line": 1596,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03c-evidence/sheet-controlled-after.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03c-evidence/sheet-controlled-after.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03c-evidence/sheet-controlled-before-2.txt",
+      "line": 17,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "docs/audit/phase-03c-evidence/sheet-controlled-before-2.txt",
+      "line": 19,
+      "kind": "trailing whitespace."
+    },
+    {
+      "path": "server/src/codeWorkspace.ts",
+      "line": 156,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "server/src/codeWorkspaceSync.ts",
+      "line": 85,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "server/test/code-workspace-sync.test.ts",
+      "line": 43,
+      "kind": "new blank line at EOF."
+    },
+    {
+      "path": "server/test/phase02c-reproduce.ts",
+      "line": 38,
+      "kind": "new blank line at EOF."
+    }
+  ]
+}

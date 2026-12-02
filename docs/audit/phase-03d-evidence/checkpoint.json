@@ -1,0 +1,47 @@
+{
+  "branch": "fix/coherence-audit-remediation",
+  "implementationCommit": {
+    "sha": "5a6bdcd708398312d1c1b5cb349cfa6d2abd584a",
+    "message": "fix: checkpoint collaboration, authentication and regression remediation"
+  },
+  "originalMain": "3c55640dd6480206bf866e9242df34bb58b13d87",
+  "originMain": "3c55640dd6480206bf866e9242df34bb58b13d87",
+  "stagedFiles": 301,
+  "trackedFiles": 467,
+  "clone": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout",
+  "cloneHead": "5a6bdcd708398312d1c1b5cb349cfa6d2abd584a",
+  "precommitWhitespace": {
+    "exit": 2,
+    "warningCount": 148,
+    "files": [
+      "client/src/lib/offlineDrafts.ts",
+      "client/test/code-identity.e2e.ts",
+      "client/test/offline-storage.test.ts",
+      "docs/audit/PHASE-02A-REPORT.md",
+      "docs/audit/PHASE-02B-REPORT.md",
+      "docs/audit/browser-evidence.md",
+      "docs/audit/phase-03a-evidence/client-build-npm-isolated-final.txt",
+      "docs/audit/phase-03a-evidence/ten-browser-retry.txt",
+      "docs/audit/phase-03b-evidence/build-browser-jszip.txt",
+      "docs/audit/phase-03b-evidence/production-build-final.txt",
+      "docs/audit/phase-03b-evidence/production-build-report-only-parser.txt",
+      "docs/audit/phase-03b-evidence/production-build.txt",
+      "docs/audit/phase-03b-evidence/server-no-pg-final.txt",
+      "docs/audit/phase-03b-evidence/server-no-pg-wire-final.txt",
+      "docs/audit/phase-03b-evidence/server-no-pg.txt",
+      "docs/audit/phase-03b-evidence/server-postgres-final.txt",
+      "docs/audit/phase-03b-evidence/server-postgres-wire-final.txt",
+      "docs/audit/phase-03b-evidence/server-postgres.txt",
+      "docs/audit/phase-03b-evidence/ten-browser.txt",
+      "docs/audit/phase-03c-evidence/sheet-controlled-after.txt",
+      "docs/audit/phase-03c-evidence/sheet-controlled-before-2.txt",
+      "server/src/codeWorkspace.ts",
+      "server/src/codeWorkspaceSync.ts",
+      "server/test/code-workspace-sync.test.ts",
+      "server/test/phase02c-reproduce.ts"
+    ],
+    "disposition": "Preserved exact previously reviewed source and audit evidence; no content normalization or check-success claim."
+  },
+  "grouping": "One coherent implementation checkpoint retains interdependent schema, runtime, dependency scripts, permanent tests and audit documentation. Final Phase 03D report follows separately.",
+  "hooks": "No active hooks found; per-command empty hooks directory used to prevent external side effects."
+}

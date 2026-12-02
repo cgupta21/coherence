@@ -1,0 +1,1531 @@
+{
+  "initial": {
+    "lane": "full",
+    "planned": [
+      "server-embedded",
+      "server-postgres",
+      "server-types",
+      "client-build",
+      "client-types",
+      "client-lint",
+      "infrastructure",
+      "logic",
+      "collab",
+      "sync",
+      "history",
+      "mentions",
+      "timeline",
+      "dom",
+      "code-identity",
+      "offline-storage",
+      "dependencies",
+      "csp",
+      "stock-browser",
+      "code-browser",
+      "offline-browser",
+      "session-browser",
+      "dependency-browser",
+      "security-browser"
+    ],
+    "results": [
+      {
+        "name": "server-embedded",
+        "args": [
+          "--no-env-file",
+          "test",
+          "--timeout",
+          "20000"
+        ],
+        "exit": 0,
+        "seconds": 50.627,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 273,
+          "failed": 0,
+          "skipped": 11
+        },
+        "expectCalls": 2619,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "server-postgres",
+        "args": [
+          "--no-env-file",
+          "test",
+          "--timeout",
+          "20000"
+        ],
+        "exit": 0,
+        "seconds": 51.747,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 283,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": 2684,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "server-types",
+        "args": [
+          "x",
+          "--no-install",
+          "tsc",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "exit": 0,
+        "seconds": 1.807,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "client-build",
+        "args": [
+          "run",
+          "build"
+        ],
+        "exit": 1,
+        "seconds": 49.035,
+        "status": "failed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 1,
+        "failedChecks": 0,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "client-types",
+        "args": [
+          "x",
+          "--no-install",
+          "tsc",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "exit": 0,
+        "seconds": 7.222,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "client-lint",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "exit": 0,
+        "seconds": 14.891,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "infrastructure",
+        "args": [
+          "run",
+          "test:infrastructure"
+        ],
+        "exit": 0,
+        "seconds": 0.991,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 1,
+        "failedChecks": 2,
+        "testCases": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "logic",
+        "args": [
+          "run",
+          "test:logic"
+        ],
+        "exit": 0,
+        "seconds": 3.269,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "collab",
+        "args": [
+          "run",
+          "test:collab"
+        ],
+        "exit": 0,
+        "seconds": 11.319,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "sync",
+        "args": [
+          "run",
+          "test:sync"
+        ],
+        "exit": 0,
+        "seconds": 6.885,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "history",
+        "args": [
+          "run",
+          "test:history"
+        ],
+        "exit": 0,
+        "seconds": 1.787,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 6,
+        "failedChecks": 0,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "mentions",
+        "args": [
+          "run",
+          "test:mentions"
+        ],
+        "exit": 0,
+        "seconds": 1.507,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "timeline",
+        "args": [
+          "run",
+          "test:timeline"
+        ],
+        "exit": 0,
+        "seconds": 7.067,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dom",
+        "args": [
+          "run",
+          "test:dom"
+        ],
+        "exit": 0,
+        "seconds": 61.348,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "code-identity",
+        "args": [
+          "run",
+          "test:code-identity"
+        ],
+        "exit": 0,
+        "seconds": 0.505,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "offline-storage",
+        "args": [
+          "run",
+          "test:offline-storage"
+        ],
+        "exit": 0,
+        "seconds": 0.51,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dependencies",
+        "args": [
+          "run",
+          "test:dependencies"
+        ],
+        "exit": 0,
+        "seconds": 1.825,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "csp",
+        "args": [
+          "run",
+          "test:csp"
+        ],
+        "exit": 0,
+        "seconds": 0.401,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "stock-browser",
+        "args": [
+          "run",
+          "test:browser"
+        ],
+        "exit": 0,
+        "seconds": 108.078,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "code-browser",
+        "status": "failed",
+        "unexecuted": true,
+        "error": "Error: Production frontend exited: 1"
+      },
+      {
+        "name": "offline-browser",
+        "args": [
+          "run",
+          "test:offline-browser"
+        ],
+        "exit": 1,
+        "seconds": 26.83,
+        "status": "failed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "session-browser",
+        "args": [
+          "run",
+          "test:session-browser"
+        ],
+        "exit": 1,
+        "seconds": 31.522,
+        "status": "failed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dependency-browser",
+        "args": [
+          "run",
+          "test:dependency-browser"
+        ],
+        "exit": 1,
+        "seconds": 32.992,
+        "status": "failed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "security-browser",
+        "args": [
+          "run",
+          "test:security-browser"
+        ],
+        "exit": 1,
+        "seconds": 33.917,
+        "status": "failed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      }
+    ],
+    "unexecuted": [
+      "code-browser"
+    ],
+    "databaseCleanup": [
+      {
+        "name": "coherence_phase02_03c_code_1796226573744_61056",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase02b_03c_1796226575084_61056",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase02c_03c_1796226602251_61056",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase03a_03c_1796226634072_61056",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase03b_03c_1796226667445_61056",
+        "dropped": true
+      }
+    ],
+    "automaticRetries": 0
+  },
+  "final": {
+    "lane": "full",
+    "planned": [
+      "server-embedded",
+      "server-postgres",
+      "server-types",
+      "client-build",
+      "client-types",
+      "client-lint",
+      "infrastructure",
+      "logic",
+      "collab",
+      "sync",
+      "history",
+      "mentions",
+      "timeline",
+      "dom",
+      "code-identity",
+      "offline-storage",
+      "dependencies",
+      "csp",
+      "stock-browser",
+      "code-browser",
+      "offline-browser",
+      "session-browser",
+      "dependency-browser",
+      "security-browser"
+    ],
+    "results": [
+      {
+        "name": "server-embedded",
+        "args": [
+          "--no-env-file",
+          "test",
+          "--timeout",
+          "20000"
+        ],
+        "exit": 0,
+        "seconds": 48.502,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 273,
+          "failed": 0,
+          "skipped": 11
+        },
+        "expectCalls": 2619,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "server-postgres",
+        "args": [
+          "--no-env-file",
+          "test",
+          "--timeout",
+          "20000"
+        ],
+        "exit": 0,
+        "seconds": 53.003,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 283,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": 2684,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "server-types",
+        "args": [
+          "x",
+          "--no-install",
+          "tsc",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "exit": 0,
+        "seconds": 1.912,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "client-build",
+        "args": [
+          "run",
+          "build"
+        ],
+        "exit": 0,
+        "seconds": 6.899,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 3,
+        "failedChecks": 0,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "client-types",
+        "args": [
+          "x",
+          "--no-install",
+          "tsc",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "exit": 0,
+        "seconds": 6.986,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "client-lint",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "exit": 0,
+        "seconds": 11.105,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "infrastructure",
+        "args": [
+          "run",
+          "test:infrastructure"
+        ],
+        "exit": 0,
+        "seconds": 0.842,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 1,
+        "failedChecks": 2,
+        "testCases": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "logic",
+        "args": [
+          "run",
+          "test:logic"
+        ],
+        "exit": 0,
+        "seconds": 3.073,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "collab",
+        "args": [
+          "run",
+          "test:collab"
+        ],
+        "exit": 0,
+        "seconds": 11.06,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "sync",
+        "args": [
+          "run",
+          "test:sync"
+        ],
+        "exit": 0,
+        "seconds": 6.709,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "history",
+        "args": [
+          "run",
+          "test:history"
+        ],
+        "exit": 0,
+        "seconds": 1.778,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": 6,
+        "failedChecks": 0,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "printed named checks"
+      },
+      {
+        "name": "mentions",
+        "args": [
+          "run",
+          "test:mentions"
+        ],
+        "exit": 0,
+        "seconds": 1.47,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "timeline",
+        "args": [
+          "run",
+          "test:timeline"
+        ],
+        "exit": 0,
+        "seconds": 6.332,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dom",
+        "args": [
+          "run",
+          "test:dom"
+        ],
+        "exit": 0,
+        "seconds": 60.55,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "code-identity",
+        "args": [
+          "run",
+          "test:code-identity"
+        ],
+        "exit": 0,
+        "seconds": 0.403,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "offline-storage",
+        "args": [
+          "run",
+          "test:offline-storage"
+        ],
+        "exit": 0,
+        "seconds": 0.435,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dependencies",
+        "args": [
+          "run",
+          "test:dependencies"
+        ],
+        "exit": 0,
+        "seconds": 1.575,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "csp",
+        "args": [
+          "run",
+          "test:csp"
+        ],
+        "exit": 0,
+        "seconds": 0.324,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "stock-browser",
+        "args": [
+          "run",
+          "test:browser"
+        ],
+        "exit": 0,
+        "seconds": 87.45,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "code-browser",
+        "args": [
+          "run",
+          "test:code-browser"
+        ],
+        "exit": 0,
+        "seconds": 25.385,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "offline-browser",
+        "args": [
+          "run",
+          "test:offline-browser"
+        ],
+        "exit": 0,
+        "seconds": 45.249,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "session-browser",
+        "args": [
+          "run",
+          "test:session-browser"
+        ],
+        "exit": 0,
+        "seconds": 51.692,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "dependency-browser",
+        "args": [
+          "run",
+          "test:dependency-browser"
+        ],
+        "exit": 0,
+        "seconds": 26.836,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      },
+      {
+        "name": "security-browser",
+        "args": [
+          "run",
+          "test:security-browser"
+        ],
+        "exit": 0,
+        "seconds": 43.623,
+        "status": "passed",
+        "timedOut": false,
+        "spawnError": "",
+        "incomplete": false,
+        "reportedFailure": false,
+        "passedChecks": null,
+        "failedChecks": null,
+        "testCases": null,
+        "expectCalls": null,
+        "assertions": "not enumerated by this program"
+      }
+    ],
+    "unexecuted": [],
+    "databaseCleanup": [
+      {
+        "name": "coherence_phase02_03c_code_1796227263358_58648",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase02b_03c_1796227291128_58648",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase02c_03c_1796227336881_58648",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase03a_03c_1796227388898_58648",
+        "dropped": true
+      },
+      {
+        "name": "coherence_phase03b_03c_1796227416119_58648",
+        "dropped": true
+      }
+    ],
+    "automaticRetries": 0
+  },
+  "initialDriver": {
+    "checkpoint": "5a6bdcd708398312d1c1b5cb349cfa6d2abd584a",
+    "clone": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout",
+    "setupIssue": "Original piped pg_ctl wrapper was stopped after service readiness; file-descriptor stdio avoids daemon pipe retention.",
+    "results": [
+      {
+        "name": "clean-client-install",
+        "command": "bun",
+        "args": [
+          "--no-env-file",
+          "install",
+          "--frozen-lockfile",
+          "--ignore-scripts"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout/client",
+        "exit": 0,
+        "seconds": 67.323
+      },
+      {
+        "name": "clean-server-install",
+        "command": "bun",
+        "args": [
+          "--no-env-file",
+          "install",
+          "--frozen-lockfile",
+          "--ignore-scripts"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout/server",
+        "exit": 0,
+        "seconds": 2.612
+      },
+      {
+        "name": "postgres-init",
+        "command": "C:/Program Files/PostgreSQL/18/bin/initdb.exe",
+        "args": [
+          "-D",
+          "C:/CG_PROJECT/coherence/.cache/phase03d/verification-postgres",
+          "-U",
+          "audit",
+          "-A",
+          "trust",
+          "--encoding=UTF8",
+          "--locale=C"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence",
+        "exit": 0,
+        "seconds": 7.494
+      },
+      {
+        "name": "postgres-ready",
+        "command": "C:/Program Files/PostgreSQL/18/bin/pg_isready.exe",
+        "args": [
+          "-h",
+          "127.0.0.1",
+          "-p",
+          "4649",
+          "-U",
+          "audit",
+          "-d",
+          "postgres"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence",
+        "exit": 0,
+        "seconds": 0.056
+      },
+      {
+        "name": "full-workflow",
+        "command": "C:\\Program Files\\nodejs\\node.exe",
+        "args": [
+          "scripts/verify.mjs",
+          "full"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout",
+        "exit": 1,
+        "seconds": 510.391
+      },
+      {
+        "name": "client-bun-audit",
+        "command": "bun",
+        "args": [
+          "--no-env-file",
+          "audit",
+          "--json"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout/client",
+        "exit": 0,
+        "seconds": 0.664
+      },
+      {
+        "name": "client-npm-audit",
+        "command": "C:\\Program Files\\nodejs\\node.exe",
+        "args": [
+          "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+          "audit",
+          "--json"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout/client",
+        "exit": 1,
+        "seconds": 13.864
+      },
+      {
+        "name": "server-bun-audit",
+        "command": "bun",
+        "args": [
+          "--no-env-file",
+          "audit",
+          "--json"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout/server",
+        "exit": 0,
+        "seconds": 0.482
+      },
+      {
+        "name": "postgres-stop",
+        "command": "C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe",
+        "args": [
+          "-D",
+          "C:/CG_PROJECT/coherence/.cache/phase03d/verification-postgres",
+          "-m",
+          "fast",
+          "-w",
+          "stop"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence",
+        "exit": 0,
+        "seconds": 0.139
+      }
+    ]
+  },
+  "finalDriver": {
+    "results": [
+      {
+        "name": "postgres-restart",
+        "command": "C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe",
+        "args": [
+          "-D",
+          "C:/CG_PROJECT/coherence/.cache/phase03d/verification-postgres",
+          "-l",
+          "C:/CG_PROJECT/coherence/.cache/phase03d/verification-postgres.log",
+          "-o",
+          "-h 127.0.0.1 -p 4649",
+          "-w",
+          "start"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence",
+        "exit": 0,
+        "seconds": 0.406
+      },
+      {
+        "name": "full-workflow-final",
+        "command": "C:\\Program Files\\nodejs\\node.exe",
+        "args": [
+          "scripts/verify.mjs",
+          "full"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence/.cache/phase03d/clean-checkout",
+        "exit": 0,
+        "seconds": 509.784
+      },
+      {
+        "name": "postgres-stop-final",
+        "command": "C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe",
+        "args": [
+          "-D",
+          "C:/CG_PROJECT/coherence/.cache/phase03d/verification-postgres",
+          "-m",
+          "fast",
+          "-w",
+          "stop"
+        ],
+        "cwd": "C:/CG_PROJECT/coherence",
+        "exit": 0,
+        "seconds": 0.153
+      }
+    ]
+  },
+  "buildRetry": {
+    "exit": 0,
+    "seconds": 11.878682,
+    "name": "client-build-retry"
+  },
+  "npmAuditRetry": {
+    "exit": 0,
+    "seconds": 1.7956172,
+    "name": "client-npm-audit-retry"
+  },
+  "independence": {
+    "head": "5a6bdcd708398312d1c1b5cb349cfa6d2abd584a",
+    "trackedFiles": 467,
+    "initialStatus": "clean",
+    "dependenciesInitiallyAbsent": true,
+    "dotenvAbsent": true,
+    "cloneOrigin": "C:/CG_PROJECT/coherence",
+    "sharedSchemaFiles": [
+      {
+        "path": "server/src/codeWorkspace.ts",
+        "present": true
+      },
+      {
+        "path": "server/src/codeWorkspaceSync.ts",
+        "present": true
+      },
+      {
+        "path": "server/src/session.ts",
+        "present": true
+      },
+      {
+        "path": "server/src/awareness.ts",
+        "present": true
+      },
+      {
+        "path": "client/security/csp.ts",
+        "present": true
+      }
+    ]
+  },
+  "cloneStatus": "",
+  "stock": {
+    "result": {
+      "complete": true,
+      "checkpoints": [
+        {
+          "name": "ten isolated authenticated browser sessions with live presence",
+          "seconds": 28.431
+        },
+        {
+          "name": "larger document synchronizes across all ten browser editors",
+          "seconds": 29.43
+        },
+        {
+          "name": "ten browsers type on the same line without lost text",
+          "seconds": 38.394
+        },
+        {
+          "name": "live cursor and selection survive nearby edits",
+          "seconds": 39.404
+        },
+        {
+          "name": "concurrent deletions, formatting and block changes converge",
+          "seconds": 42.191
+        },
+        {
+          "name": "network loss, IndexedDB refresh recovery and offline merge",
+          "seconds": 50.595
+        },
+        {
+          "name": "duplicate and out-of-order updates are idempotent",
+          "seconds": 50.903
+        },
+        {
+          "name": "multiple tabs, disconnect cleanup and away presence",
+          "seconds": 55.21
+        },
+        {
+          "name": "switching documents cleans subscriptions and isolates content",
+          "seconds": 58.688
+        },
+        {
+          "name": "unauthorized document and presence access blocked",
+          "seconds": 58.921
+        },
+        {
+          "name": "300 rapid edits with simultaneous durable persistence; no updates lost",
+          "seconds": 80.385
+        },
+        {
+          "name": "backend restart restores durable state and merges edits during downtime",
+          "seconds": 84.478
+        }
+      ],
+      "elapsedSeconds": 85.182,
+      "finalVector": [
+        [
+          597819252,
+          2
+        ],
+        [
+          751717561,
+          259
+        ],
+        [
+          1017933663,
+          181
+        ],
+        [
+          1206446132,
+          201
+        ],
+        [
+          1513436888,
+          201
+        ],
+        [
+          1808275956,
+          201
+        ],
+        [
+          2005143371,
+          201
+        ],
+        [
+          2707431206,
+          201
+        ],
+        [
+          2808382337,
+          47164
+        ],
+        [
+          3043092386,
+          37
+        ],
+        [
+          3333749877,
+          201
+        ],
+        [
+          3707542180,
+          182
+        ],
+        [
+          3783891182,
+          203
+        ],
+        [
+          170538551487666,
+          25
+        ]
+      ],
+      "finalStateEquality": true,
+      "finalStateSha256": "a503a7856a9b6f3d6214b889792f540e4a31cd64020e951344a736a3abd3a124",
+      "postgres": "Stock lane uses disposable PGlite; run the separate security PostgreSQL scenario."
+    },
+    "database": {
+      "bytes": 56460,
+      "unicodeCounts": [
+        {
+          "symbol": "①",
+          "count": 12
+        },
+        {
+          "symbol": "②",
+          "count": 12
+        },
+        {
+          "symbol": "③",
+          "count": 12
+        },
+        {
+          "symbol": "④",
+          "count": 12
+        },
+        {
+          "symbol": "⑤",
+          "count": 12
+        },
+        {
+          "symbol": "⑥",
+          "count": 12
+        },
+        {
+          "symbol": "⑦",
+          "count": 12
+        },
+        {
+          "symbol": "⑧",
+          "count": 12
+        },
+        {
+          "symbol": "⑨",
+          "count": 12
+        },
+        {
+          "symbol": "⑩",
+          "count": 12
+        }
+      ],
+      "sharedSha256": "cfb80b8c8a35bf9c1a35457fd9b17e69e93d7f9ed79472191fab6d7cdd927e23",
+      "clientMatches": true,
+      "restartMarkers": [
+        {
+          "marker": "[restart0]",
+          "present": true
+        },
+        {
+          "marker": "[restart1]",
+          "present": true
+        },
+        {
+          "marker": "[restart2]",
+          "present": true
+        },
+        {
+          "marker": "[restart3]",
+          "present": true
+        },
+        {
+          "marker": "[restart4]",
+          "present": true
+        },
+        {
+          "marker": "[restart5]",
+          "present": true
+        },
+        {
+          "marker": "[restart6]",
+          "present": true
+        },
+        {
+          "marker": "[restart7]",
+          "present": true
+        },
+        {
+          "marker": "[restart8]",
+          "present": true
+        },
+        {
+          "marker": "[restart9]",
+          "present": true
+        }
+      ]
+    },
+    "cleanup": {
+      "temporaryDatabaseRemoved": true,
+      "processCleanupFailures": 0
+    }
+  },
+  "setupAttempts": [
+    {
+      "name": "size-helper-initial",
+      "result": "Syntax error before measurement; fixed ignored helper, no source change."
+    },
+    {
+      "name": "python-alias",
+      "result": "Windows Store alias could not run; used built-in System.Drawing."
+    },
+    {
+      "name": "checkpoint-helper-initial",
+      "result": "Stopped on 148 pre-existing whitespace warnings before any commit; exact content preserved."
+    },
+    {
+      "name": "pg_ctl-pipe-wrapper",
+      "result": "Interrupted only the temporary Node wrapper after PostgreSQL was ready; resumed using file-based stdio. No application tests had run."
+    }
+  ],
+  "firstWorkflowClassification": "Public font download connection/timeouts prevented production build; five production browser lanes failed or were unexecuted without build. No project source/dependency changes. Npm audit initial ECONNRESET was separately retried successfully."
+}
