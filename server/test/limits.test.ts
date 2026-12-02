@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { captureChild, stopChild, waitForExit } from "./process-helper";
 import { ConfigError, parseLimitMb, resolveUploadLimits } from "../src/limits";
 import { CHUNKED_FACTOR, KNOWN_LENGTH_FACTOR, readBodyBytes, reservationBytes } from "../src/upload";
 
@@ -105,12 +106,11 @@ describe("startup refuses invalid limit configuration", () => {
       stdout: "pipe",
       stderr: "pipe",
     });
-    const timer = setTimeout(() => proc.kill(), 20_000);
-    const code = await Promise.race([proc.exited, Bun.sleep(6000).then(() => "running" as const)]);
-    clearTimeout(timer);
-    const err = await new Response(proc.stderr).text().catch(() => "");
-    if (code === "running") proc.kill();
-    return { code, err };
+    const output = captureChild(proc);
+    try {
+      const code = await waitForExit(proc, "invalid-limit startup", 15_000);
+      return { code, err: output.stderr };
+    } finally { await stopChild(proc); }
   };
   test("MAX_MEDIA_MB=abc stops the server with a clear message", async () => {
     const r = await start({ MAX_MEDIA_MB: "abc" });

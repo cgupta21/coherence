@@ -1,9 +1,11 @@
 import type { ApiDoc, User } from "./api";
 import type { DocCategory } from "@/types/workspace";
+import { ownedDraftDatabases } from "./offlineDrafts";
 
 /** Small localStorage-backed cache so the document list is available offline. */
 
 const key = (userId: string, name: string) => `coherence_${name}_${userId}`;
+export const chatCachePrefix = (userId: string) => `coherence_chat_v2:${encodeURIComponent(userId)}:`;
 
 function read<T>(k: string, fallback: T): T {
   try {
@@ -21,6 +23,26 @@ function write(k: string, v: unknown) {
   }
 }
 
+const WIPE_EVENT = "coherence-offline-wipe";
+const wipeKey = (account: string) => key(account, "wipe_v2");
+export function accountStorageState(account: string): string {
+  try { return localStorage.getItem(wipeKey(account)) ?? ""; }
+  catch { return ""; }
+}
+export const accountStoragePaused = (account: string) => accountStorageState(account).startsWith("pending:");
+export function watchAccountStorage(account: string, change: () => void) {
+  const notify = (event: Event) => {
+    if (event.type === "storage" && (event as StorageEvent).key !== wipeKey(account)) return;
+    change();
+  };
+  window.addEventListener(WIPE_EVENT, notify);
+  window.addEventListener("storage", notify);
+  return () => {
+    window.removeEventListener(WIPE_EVENT, notify);
+    window.removeEventListener("storage", notify);
+  };
+}
+
 export interface LocalDoc extends ApiDoc {
   /** created while offline; the server has not seen it yet */
   pendingCreate?: boolean;
@@ -29,18 +51,22 @@ export interface LocalDoc extends ApiDoc {
 export const docCache = {
   load: (userId: string) => read<LocalDoc[]>(key(userId, "docs"), []),
   save: (userId: string, docs: LocalDoc[]) =>
-    write(
+    !accountStoragePaused(userId) && write(
       key(userId, "docs"),
       // keep only a preview of content: the full text lives in IndexedDB (Yjs)
       docs.map((d) => ({ ...d, content: d.content.slice(0, 2000) }))
     ),
+  remove: (userId: string, docId: string) => {
+    const name = key(userId, "docs");
+    write(name, read<LocalDoc[]>(name, []).filter((doc) => doc.id !== docId));
+  },
 };
 
 export const wsCache = {
   load: (userId: string) =>
     read<{ id: string; name: string; color: string }[]>(key(userId, "workspaces"), []),
   save: (userId: string, v: { id: string; name: string; color: string }[]) =>
-    write(key(userId, "workspaces"), v),
+    !accountStoragePaused(userId) && write(key(userId, "workspaces"), v),
 };
 
 export interface PendingCreate {
@@ -51,7 +77,7 @@ export interface PendingCreate {
 }
 export const pendingCreates = {
   load: (userId: string) => read<PendingCreate[]>(key(userId, "pending"), []),
-  save: (userId: string, v: PendingCreate[]) => write(key(userId, "pending"), v),
+  save: (userId: string, v: PendingCreate[]) => !accountStoragePaused(userId) && write(key(userId, "pending"), v),
 };
 
 /**
@@ -74,6 +100,7 @@ const LOGOUT_PENDING_KEY = "coherence_logout_pending";
 const MAX_AVATAR_CHARS = 2048; // keeps big data: URLs out of the identity record
 
 export const identityStore = {
+  key: IDENTITY_KEY,
   load(): StoredIdentity | null {
     const v = read<Partial<StoredIdentity> | null>(IDENTITY_KEY, null);
     if (!v || v.v !== 1 || typeof v.id !== "string" || !v.id || typeof v.name !== "string" || typeof v.email !== "string") {
@@ -100,6 +127,7 @@ export const identityStore = {
 
 /** A logout that could not reach the server (offline) is finished when connectivity returns. */
 export const logoutPending = {
+  key: LOGOUT_PENDING_KEY,
   get: () => read<boolean>(LOGOUT_PENDING_KEY, false) === true,
   set: () => write(LOGOUT_PENDING_KEY, true),
   clear: () => {
@@ -111,24 +139,51 @@ export const logoutPending = {
   },
 };
 
-export function wipeLocalData(keepSession = false) {
+export function clearTabChat(account: string) {
+  const prefix = chatCachePrefix(account);
+  Object.keys(sessionStorage).filter((name) => name.startsWith(prefix)).forEach((name) => sessionStorage.removeItem(name));
+}
+
+function deleteDatabase(name: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    // An open tab can delay deletion. Only onsuccess confirms completion.
+  });
+}
+
+export type WipeResult = "cleared" | "incomplete";
+
+export async function wipeLocalData(account: string, waitMs = 3500): Promise<WipeResult> {
+  const pending = "pending:" + crypto.randomUUID();
+  const keyName = wipeKey(account);
   try {
-    Object.keys(localStorage)
-      .filter(
-        (k) =>
-          k.startsWith("coherence_") &&
-          k !== "coherence_app_theme" &&
-          // keepSession: stay signed in on this device (identity + pending-logout marker survive)
-          !(keepSession && (k === IDENTITY_KEY || k === LOGOUT_PENDING_KEY))
-      )
-      .forEach((k) => localStorage.removeItem(k));
-    const idb = indexedDB as IDBFactory & { databases?: () => Promise<{ name?: string }[]> };
-    idb.databases?.().then((dbs) =>
-      dbs.forEach((d) => {
-        if (d.name?.startsWith("coherence-doc-")) indexedDB.deleteDatabase(d.name);
-      })
-    );
-  } catch {
-    /* ignore */
-  }
+    localStorage.setItem(keyName, pending);
+    window.dispatchEvent(new Event(WIPE_EVENT));
+  } catch { return "incomplete"; }
+  const finish = async (): Promise<WipeResult> => {
+    try {
+      clearTabChat(account);
+      const names = await ownedDraftDatabases(account);
+      const oldCaches = typeof caches === "undefined" ? [] : (await caches.keys())
+        .filter((name) => /^coherence-(?:pages|static)-v[12]$/.test(name));
+      await Promise.all([
+        ...names.map(deleteDatabase),
+        ...oldCaches.map((name) => caches.delete(name)),
+      ]);
+      if (localStorage.getItem(keyName) !== pending) return "incomplete";
+      for (const name of ["docs", "workspaces", "pending"]) localStorage.removeItem(key(account, name));
+      localStorage.setItem(keyName, "cleared:" + pending.slice(8));
+      window.dispatchEvent(new Event(WIPE_EVENT));
+      return "cleared";
+    } catch { return "incomplete"; }
+  };
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      finish(),
+      new Promise<WipeResult>((resolve) => { timeout = setTimeout(() => resolve("incomplete"), waitMs); }),
+    ]);
+  } finally { clearTimeout(timeout); }
 }

@@ -3,6 +3,7 @@ import * as syncProtocol from "y-protocols/sync";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
+import { CODE_FORMAT_CLOSE } from "../../../../server/src/codeWorkspace";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
@@ -35,8 +36,12 @@ export interface ChatBroadcastEvent {
  * connecting – trying to reach the server
  * syncing    – socket open, exchanging missing CRDT updates
  * synced     – local and server state are identical
+ * blocked    – this code draft requires a compatible server or manual recovery
  */
-export type SyncStatus = "offline" | "connecting" | "syncing" | "synced";
+export type SyncStatus = "offline" | "connecting" | "syncing" | "synced" | "blocked" | "auth-required";
+export class IncompatibleCodeWorkspace extends Error {}
+export class AuthenticationRequired extends Error {}
+export class CollaborationAccessDenied extends Error {}
 
 export interface SyncSnapshot {
   readonly status: SyncStatus;
@@ -54,6 +59,7 @@ interface Options {
   createSocket?: (url: string) => WebSocket;
   /** Called when the server keeps refusing us — caller should verify auth / access. */
   onAccessProblem?: () => void;
+  onAuthenticationRequired?: () => void;
   /** Override heartbeat timing for deterministic transport tests. */
   heartbeatIntervalMs?: number;
   heartbeatTimeoutMs?: number;
@@ -69,6 +75,8 @@ export class SyncProvider {
   private generation = 0;
   private wantConnection = false;
   private forcedOffline = false;
+  private blocked = false;
+  private authenticationRequired = false;
   private retry = 0;
   private failedBeforeOpen = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -151,6 +159,13 @@ export class SyncProvider {
     this.open();
   }
 
+  /** Caller must first validate a newly authenticated session with the server. */
+  resumeAfterAuthentication() {
+    if (!this.authenticationRequired) return;
+    this.authenticationRequired = false;
+    this.connect();
+  }
+
   disconnect() {
     this.wantConnection = false;
     this.closeSocket();
@@ -214,6 +229,8 @@ export class SyncProvider {
   }
 
   private refreshStatus() {
+    if (this.blocked) return this.setStatus("blocked");
+    if (this.authenticationRequired) return this.setStatus("auth-required");
     if (this.forcedOffline || !this.browserOnline) return this.setStatus("offline");
     if (!this.ws) return this.setStatus(this.wantConnection ? "connecting" : "offline");
     if (this.ws.readyState === WebSocket.OPEN) {
@@ -265,7 +282,7 @@ export class SyncProvider {
   }
 
   private async open(immediate = false) {
-    if (this.destroyed || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
+    if (this.destroyed || this.blocked || this.authenticationRequired || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
       this.refreshStatus();
       return;
     }
@@ -291,8 +308,23 @@ export class SyncProvider {
     let url: string;
     try {
       url = await this.opts.getUrl();
-    } catch {
+    } catch (error) {
       if (generation !== this.generation) return;
+      if (error instanceof AuthenticationRequired) {
+        this.requireAuthentication();
+        return;
+      }
+      if (error instanceof CollaborationAccessDenied) {
+        this.wantConnection = false;
+        this.closeSocket();
+        this.refreshStatus();
+        this.opts.onAccessProblem?.();
+        return;
+      }
+      if (error instanceof IncompatibleCodeWorkspace) {
+        this.blockCodeSync();
+        return;
+      }
       this.opening = false;
       this.retry++;
       this.open();
@@ -423,6 +455,14 @@ export class SyncProvider {
 
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
+      if (ev.code === 4401) {
+        this.requireAuthentication();
+        return;
+      }
+      if (ev.code === CODE_FORMAT_CLOSE) {
+        this.blockCodeSync();
+        return;
+      }
       this.closeSocket();
       if (ev.code === 4401 || ev.code === 4403) {
         this.wantConnection = false;
@@ -439,6 +479,22 @@ export class SyncProvider {
     ws.onerror = () => {
       /* onclose follows and handles the retry */
     };
+  }
+
+  private blockCodeSync() {
+    this.blocked = true;
+    this.synced = false;
+    this.pendingLocal = true;
+    this.closeSocket();
+    this.refreshStatus();
+  }
+
+  private requireAuthentication() {
+    this.authenticationRequired = true;
+    this.wantConnection = false;
+    this.closeSocket();
+    this.refreshStatus();
+    this.opts.onAuthenticationRequired?.();
   }
 
   private closeSocket() {
@@ -511,6 +567,11 @@ export class SyncProvider {
     const presence = { ...local };
     delete presence.cursor;
     delete presence.selection;
+    // Sheet/slide/file selections can change in several successive field writes.
+    // Coalesce their final state as well as relative cursor movement, staying below
+    // the server's ephemeral budget without delaying durable edits or Away/typing.
+    for (const key of ["file", "slide", "selected", "sheetActive", "sheetRange", "sheetEditing"]) delete presence[key];
+    if (typeof presence.editing === "string") delete presence.editing;
     const signature = JSON.stringify(presence);
     if (local === null || signature !== this.presenceSignature) {
       if (this.awarenessTimer) clearTimeout(this.awarenessTimer);

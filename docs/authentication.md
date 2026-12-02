@@ -1,0 +1,103 @@
+# Authentication and collaboration sessions
+
+Password sign-in and OAuth callbacks issue an HS256 JWT in the HttpOnly
+`coherence_token` cookie. The server verifies its signed subject, token generation
+and expiry. The normal JWT lifetime remains seven days; the cookie can remain for
+thirty days. Cookie presence alone does not prove a valid session. Scripts may use
+an Authorization Bearer header. Raw JWTs in socket URLs are refused. No silent
+refresh or device-session table exists.
+
+REST checks the JWT and current generation, including after reading the request
+body. Chat mutations check again after permission and mention lookups, before
+submitting the mutation. An operation accepted before expiry may finish persistence
+afterward. Accepted edits are not undone at session expiry.
+
+## Tickets and admission
+
+`POST /api/ws-ticket` requires a valid session and document access. Its process-local,
+random, one-use entry retains the issuing user ID, document ID, token generation and
+absolute signed session deadline. Effective expiry is
+`min(issuedAt + min(internalLifetime, 60 seconds), sessionDeadline)`. Client URL/body
+parameters never supply trusted authentication metadata. Consumption deletes the
+entry even on a document mismatch. `now >= deadline` is invalid. An accompanying
+cookie or Bearer credential must match the ticket user and generation. A ticket
+cannot adopt a newer generation.
+
+Admission rechecks generation, membership, soft deletion and expiry after room
+loading and again before joining. Initial client frames wait during asynchronous
+setup in a buffer limited to 64 frames, 32 MiB total and 16 MiB per frame. Successful
+admission processes them under the current deadline and role; failed admission
+drops them. Code format 2 negotiation and blocked legacy recovery remain required.
+
+## Open sockets and persistence
+
+Each connection keeps its verified generation and deadline. A capped connection
+timer closes it with `4401` at expiry, including during setup. Every message and
+protected send independently checks freshness without database access. Expiry or
+invalidation synchronously disables processing and room delivery, removes awareness,
+clears buffered frames and the timer, then closes the transport. Already queued OS
+network bytes cannot be recalled. Event-loop suspension can delay a close callback;
+the next protected processing/send boundary still checks expiry.
+
+A Yjs operation is accepted at the synchronous freshness check before processing,
+after admission. Buffered frames are not yet accepted. Accepted updates remain in
+shared state and the serial saver even if the author expires during persistence.
+Rejected frames never enter Yjs or receive a successful durability acknowledgement.
+No ACK is sent after expiry. A client may conservatively retain an already-persisted,
+unacknowledged edit and reconcile it idempotently after sign-in. A rejected viewer
+write keeps its fence unsuccessful even after a role upgrade on that connection.
+
+## Revocation and logout
+
+Server-confirmed logout increments global `token_version`, invalidating all of that
+account's devices, unused tickets and active/pending sockets. The central rotation
+helper synchronously notifies ticket/socket state after the database update. Profile
+and avatar changes do not rotate sessions. This version has no password-change or
+account-deletion route. Future invalidation paths must use the same helper;
+per-device sessions require a separate design.
+
+Rotation requires a still-valid cookie matching the current generation. Logout with
+an expired, absent or already-invalidated cookie only clears that browser's cookie;
+HTTP 200 alone is not evidence of a new global generation change.
+
+Membership revocation closes affected sockets. Role changes update active and pending
+connections; stale asynchronous results cannot overwrite newer role notifications.
+A non-overlapping sweep detects database-side changes missed by notifications. Its
+default interval is 30 seconds (`WS_REVALIDATE_MS` overrides it). Each sweep has a
+10-second budget: failures close affected rooms; overruns close all sockets and
+refuse new admission until the outstanding sweep settles. The default expected
+detection bound is 40 seconds with a responsive event loop. Natural JWT expiry
+does not wait for the sweep. Checks are not a serializable transaction with external
+database changes or every business mutation; previously accepted operations may finish.
+
+Offline logout immediately ends the local session and queues server logout. It
+cannot claim global invalidation until that request succeeds. A permanently offline
+device cannot invalidate another device remotely.
+
+## Expired drafts and sign-in
+
+Socket `4401` or ticket `401` stops credential reconnects and shows an explicit
+**Sign in to sync** state. An open workspace keeps the current account's editor and
+IndexedDB binding, permitting local edits and ZIP recovery. Remote work stays blocked
+until explicit authentication succeeds. Network failures retain bounded retries;
+`4403` remains access denial and code-format rejection remains **Code sync blocked**.
+
+Drafts remain in `coherence-account-v2:<account>:<document>`. Same-account sign-in
+reconciles them using fresh tickets. A same-profile tab's verified sign-in can resume
+another expired tab after a server session check; ordinary network toggles cannot
+clear the authentication stop. Another account opens only its own stores, retaining
+the original account's drafts without hydrating or sending them. An offline device
+cannot know the server deadline; its local/offline status makes no durability claim.
+Expired credentials on reconnect require sign-in without clearing drafts.
+
+The service-worker private-response policy, stale-account request guards,
+legacy-draft quarantine and local-data deletion policy remain in force. Account
+scoping does not encrypt local data or protect against unrestricted profile access.
+
+## Deployment
+
+Deploy backend enforcement first, then the client recovery UI. No schema migration
+or session-duration change is required. Restart the single supported sync instance:
+this clears old tickets and sockets; clients request fresh tickets. Retain database
+ownership locking. Use a forward fix for rollback: reverting enforcement reopens
+AUD-003; reverting account scoping or the worker reopens earlier findings.

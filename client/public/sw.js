@@ -1,83 +1,111 @@
-/* Coherence service worker — app-shell caching so the workspace opens offline.
-   Document content is NOT handled here: it lives in IndexedDB (Yjs) and syncs over WebSocket. */
-const VERSION = "v2";
-const STATIC = `coherence-static-${VERSION}`;
-const PAGES = `coherence-pages-${VERSION}`;
-const PRECACHE = [
-  "/", "/app", "/login", "/signup", "/manifest.webmanifest",
-  "/favicon.ico", "/favicon.svg", "/favicon-32x32.png", "/apple-touch-icon.png",
-  "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
-  "/logos/Coherence_Logo_Icon.svg",
-];
+/* Only public, anonymous application resources belong in these caches. */
+const SHELL = "coherence-shell-v4";
+const ASSETS = "coherence-assets-v3";
+const SHELL_PATHS = new Set(["/", "/app", "/login", "/signup", "/profile"]);
+const PUBLIC_FILES = new Map([
+  ["/manifest.webmanifest", "manifest"],
+  ...["/favicon.ico", "/favicon.svg", "/favicon-32x32.png", "/apple-touch-icon.png",
+    "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png",
+    "/logos/Coherence_Logo_Icon.svg", "/logos/Coherence_Logo_Horizontal_Light.png",
+    "/logos/Coherence_Logo_Horizontal_Dark.svg", "/logos/Coherence_Logo_Horizontal_Dark.png",
+    "/logos/Coherence_Logo_AppIcon.png"].map((path) => [path, "image"]),
+]);
+const LEGACY_CACHE = /^coherence-(?:(?:pages|static)-v[12]|shell-v3)$/;
+const staticDestination = {
+  js: "script", css: "style", woff: "font", woff2: "font",
+  png: "image", jpg: "image", jpeg: "image", webp: "image", svg: "image", ico: "image",
+};
+
+function publicResponse(response, url, kind) {
+  if (response.status !== 200 || response.type === "opaque" || response.redirected || response.url !== url) return false;
+  const control = response.headers.get("Cache-Control") || "";
+  const vary = response.headers.get("Vary") || "";
+  if (/(?:^|,)\s*(?:private|no-store)\b/i.test(control) ||
+      /(?:^|,)\s*(?:\*|cookie|authorization)(?:\s*,|\s*$)/i.test(vary)) return false;
+  const mime = (response.headers.get("Content-Type") || "").split(";")[0].toLowerCase().trim();
+  if (kind === "document") {
+    const csp = response.headers.get("Content-Security-Policy") || "";
+    return mime === "text/html" && response.headers.get("X-Coherence-Public-Shell") === "1" &&
+      response.headers.get("X-Coherence-CSP") === "1" && !csp.includes("'unsafe-eval'") &&
+      csp.includes("script-src-attr 'none'") && csp.includes("object-src 'none'");
+  }
+  if (kind === "manifest") return mime === "application/manifest+json" || mime === "application/json";
+  if (kind === "image") return mime.startsWith("image/");
+  if (kind === "font") return mime.startsWith("font/") || mime === "application/font-woff";
+  if (kind === "script") return /^(?:application|text)\/(?:java|ecma)script$/.test(mime);
+  return kind === "style" && mime === "text/css";
+}
+
+async function fetchPublic(url, cacheName, kind) {
+  const response = await fetch(url, { credentials: "omit", cache: "no-store", redirect: "error" });
+  if (publicResponse(response, url, kind)) {
+    try { await (await caches.open(cacheName)).put(url, response.clone()); }
+    catch { /* A storage quota error must not interrupt online navigation. */ }
+  }
+  return response;
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(PAGES)
-      .then((c) => Promise.allSettled(PRECACHE.map((u) => c.add(u))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(Promise.all([...SHELL_PATHS].map(async (path) => {
+    const url = new URL(path, self.location.origin).href;
+    const response = await fetchPublic(url, SHELL, "document");
+    if (!publicResponse(response, url, "document")) throw new Error("Current public shell policy required");
+    // Do not retire a working offline shell if quota prevented caching its replacement.
+    if (!await (await caches.open(SHELL)).match(url)) throw new Error("Public shell cache unavailable");
+  })).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => ![STATIC, PAGES].includes(k)).map((k) => caches.delete(k)))
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const names = (await caches.keys()).filter((name) => LEGACY_CACHE.test(name));
+    await Promise.all(names.map((name) => caches.delete(name)));
+    await self.clients.claim();
+    if (names.length) {
+      // Retire old unscoped bundles and permissive cached CSP response headers.
+      // IndexedDB drafts and the approved content-addressed asset cache survive.
+      const windows = await self.clients.matchAll({ type: "window" });
+      for (const client of windows) {
+        const url = new URL(client.url);
+        if (url.origin === self.location.origin && SHELL_PATHS.has(url.pathname)) {
+          void client.navigate(url.href).catch(() => {});
+        }
+      }
+    }
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // API + WebSocket go straight to the network
-
-  // Page navigations: network first, fall back to the cached shell when offline.
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(PAGES).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(async () => (await caches.match(req)) || (await caches.match("/app")) || (await caches.match("/")))
-    );
+  const request = event.request;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (/^\/api(?:\/|$)/i.test(url.pathname)) {
+    // Bypass the HTTP cache as well as Cache Storage, including old media responses.
+    event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
+  if (request.method !== "GET" || request.headers.has("Authorization") || request.headers.has("Range")) return;
 
-  // Static assets (hashed Next.js bundles, fonts, images): cache first.
-  if (url.pathname.startsWith("/_next/") || /\.(png|jpe?g|svg|ico|woff2?|webmanifest)$/.test(url.pathname)) {
-    event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(STATIC).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-      )
-    );
+  if (request.mode === "navigate" && request.destination === "document" && SHELL_PATHS.has(url.pathname)) {
+    const shell = new URL(url.pathname, self.location.origin).href;
+    // Online navigation retains its ordinary response. Only a separate anonymous
+    // shell fetch can populate the offline fallback.
+    event.waitUntil((async () => {
+      if (!await (await caches.open(SHELL)).match(shell)) await fetchPublic(shell, SHELL, "document");
+    })().catch(() => {}));
+    event.respondWith(fetch(request).catch(async () => {
+      const cached = await (await caches.open(SHELL)).match(shell);
+      if (cached && publicResponse(cached, shell, "document")) return cached;
+      return Response.error();
+    }));
     return;
   }
-
-  // RSC payloads / everything else: network first, cache fallback.
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(PAGES).then((c) => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
-  );
+  if (url.search || request.mode === "navigate") return;
+  const staticMatch = /^\/_next\/static\/(?:chunks|media)\/[\w.-]+\.(js|css|woff2?|png|jpe?g|webp|svg|ico)$/.exec(url.pathname);
+  const approved = PUBLIC_FILES.get(url.pathname) ?? (staticMatch && staticDestination[staticMatch[1]]);
+  if (!approved || request.destination !== approved) return;
+  event.respondWith((async () => {
+    const cached = await (await caches.open(ASSETS)).match(url.href);
+    if (cached && publicResponse(cached, url.href, approved)) return cached;
+    return fetchPublic(url.href, ASSETS, approved);
+  })());
 });

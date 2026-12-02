@@ -1,0 +1,10 @@
+test/dependency-security.test.ts(103,83): error TS2345: Argument of type '{ name: string; nrows: number; ncols: number; cells: { A1: string; A2: string; B2: string; B3: string; }; fmt: { A1: { b: 1; }; B2: { nf: "usd"; }; }; cols: { 0: number; }; } | { name: string; nrows: number; ncols: number; cells: { ...; }; fmt: { ...; }; cols: { ...; }; }' is not assignable to parameter of type 'PlainSheet'.
+  Type '{ name: string; nrows: number; ncols: number; cells: { A1: string; A2?: undefined; B2?: undefined; B3?: undefined; }; fmt: { A1?: undefined; B2?: undefined; }; cols: { 0?: undefined; }; }' is not assignable to type 'PlainSheet'.
+    Types of property 'cells' are incompatible.
+      Type '{ A1: string; A2?: undefined; B2?: undefined; B3?: undefined; }' is not assignable to type 'Record<string, string>'.
+        Property 'A2' is incompatible with index signature.
+          Type 'undefined' is not assignable to type 'string'.
+test/dependency-security.test.ts(125,55): error TS7016: Could not find a declaration file for module 'cross-spawn'. 'C:/CG_PROJECT/coherence/client/node_modules/cross-spawn/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/cross-spawn` if it exists or add a new declaration (.d.ts) file containing `declare module 'cross-spawn';`
+test/dependency-security.test.ts(128,149): error TS7016: Could not find a declaration file for module 'minimatch'. 'C:/CG_PROJECT/coherence/client/node_modules/minimatch/minimatch.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/minimatch` if it exists or add a new declaration (.d.ts) file containing `declare module 'minimatch';`

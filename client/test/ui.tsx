@@ -108,6 +108,15 @@ export async function settle(ms = 30) {
   });
 }
 
+/** Flush React between bounded predicate checks; never infer async completion from elapsed sleep. */
+export async function waitForUi(predicate: () => boolean, description: string, timeoutMs = 3000) {
+  const deadline = performance.now() + timeoutMs;
+  while (!predicate()) {
+    if (performance.now() >= deadline) throw new Error(`Timed out waiting for ${description}`);
+    await act(async () => { await tick(10); });
+  }
+}
+
 // ---- fake network for components that call fetch()
 export interface FetchCall {
   url: string;

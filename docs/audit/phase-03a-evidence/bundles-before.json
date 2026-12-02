@@ -1,0 +1,400 @@
+{
+  "label": "before",
+  "files": 49,
+  "rawBytes": 4873956,
+  "gzipBytes": 1531518,
+  "chunks": [
+    {
+      "path": ".next/static/37DoBmvDmfdkUOB_Uc7DE/_buildManifest.js",
+      "bytes": 272,
+      "gzipBytes": 183,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/37DoBmvDmfdkUOB_Uc7DE/_clientMiddlewareManifest.js",
+      "bytes": 96,
+      "gzipBytes": 66,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/37DoBmvDmfdkUOB_Uc7DE/_ssgManifest.js",
+      "bytes": 80,
+      "gzipBytes": 64,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/01lozo2jpg4z3.js",
+      "bytes": 34021,
+      "gzipBytes": 12162,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/037zbmna9098l.js",
+      "bytes": 57373,
+      "gzipBytes": 18115,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/06ef382o5-j6-.js",
+      "bytes": 57742,
+      "gzipBytes": 21442,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/07dz34g9asehw.js",
+      "bytes": 83768,
+      "gzipBytes": 30325,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/08_3aq9aqw0yn.js",
+      "bytes": 30468,
+      "gzipBytes": 10954,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0agli5u-ph5_k.js",
+      "bytes": 365363,
+      "gzipBytes": 122059,
+      "pptx": true,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0cz1d0mv5g_q7.js",
+      "bytes": 112594,
+      "gzipBytes": 39627,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0icykdgrd1s_y.js",
+      "bytes": 28371,
+      "gzipBytes": 11478,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0jcmag31o05k6.js",
+      "bytes": 7201,
+      "gzipBytes": 2719,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0tte0-f29-ezk.js",
+      "bytes": 44548,
+      "gzipBytes": 15296,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0w093irgo-pwr.js",
+      "bytes": 101981,
+      "gzipBytes": 29402,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0xf34tbmwx9_v.js",
+      "bytes": 95691,
+      "gzipBytes": 29599,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0y-kn75s6i4wl.js",
+      "bytes": 229081,
+      "gzipBytes": 71707,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0y-qln3h_nbbt.js",
+      "bytes": 827280,
+      "gzipBytes": 264238,
+      "pptx": true,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0ybit-n4bqt27.js",
+      "bytes": 27031,
+      "gzipBytes": 8808,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/0zzjmbzh-qae0.js",
+      "bytes": 55086,
+      "gzipBytes": 21538,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/11cnnyvg1io2s.js",
+      "bytes": 37409,
+      "gzipBytes": 14155,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/129pirefn9bxm.js",
+      "bytes": 43964,
+      "gzipBytes": 11668,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/12s13twvfum8n.js",
+      "bytes": 26823,
+      "gzipBytes": 9680,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/19il661jri01s.js",
+      "bytes": 34919,
+      "gzipBytes": 11975,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1a03ethu-nkvp.js",
+      "bytes": 12691,
+      "gzipBytes": 4039,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1dln6gi9q-hzz.js",
+      "bytes": 5600,
+      "gzipBytes": 2030,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1ieawlnjlgd0m.js",
+      "bytes": 14264,
+      "gzipBytes": 3604,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1j-64kq9xghn4.js",
+      "bytes": 71639,
+      "gzipBytes": 27364,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1kcmtddoueaqy.css",
+      "bytes": 87253,
+      "gzipBytes": 16304,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1m5yyk19wl19q.js",
+      "bytes": 39913,
+      "gzipBytes": 13779,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1q2qt6-jgfftk.js",
+      "bytes": 6592,
+      "gzipBytes": 2183,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/1zxprad5b_5i2.js",
+      "bytes": 930889,
+      "gzipBytes": 255568,
+      "pptx": false,
+      "excel": true,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/20_q59huoxf77.js",
+      "bytes": 29019,
+      "gzipBytes": 10097,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/21ut6y84qr4i8.js",
+      "bytes": 40484,
+      "gzipBytes": 14390,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/270al2ge7lvpr.js",
+      "bytes": 296070,
+      "gzipBytes": 95682,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/2erub8ahi6cqb.js",
+      "bytes": 57187,
+      "gzipBytes": 19211,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/2iytha5vb6gx4.js",
+      "bytes": 38417,
+      "gzipBytes": 13864,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/2lgoknlh8nh5o.js",
+      "bytes": 41472,
+      "gzipBytes": 14471,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/2m8hk02uvflf1.js",
+      "bytes": 215,
+      "gzipBytes": 198,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/2xc2ezstr5qyy.js",
+      "bytes": 287080,
+      "gzipBytes": 84759,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/33eqj_-vm5a2h.js",
+      "bytes": 22740,
+      "gzipBytes": 8620,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/36lmo5wl5lav1.js",
+      "bytes": 84683,
+      "gzipBytes": 33322,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/39m3qm1cyo3ql.js",
+      "bytes": 29924,
+      "gzipBytes": 7737,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3cl85wuqz8mn9.js",
+      "bytes": 74809,
+      "gzipBytes": 28155,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3i5-d369q09ft.js",
+      "bytes": 2258,
+      "gzipBytes": 600,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3ifhq69ti09_3.js",
+      "bytes": 17727,
+      "gzipBytes": 5072,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3jx7qycthw7z8.js",
+      "bytes": 104014,
+      "gzipBytes": 34363,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3lx29r0hryf29.js",
+      "bytes": 98000,
+      "gzipBytes": 28329,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/3yr178r-a28qs.js",
+      "bytes": 169880,
+      "gzipBytes": 46612,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    },
+    {
+      "path": ".next/static/chunks/turbopack-2u1d16houkiyo.js",
+      "bytes": 9974,
+      "gzipBytes": 3905,
+      "pptx": false,
+      "excel": false,
+      "imageParser": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "command": "bun --no-env-file install --frozen-lockfile --ignore-scripts",
+    "name": "workspace-client-frozen",
+    "seconds": 2.8976156,
+    "exit": 0,
+    "directory": "client"
+  },
+  {
+    "command": "bun --no-env-file install --frozen-lockfile --ignore-scripts",
+    "name": "clean-client-bun",
+    "seconds": 64.184667,
+    "exit": 0,
+    "directory": ".cache/phase03a/bun-clean"
+  },
+  {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund",
+    "name": "clean-client-npm",
+    "seconds": 83.5733757,
+    "exit": 0,
+    "directory": ".cache/phase03a/npm-clean"
+  },
+  {
+    "command": "bun --no-env-file install --frozen-lockfile --ignore-scripts",
+    "name": "clean-server-bun",
+    "seconds": 3.1770812,
+    "exit": 0,
+    "directory": ".cache/phase03a/server-clean"
+  },
+  {
+    "command": "bun --no-env-file install --frozen-lockfile --ignore-scripts",
+    "name": "workspace-server-frozen",
+    "seconds": 0.3745739,
+    "exit": 0,
+    "directory": "server"
+  }
+]

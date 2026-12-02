@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Menu, Files, Users } from "lucide-react";
@@ -19,7 +19,7 @@ import { DocCategory, DocumentItem, WorkspaceFolder } from "@/types/workspace";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, NetworkError, api, type ActivityEntry, type ApiDoc, type Collaborator } from "@/lib/api";
-import { docCache, pendingCreates, wsCache, type LocalDoc } from "@/lib/offlineStore";
+import { accountStorageState, docCache, pendingCreates, watchAccountStorage, wsCache, type LocalDoc } from "@/lib/offlineStore";
 import { dailyTimeline, relativeTime, timelineDayStart } from "@/lib/time";
 import { useCollabDoc } from "@/lib/sync/useCollabDoc";
 import { useWorkspacePresence } from "@/lib/sync/useWorkspacePresence";
@@ -57,13 +57,30 @@ const toItem = (d: LocalDoc, now: number): DocumentItem => ({
  */
 export default function WorkspaceAppPage() {
   const { user } = useAuth();
-  return <WorkspaceApp key={user?.id ?? "anonymous"} />;
+  const account = user?.id ?? "";
+  return <AccountWorkspace key={account} account={account} />;
+}
+
+function AccountWorkspace({ account }: { account: string }) {
+  const storage = useSyncExternalStore(
+    (change) => account ? watchAccountStorage(account, change) : () => {},
+    () => account ? accountStorageState(account) : "",
+    () => "",
+  );
+  const [openedAt, setOpenedAt] = useState(storage);
+  if (storage.startsWith("pending:")) {
+    return <main className="p-6"><p role="status">Offline data cleanup is pending.</p><Link href="/profile">Open settings</Link></main>;
+  }
+  if (storage && storage !== openedAt) {
+    return <main className="p-6"><p role="status">Offline data was cleared for this account.</p><button type="button" onClick={() => setOpenedAt(storage)}>Reopen workspace</button></main>;
+  }
+  return <WorkspaceApp key={JSON.stringify([account, storage])} />;
 }
 
 function WorkspaceApp() {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
-  const { user, ready, validated } = useAuth();
+  const { user, ready, validated, sessionState } = useAuth();
   const isLight = resolvedTheme === "light";
   const { confirmDialog, dialog } = useAppDialog(isLight);
 
@@ -210,6 +227,13 @@ function WorkspaceApp() {
       await flushPending();
       const [d, t, w] = await Promise.all([api.docs(), api.docs(true), api.workspaces()]);
       const pending = pendingCreates.load(user.id).map((p) => p.id);
+      // Persist the last authorized list immediately so a quick offline reload
+      // can restore it and a revoked document does not remain in the offline list.
+      docCache.save(user.id, [
+        ...d.docs,
+        ...docCache.load(user.id).filter((item) => item.pendingCreate &&
+          pending.includes(item.id) && !d.docs.some((serverDoc) => serverDoc.id === item.id)),
+      ]);
       setDocs((prev) => {
         const local = new Map(prev.map((x) => [x.id, x]));
         const merged: LocalDoc[] = d.docs.map((sd: ApiDoc) => {
@@ -335,6 +359,7 @@ function WorkspaceApp() {
   // ---- real-time document (Yjs + IndexedDB + WebSocket) ----
   const collab = useCollabDoc({
     docId: activeId,
+    codeWorkspace: activeDocument?.category === "code",
     user,
     enabled: !!activeDocument && !activeDocument.pendingCreate,
     forcedOffline: sessionOffline,
@@ -343,6 +368,7 @@ function WorkspaceApp() {
       : null,
     onDenied: () => {
       showToast("You no longer have access to this document");
+      if (user && activeId) docCache.remove(user.id, activeId);
       setDocs((prev) => prev.filter((d) => d.id !== activeId));
     },
   });
@@ -492,6 +518,7 @@ function WorkspaceApp() {
     };
     // queue first (survives a refresh), then try to reach the server right away
     pendingCreates.save(user.id, [...pendingCreates.load(user.id), { id, title, category, workspace }]);
+    docCache.save(user.id, [newDoc, ...docCache.load(user.id)]);
     setDocs((prev) => [newDoc, ...prev]);
     setSelectedDocId(id);
     showToast(`Created new ${NEW.label}`);
@@ -693,7 +720,10 @@ function WorkspaceApp() {
             isLight ? "bg-amber-100 text-amber-900" : "bg-amber-900/40 text-amber-200"
           }`}
         >
-          Offline - showing documents saved on this device. Your session will be verified when the server is reachable.
+          {sessionState === "expired" ? <>
+            Session expired. Changes stay on this device until you sign in again.{" "}
+            <button className="underline" onClick={() => router.push("/login?expired=1")}>Sign in to sync</button>
+          </> : "Offline - showing documents saved on this device. Your session will be verified when the server is reachable."}
         </div>
       )}
 

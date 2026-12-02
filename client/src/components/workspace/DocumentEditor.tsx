@@ -167,6 +167,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const handleRemoveTag = (tag: string) => setTagList(shownTags.filter((t) => t !== tag));
 
   const handleSave = () => {
+    if (status === "blocked") {
+      onTriggerToast("Code sync is blocked. Export the local project ZIP to keep a separate copy.");
+      return;
+    }
     onTriggerToast(
       status === "synced"
         ? "All changes are saved on this device and synced"
@@ -236,6 +240,8 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     connecting: { text: "Connecting…", color: "#D8C7A5", Icon: RefreshCw },
     syncing: { text: "Syncing…", color: "#D8C7A5", Icon: RefreshCw },
     synced: { text: "Synced", color: "#7A8B6F", Icon: CheckCircle2 },
+    blocked: { text: "Code sync blocked", color: "#B86B3C", Icon: CloudOff },
+    "auth-required": { text: "Session expired — sign in to sync local changes", color: "#B86B3C", Icon: CloudOff },
   }[bound ? status : "connecting"];
 
   const readOnlyReason = !bound
@@ -460,6 +466,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         </div>
       </div>
 
+      {bound && status === "blocked" && (
+        <div role="alert" className="shrink-0 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px] text-[#B86B3C]">
+          This code draft could not sync. Export the local project ZIP before reopening or importing it into a new workspace.
+        </div>
+      )}
       {bound && status === "offline" && (
         <div className="flex items-center gap-2 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px] text-[#B86B3C] shrink-0 font-medium">
           <CloudOff className="h-3.5 w-3.5 shrink-0" />

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as Y from "yjs";
 import { EditorView } from "@codemirror/view";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
-import { getAssets, getFiles, getFolders } from "../src/lib/code/files";
+import { createFile, getAssets, getFiles, getFolders, renamePath } from "../src/lib/code/files";
 import { act, check, choose, click, dblclick, document, finish, installFetch, mount, must, mustLabel, pickFiles, q, qa, setValue, key, win, settle, byLabel } from "./ui";
 
 // language packs are loaded with import() in the browser; in Node that would load a second copy of CodeMirror
@@ -16,7 +16,7 @@ const { CodeWorkspace } = require("../src/components/workspace/CodeWorkspace");
 let nextId = 1;
 function setup(canEdit = true, peers: unknown[] = []) {
   const ydoc = new Y.Doc();
-  getFiles(ydoc).set("README.md", new Y.Text("# Hello\n"));
+  ydoc.getMap("files").set("README.md", new Y.Text("# Hello\n"));
   const provider = new SyncProvider(ydoc, { getUrl: () => "ws://127.0.0.1:1/ws" });
   const toasts: string[] = [];
   const contents: [string, number][] = [];
@@ -147,6 +147,25 @@ async function main() {
     await m.unmount();
   });
 
+  await check("a remote move across extensions preserves the selected tab and CodeMirror view", async () => {
+    const s = setup();
+    const remote = new Y.Doc();
+    const m = await mount(s.el);
+    try {
+      await settle();
+      Y.applyUpdate(remote, Y.encodeStateAsUpdate(s.ydoc));
+      const view = EditorView.findFromDOM(must(m.container, ".cm-editor"))!;
+      await act(async () => view.dispatch({ selection: { anchor: 2 } }));
+      assert.equal(renamePath(remote, "README.md", "docs/main.ts"), null);
+      const update = Y.encodeStateAsUpdate(remote, Y.encodeStateVector(s.ydoc));
+      await act(async () => Y.applyUpdate(s.ydoc, update));
+      assert.equal(EditorView.findFromDOM(must(m.container, ".cm-editor")), view);
+      assert.equal(view.state.selection.main.anchor, 2);
+      assert.equal(must(m.container, '[role="tab"][aria-selected="true"]').getAttribute("title"), "docs/main.ts");
+      assert.match(m.container.textContent ?? "", /TypeScript/);
+    } finally { await m.unmount(); remote.destroy(); s.ydoc.destroy(); }
+  });
+
   await check("typing in the editor updates the shared file; friends' edits appear", async () => {
     const s = setup();
     const m = await mount(s.el);
@@ -158,7 +177,7 @@ async function main() {
 
   await check("Windows line endings are cleaned up when a file is opened", async () => {
     const s = setup();
-    getFiles(s.ydoc).set("win.c", new Y.Text("int a;\r\nint b;\r\n"));
+    createFile(s.ydoc, "win.c", "int a;\r\nint b;\r\n");
     const m = await mount(s.el);
     await click(row(m.container, "win.c"));
     assert.equal(getFiles(s.ydoc).get("win.c")!.toString(), "int a;\nint b;\n");
@@ -251,8 +270,8 @@ async function main() {
 
   await check("SVG is editable text with a live preview; HTML previews in a sandbox", async () => {
     const s = setup();
-    getFiles(s.ydoc).set("icon.svg", new Y.Text("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><circle r='4'/></svg>"));
-    getFiles(s.ydoc).set("page.html", new Y.Text("<h1>Hi</h1><script>alert(1)</script>"));
+    createFile(s.ydoc, "icon.svg", "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><circle r='4'/></svg>");
+    createFile(s.ydoc, "page.html", "<h1>Hi</h1><script>alert(1)</script>");
     const m = await mount(s.el);
     await click(row(m.container, "icon.svg"));
     assert.match(must(m.container, ".cm-content").textContent ?? "", /<svg/, "SVG opens as code");
@@ -287,7 +306,7 @@ async function main() {
   });
 
   await check("a friend's open file is marked with a coloured dot", async () => {
-    const peer = { clientId: 5, userId: "u5", name: "Ravi K", color: "#5C7A9A", editing: false, file: "README.md" };
+    const peer = { clientId: 5, userId: "u5", name: "Ravi K", color: "#5C7A9A", editing: false, file: "legacy:text:README.md" };
     const s = setup(true, [peer]);
     const m = await mount(s.el);
     assert.ok(q(row(m.container, "README.md"), '[title="Ravi K is here"]'));

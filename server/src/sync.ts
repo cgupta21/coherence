@@ -9,7 +9,11 @@ import { db, now } from "./db";
 import { getUser, roleFor, type Role } from "./auth";
 import { FRAGMENT, markdownToFragment } from "./richText";
 import { readTextField, replaceContent, seed, summarize } from "./kinds";
+import { CODE_FORMAT_CLOSE } from "./codeWorkspace";
+import { compatibleCodeUpdate } from "./codeWorkspaceSync";
 import { SerialSaver } from "./saver";
+import { onSessionInvalidated, sessionFresh } from "./session";
+import { AWARENESS_MAX_BYTES, sanitizeAwareness, takeAwarenessToken, type AwarenessBudget } from "./awareness";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
@@ -42,13 +46,51 @@ export interface ConnData {
   role: Role;
   /** the session version this socket authenticated with (a mismatch later means the session was revoked) */
   tokenVersion: number;
+  /** Absolute deadline from the verified issuing JWT, in epoch milliseconds. */
+  expiresAt: number;
+  expiryTimer?: ReturnType<typeof setTimeout>;
+  authorizationRevision?: number;
+  opening?: boolean;
+  pendingMessages?: Uint8Array[];
+  pendingBytes?: number;
   /** awareness client ids this connection controls */
   controlled: Set<number>;
+  awarenessId?: number;
+  awarenessBudget?: AwarenessBudget;
+  userAvatar?: string | null;
   rejectedWrite?: boolean;
   closed?: boolean;
   ackPending?: boolean;
+  codeHandshake?: { supported: boolean; ready: boolean; stateVector?: Uint8Array };
 }
 type Conn = ServerWebSocket<ConnData>;
+// Includes connections still waiting for asynchronous admission, not only room members.
+const connections = new Set<Conn>();
+
+function endConnection(c: Conn, code: number, reason: string) {
+  if (c.data.closed) return;
+  onClose(c); // Disable processing/delivery synchronously, before the close event arrives.
+  c.close(code, reason);
+}
+
+function freshConnection(c: Conn) {
+  if (c.data.closed) return false;
+  if (sessionFresh(c.data)) return true;
+  endConnection(c, 4401, "session expired");
+  return false;
+}
+
+function armExpiry(c: Conn) {
+  if (!freshConnection(c)) return;
+  // A week-long session exceeds some timer implementations' range; cap each leg.
+  c.data.expiryTimer = setTimeout(() => {
+    c.data.expiryTimer = undefined;
+    armExpiry(c);
+  }, Math.min(c.data.expiresAt - Date.now(), 2_147_483_647));
+  c.data.expiryTimer.unref?.();
+}
+
+onSessionInvalidated(kickAllForUser);
 
 interface StoredDoc {
   document_state: Uint8Array | null;
@@ -85,7 +127,7 @@ class Room {
       syncProtocol.writeUpdate(enc, update);
       const msg = encoding.toUint8Array(enc);
       for (const c of this.conns) {
-        if (c !== origin) safeSend(c, msg);
+        if (c !== origin && c.data.codeHandshake?.ready !== false) safeSend(c, msg);
       }
       this.saver.markDirty();
       const conn = origin as Conn | undefined;
@@ -305,20 +347,17 @@ export async function liveState(docId: string) {
 /** Force-close sockets of a document (deleted / access revoked). */
 export function kickUser(docId: string, userId?: string) {
   const room = rooms.get(docId);
-  if (!room) return;
-  for (const c of [...room.conns]) {
-    if (!userId || c.data.userId === userId) c.close(4403, "access revoked");
+  for (const c of new Set([...connections, ...(room?.conns ?? [])])) {
+    if (c.data.docId !== docId) continue;
+    if (!userId || c.data.userId === userId) endConnection(c, 4403, "access revoked");
   }
 }
 
 /** Close every live socket a user has (their session was revoked: logout, password change, ...). */
 export function kickAllForUser(userId: string) {
   workspacePresence.remove(userId);
-  for (const room of rooms.values()) {
-    for (const c of [...room.conns]) {
-      if (c.data.userId === userId) c.close(4401, "session ended");
-    }
-  }
+  const all = new Set([...connections, ...[...rooms.values()].flatMap(room => [...room.conns])]);
+  for (const c of all) if (c.data.userId === userId) endConnection(c, 4401, "session ended");
 }
 
 /**
@@ -327,33 +366,63 @@ export function kickAllForUser(userId: string) {
  * Roles are refreshed. This closes the gap for changes made on another server instance or
  * missed by an immediate kick. Returns how many sockets were closed.
  */
-export async function revalidateConnections(): Promise<number> {
+let revalidation: Promise<number> | null = null;
+let authorizationUnavailable = false;
+export function revalidateConnections(): Promise<number> {
+  if (revalidation) return revalidation;
+  revalidation = sweepConnections().finally(() => { revalidation = null; });
+  return revalidation;
+}
+
+async function sweepConnections(): Promise<number> {
   let closed = 0;
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = authorizationUnavailable = true;
+    for (const c of [...connections]) { endConnection(c, 1011, "Authorization unavailable"); closed++; }
+  }, 10_000);
+  timeout.unref?.();
+  try {
   for (const room of [...rooms.values()]) {
-    const doc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [room.id]);
-    for (const c of [...room.conns]) {
-      let reason: string | null = null;
-      const role = !doc || doc.deleted_at ? null : await roleFor(room.id, c.data.userId);
-      if (!role) reason = "access revoked";
-      else {
-        const user = await getUser(c.data.userId);
-        if (!user || user.token_version !== c.data.tokenVersion) reason = "session ended";
-        else c.data.role = role;
+    if (timedOut) break;
+    try {
+      const doc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [room.id]);
+      for (const c of [...room.conns]) {
+        if (timedOut) break;
+        if (!freshConnection(c)) { closed++; continue; }
+        const revision = c.data.authorizationRevision;
+        let reason: string | null = null;
+        const role = !doc || doc.deleted_at ? null : await roleFor(room.id, c.data.userId);
+        if (!role) reason = "access revoked";
+        else {
+          const user = await getUser(c.data.userId);
+          if (!user || user.token_version !== c.data.tokenVersion) reason = "session ended";
+          else if (freshConnection(c) && revision === c.data.authorizationRevision) c.data.role = role;
+        }
+        if (reason) {
+          endConnection(c, reason === "session ended" ? 4401 : 4403, reason);
+          closed++;
+        }
+        freshConnection(c);
       }
-      if (reason) {
-        c.close(reason === "session ended" ? 4401 : 4403, reason);
-        closed++;
-      }
+    } catch {
+      // A failed authorization check must not leave the old grant active.
+      for (const c of [...room.conns]) { endConnection(c, 1011, "Authorization unavailable"); closed++; }
     }
   }
+  } finally { clearTimeout(timeout); authorizationUnavailable = false; }
   return closed;
 }
 
 /** Push a role change to live connections of a user. */
 export function updateRole(docId: string, userId: string, role: Role) {
   const room = rooms.get(docId);
-  if (!room) return;
-  for (const c of room.conns) if (c.data.userId === userId) c.data.role = role;
+  for (const c of new Set([...connections, ...(room?.conns ?? [])])) {
+    if (c.data.docId === docId && c.data.userId === userId) {
+      c.data.authorizationRevision = (c.data.authorizationRevision ?? 0) + 1;
+      c.data.role = role;
+    }
+  }
 }
 
 /** Broadcast a chat event to all connected users in a document room. */
@@ -392,9 +461,15 @@ function scheduleClose(room: Room, delay = CLOSE_AFTER_MS) {
   }, delay);
 }
 
+/** An HTTP upgrade may be rejected after loading; retire that idle room normally. */
+export function releaseIdleRoom(docId: string) {
+  const room = rooms.get(docId);
+  if (room && room.conns.size === 0) scheduleClose(room);
+}
+
 function safeSend(c: Conn, msg: Uint8Array) {
   try {
-    if (c.data.closed) return;
+    if (!freshConnection(c)) return;
     if (c.getBufferedAmount?.() > 16 * 1024 * 1024 || c.sendBinary(msg) === 0) {
       c.close(1013, "Slow connection; reconnect to synchronize");
     }
@@ -404,12 +479,32 @@ function safeSend(c: Conn, msg: Uint8Array) {
 }
 
 export async function onOpen(ws: Conn) {
+  ws.data.opening = true;
+  connections.add(ws);
+  if (authorizationUnavailable) { endConnection(ws, 1011, "Authorization unavailable"); return; }
+  armExpiry(ws);
+  if (!freshConnection(ws)) return;
   const room = await getRoom(ws.data.docId);
-  if (ws.data.closed) {
+  try {
+    const revision = ws.data.authorizationRevision;
+    const user = await getUser(ws.data.userId);
+    const role = await roleFor(ws.data.docId, ws.data.userId);
+    const doc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [ws.data.docId]);
+    if (!freshConnection(ws)) { if (!room.conns.size) scheduleClose(room); return; }
+    if (!user || user.token_version !== ws.data.tokenVersion) endConnection(ws, 4401, "session ended");
+    else if (!role || !doc || doc.deleted_at) endConnection(ws, 4403, "access revoked");
+    else {
+      ws.data.userName = user.name;
+      ws.data.userAvatar = user.avatar;
+      if (revision === ws.data.authorizationRevision) ws.data.role = role;
+    }
+  } catch { endConnection(ws, 1011, "Authorization unavailable"); }
+  if (!freshConnection(ws)) {
     if (!room.conns.size) scheduleClose(room);
     return;
   }
   room.conns.add(ws);
+  ws.data.opening = false;
 
   // Server -> client: sync step 1 so the client replies with what we are missing
   const enc = encoding.createEncoder();
@@ -427,10 +522,29 @@ export async function onOpen(ws: Conn) {
     );
     safeSend(ws, encoding.toUint8Array(e2));
   }
+  // Browser sync frames may arrive while admission queries are still awaiting the DB.
+  // Process them only after admission succeeds, under the current deadline and role.
+  const pending = ws.data.pendingMessages ?? [];
+  ws.data.pendingMessages = undefined;
+  ws.data.pendingBytes = 0;
+  for (const frame of pending) onMessage(ws, frame);
 }
 
 export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
+  // Synchronous acceptance boundary: once applied, an edit persists even if the deadline
+  // passes during the asynchronous saver. Every later frame and send checks again.
+  if (!freshConnection(ws)) return;
   if (typeof data === "string") return;
+  if (ws.data.opening) {
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const size = (ws.data.pendingBytes ?? 0) + bytes.byteLength;
+    if (bytes.byteLength > 16 * 1024 * 1024 || size > 32 * 1024 * 1024 || (ws.data.pendingMessages?.length ?? 0) >= 64) {
+      endConnection(ws, 1009, "Admission buffer exceeded"); return;
+    }
+    (ws.data.pendingMessages ??= []).push(bytes.slice());
+    ws.data.pendingBytes = size;
+    return;
+  }
   const room = rooms.get(ws.data.docId);
   if (!room || ws.data.closed || !room.conns.has(ws)) return;
   try {
@@ -447,6 +561,40 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
       safeSend(ws, new Uint8Array([MSG_HEARTBEAT]));
     } else if (type === MSG_SYNC) {
       const syncType = decoding.peekVarUint(decoder);
+      const code = ws.data.codeHandshake;
+      if (code) {
+        decoding.readVarUint(decoder);
+        const payload = decoding.readVarUint8Array(decoder);
+        if (syncType === syncProtocol.messageYjsSyncStep1) {
+          // The initial server state must not overwrite an incompatible local draft before
+          // the server has had a chance to reject that draft in the other handshake direction.
+          code.stateVector = payload;
+        } else if (syncType === syncProtocol.messageYjsSyncStep2 || syncType === syncProtocol.messageYjsUpdate) {
+          // The browser's step 2 includes any earlier local writes from this connection.
+          if (!code.ready && syncType === syncProtocol.messageYjsUpdate) return;
+          if (!compatibleCodeUpdate(room.doc, payload)) {
+            ws.close(CODE_FORMAT_CLOSE, "Code draft needs manual recovery");
+            return;
+          }
+          if (ws.data.role === "viewer") {
+            if (!Y.snapshotContainsUpdate(Y.snapshot(room.doc), payload)) ws.data.rejectedWrite = true;
+          } else {
+            Y.applyUpdate(room.doc, payload, ws);
+          }
+          if (syncType === syncProtocol.messageYjsSyncStep2) code.ready = true;
+        } else {
+          ws.close(CODE_FORMAT_CLOSE, "Unsupported code update");
+          return;
+        }
+        if (code.ready && code.stateVector) {
+          const enc = encoding.createEncoder();
+          encoding.writeVarUint(enc, MSG_SYNC);
+          syncProtocol.writeSyncStep2(enc, room.doc, code.stateVector);
+          code.stateVector = undefined;
+          safeSend(ws, encoding.toUint8Array(enc));
+        }
+        return;
+      }
       // Viewers may *ask* for state (step 1) but never write (step 2 / update).
       if (ws.data.role === "viewer" && syncType !== syncProtocol.messageYjsSyncStep1) {
         decoding.readVarUint(decoder);
@@ -460,6 +608,7 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
       syncProtocol.readSyncMessage(decoder, enc, room.doc, ws);
       if (encoding.length(enc) > 1) safeSend(ws, encoding.toUint8Array(enc));
     } else if (type === MSG_ACK) {
+      if (ws.data.codeHandshake?.ready === false) return;
       const sequence = decoding.readVarUint(decoder);
       if (ws.data.ackPending) return; // one persistence fence per connection
       ws.data.ackPending = true;
@@ -470,48 +619,58 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
         const enc = encoding.createEncoder();
         encoding.writeVarUint(enc, MSG_ACK);
         encoding.writeVarUint(enc, sequence);
-        encoding.writeVarUint(enc, ws.data.role === "viewer" && ws.data.rejectedWrite ? 0 : 1);
+        encoding.writeVarUint(enc, ws.data.rejectedWrite ? 0 : 1);
         safeSend(ws, encoding.toUint8Array(enc));
       }).catch(() => ws.close(1011, "Could not persist document"))
         .finally(() => { ws.data.ackPending = false; });
     } else if (type === MSG_AWARENESS) {
+      const rate = takeAwarenessToken(ws.data.awarenessBudget);
+      ws.data.awarenessBudget = rate.budget;
+      // Drop only excess ephemeral frames. Document updates and ACKs keep flowing.
+      if (!rate.accepted) return;
+      try {
       const rawUpdate = decoding.readVarUint8Array(decoder);
-      // A browser session controls exactly one Awareness ID. Never allow it to remove,
-      // impersonate, or take ownership of a different tab's cursor.
-      if (rawUpdate.byteLength > 64 * 1024) { ws.close(1009, "Awareness too large"); return; }
+      // Include length decoding in the guarded path: truncated envelopes must not
+      // escape into the generic message logger or bypass the Awareness budget.
+      if (rawUpdate.byteLength > AWARENESS_MAX_BYTES) { endConnection(ws, 1009, "Awareness too large"); return; }
+      // A browser session controls exactly one Awareness ID for its lifetime.
       const awarenessDecoder = decoding.createDecoder(rawUpdate);
-      if (decoding.readVarUint(awarenessDecoder) !== 1) { ws.close(1008, "Invalid Awareness owner"); return; }
+      if (decoding.readVarUint(awarenessDecoder) !== 1) { endConnection(ws, 1008, "Invalid Awareness owner"); return; }
       const clientId = decoding.readVarUint(awarenessDecoder);
+      const clock = decoding.readVarUint(awarenessDecoder);
+      if (!Number.isSafeInteger(clientId) || clientId < 0 || !Number.isSafeInteger(clock) || clock < 0) throw new Error("Invalid Awareness clock");
       const conflict = clientId === room.doc.clientID ||
+        (ws.data.awarenessId !== undefined && ws.data.awarenessId !== clientId) ||
         (ws.data.controlled.size > 0 && !ws.data.controlled.has(clientId)) ||
-        [...room.conns].some((other) => other !== ws && other.data.controlled.has(clientId));
-      if (conflict) { ws.close(1008, "Invalid Awareness owner"); return; }
-      const sanitized = awarenessProtocol.modifyAwarenessUpdate(rawUpdate, (state) => {
-        if (state && typeof state === "object") {
-          const user = (state as Record<string, unknown>).user as Record<string, unknown> | undefined;
-          return {
-            ...state,
-            user: {
-              ...(user || {}),
-              id: ws.data.userId,
-              name: ws.data.userName || user?.name || "Anonymous",
-            },
-          };
-        }
-        return state;
-      });
+        [...room.conns].some((other) => other !== ws && (other.data.awarenessId === clientId || other.data.controlled.has(clientId)));
+      if (conflict) { endConnection(ws, 1008, "Invalid Awareness owner"); return; }
+      const parsed = JSON.parse(decoding.readVarString(awarenessDecoder));
+      if (decoding.hasContent(awarenessDecoder) || decoding.hasContent(decoder)) throw new Error("Trailing Awareness data");
+      const state = sanitizeAwareness(parsed, { doc: room.doc, category: room.category, userId: ws.data.userId, userName: ws.data.userName, avatar: ws.data.userAvatar });
+      const enc = encoding.createEncoder();
+      encoding.writeVarUint(enc, 1); encoding.writeVarUint(enc, clientId); encoding.writeVarUint(enc, clock); encoding.writeVarString(enc, JSON.stringify(state));
+      ws.data.awarenessId = clientId;
       awarenessProtocol.applyAwarenessUpdate(
         room.awareness,
-        sanitized,
+        encoding.toUint8Array(enc),
         ws
       );
+      } catch { endConnection(ws, 1008, "Invalid Awareness state"); }
     }
   } catch (err) {
     console.error("[sync] bad message", err);
+    if (ws.data.codeHandshake) ws.close(CODE_FORMAT_CLOSE, "Could not apply code update");
   }
 }
 
 export function onClose(ws: Conn) {
+  if (ws.data.closed) return;
+  if (ws.data.expiryTimer) clearTimeout(ws.data.expiryTimer);
+  ws.data.expiryTimer = undefined;
+  connections.delete(ws);
+  ws.data.opening = false;
+  ws.data.pendingMessages = undefined;
+  ws.data.pendingBytes = 0;
   ws.data.closed = true;
   const room = rooms.get(ws.data.docId);
   if (!room) return;
@@ -561,13 +720,12 @@ export async function flushAll(timeoutMs = 10_000): Promise<string[]> {
 
 /** Drain live editors before saving and releasing the process's database lock. */
 export function closeAllConnections() {
-  for (const room of rooms.values()) {
-    for (const connection of [...room.conns]) connection.close(1012, "server restarting");
-  }
+  for (const connection of [...connections]) endConnection(connection, 1012, "server restarting");
 }
 
 /** Stop room timers after the final save; a retired Render instance keeps only its HTTP listener. */
 export function disposeAllRooms() {
+  closeAllConnections();
   for (const room of rooms.values()) {
     if (room.closeTimer) clearTimeout(room.closeTimer);
     room.dispose();

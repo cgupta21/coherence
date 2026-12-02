@@ -2,8 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, NetworkError, api, setRemoteBlocked, setUnauthorizedHandler, type User } from "@/lib/api";
-import { identityStore, logoutPending } from "@/lib/offlineStore";
+import { ApiError, NetworkError, api, invalidateAccountRequests, setRemoteBlocked, setUnauthorizedHandler, type User } from "@/lib/api";
+import { accountStoragePaused, clearTabChat, identityStore, logoutPending, watchAccountStorage } from "@/lib/offlineStore";
 import type { MediaProgress } from "@/lib/media";
 
 /**
@@ -13,8 +13,9 @@ import type { MediaProgress } from "@/lib/media";
  *              This is a display identity only: it proves nothing to the server, no remote
  *              operation is allowed, and the real session is re-validated when the server is back.
  * - anonymous: no session
+ * - expired: keep the account's local editor; block remote work until explicit sign-in
  */
-export type SessionState = "loading" | "validated" | "offline" | "anonymous";
+export type SessionState = "loading" | "validated" | "offline" | "expired" | "anonymous";
 
 interface AuthContextType {
   user: User | null;
@@ -37,6 +38,9 @@ const isUnreachable = (e: unknown) => e instanceof NetworkError || (e instanceof
 
 const RETRY_MIN_MS = 3_000;
 const RETRY_MAX_MS = 60_000;
+async function sessionLock<T>(operation: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request("coherence-session-v2", operation) : operation();
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const router = useRouter();
@@ -44,9 +48,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [sessionState, setSessionState] = useState<SessionState>("loading");
   const [ready, setReady] = useState(false);
   const userIdRef = useRef<string | null>(null);
+  const generation = useRef(0);
+  const logoutFlight = useRef<Promise<void>>(Promise.resolve());
 
   /** The server validated the session: allow remote operations and remember who this is. */
   const accept = useCallback((u: User) => {
+    if (userIdRef.current !== u.id) invalidateAccountRequests();
     setRemoteBlocked(false);
     userIdRef.current = u.id;
     identityStore.save(u);
@@ -55,32 +62,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   /** No session. Per-user caches and pending changes are deliberately KEPT (account isolation is by user id). */
-  const clearSession = useCallback(() => {
-    setRemoteBlocked(false);
+  const clearSession = useCallback((clearStored = true) => {
+    generation.current++;
+    invalidateAccountRequests();
+    setRemoteBlocked(true);
     userIdRef.current = null;
-    identityStore.clear();
+    if (clearStored) identityStore.clear();
     setUser(null);
     setSessionState("anonymous");
   }, []);
 
   const logout = useCallback(() => {
+    logoutPending.set();
     clearSession();
     // Ending the session needs the server (it clears the HttpOnly cookie). If we are offline,
     // remember to finish it later so the cookie cannot silently log the user back in.
-    api
-      .logout()
-      .then(() => logoutPending.clear())
-      .catch((e) => {
-        if (isUnreachable(e)) logoutPending.set();
-      });
+    logoutFlight.current = sessionLock(async () => {
+      if (!logoutPending.get()) return;
+      try { await api.logout(); logoutPending.clear(); }
+      catch { /* keep the sign-out pending until connectivity returns */ }
+    });
   }, [clearSession]);
 
   const handleExpired = useCallback(() => {
-    clearSession();
-    if (typeof window !== "undefined") {
-      router.replace("/login?expired=1");
-    }
-  }, [clearSession, router]);
+    // Keep the current account's editor and IndexedDB binding alive for local recovery.
+    // The display identity grants no remote access; only explicit sign-in can restore it.
+    generation.current++;
+    invalidateAccountRequests();
+    setRemoteBlocked(true);
+    if (userIdRef.current) setSessionState("expired");
+    else router.replace("/login?expired=1");
+  }, [router]);
 
   useEffect(() => {
     setUnauthorizedHandler(handleExpired);
@@ -89,11 +101,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Ask the server who we are. Resolves to what happened; applies server-validated results. */
   const validate = useCallback(async (): Promise<"validated" | "unreachable" | "invalid"> => {
+    const started = generation.current;
     try {
       const { user: u } = await api.me({ skipUnauthorizedHandler: true });
+      if (generation.current !== started || logoutPending.get()) return "invalid";
       accept(u); // also covers an account switch: the server's answer wins over the local identity
       return "validated";
     } catch (e) {
+      if (generation.current !== started) return "invalid";
       if (e instanceof ApiError && e.status === 401) {
         clearSession();
         return "invalid";
@@ -103,6 +118,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [accept, clearSession]);
 
+  useEffect(() => {
+    const reconcile = () => {
+      const identity = identityStore.load();
+      if (!logoutPending.get() && identity?.id === userIdRef.current) {
+        if (sessionState === "expired") void validate();
+        return;
+      }
+      if (logoutPending.get() || !identity) clearSession(false);
+      else {
+        clearSession(false);
+        void validate();
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === identityStore.key || event.key === logoutPending.key || event.key === null) reconcile();
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) reconcile(); };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [clearSession, validate, sessionState]);
+
+  const account = user?.id;
+  useEffect(() => {
+    if (!account) return;
+    const clear = () => {
+      if (accountStoragePaused(account)) {
+        try { clearTabChat(account); } catch { /* storage is disabled */ }
+      }
+    };
+    clear();
+    return watchAccountStorage(account, clear);
+  }, [account]);
+
   // ---- startup ----
   useEffect(() => {
     let cancelled = false;
@@ -110,8 +162,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // A logout that never reached the server is completed first and nobody is restored.
       if (logoutPending.get()) {
         try {
-          await api.logout();
-          logoutPending.clear();
+          await sessionLock(async () => {
+            if (!logoutPending.get()) return;
+            await api.logout();
+            logoutPending.clear();
+          });
         } catch {
           /* still unreachable: stay signed out locally */
         }
@@ -179,12 +234,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sessionState,
     validated: sessionState === "validated",
     login: async (email, password) => {
-      const r = await api.login({ email, password });
-      accept(r.user);
+      generation.current++;
+      await logoutFlight.current;
+      await sessionLock(async () => {
+        const r = await api.login({ email, password });
+        logoutPending.clear();
+        accept(r.user);
+      });
     },
     signup: async (b) => {
-      const r = await api.signup(b);
-      accept(r.user);
+      generation.current++;
+      await logoutFlight.current;
+      await sessionLock(async () => {
+        const r = await api.signup(b);
+        logoutPending.clear();
+        accept(r.user);
+      });
     },
     logout,
     updateProfile: async (b) => {

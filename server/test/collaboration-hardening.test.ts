@@ -75,12 +75,17 @@ describe("Awareness ownership and socket lifecycle", () => {
   async function fixture() {
     // A room without persisted changes is sufficient to exercise transport ownership.
     const id = crypto.randomUUID();
+    for (const user of ["Alice", "Bob"]) {
+      await db.run("INSERT INTO users (id, name, email, created_at) VALUES ($1, $1, $2, $3) ON CONFLICT DO NOTHING", [user, `${user}@hardening.test`, now()]);
+    }
+    await db.run("INSERT INTO documents (id, owner_id, title, category, created_at, updated_at) VALUES ($1, 'Alice', 'Lifecycle', 'note', $2, $2)", [id, now()]);
+    await db.run("INSERT INTO document_collaborators (doc_id, user_id, role, created_at) VALUES ($1, 'Bob', 'editor', $2)", [id, now()]);
     const room = await getRoom(id);
     const make = (userId: string) => {
       const sent: Uint8Array[] = [];
       const closes: number[] = [];
       const socket = {
-        data: { docId: id, userId, userName: userId, role: "owner", tokenVersion: 0, controlled: new Set<number>(), closed: false },
+        data: { docId: id, userId, userName: userId, role: "owner", tokenVersion: 0, expiresAt: Date.now() + 60000, controlled: new Set<number>(), closed: false },
         sendBinary(message: Uint8Array) { sent.push(message); return message.length; },
         close(code: number) { closes.push(code); },
         getBufferedAmount() { return 0; },

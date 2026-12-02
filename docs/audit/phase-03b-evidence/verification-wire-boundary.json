@@ -1,0 +1,37 @@
+[
+  {
+    "exit": 0,
+    "name": "awareness-wire-final",
+    "command": "bun --no-env-file test test/awareness-security.test.ts --timeout 20000",
+    "directory": "server",
+    "seconds": 2.3119472
+  },
+  {
+    "exit": 0,
+    "name": "server-no-pg-wire-final",
+    "command": "bun --no-env-file test --timeout 20000",
+    "directory": "server",
+    "seconds": 50.0958016
+  },
+  {
+    "exit": 0,
+    "name": "server-postgres-wire-final",
+    "command": "bun --no-env-file test --timeout 20000",
+    "directory": "server",
+    "seconds": 56.4893818
+  },
+  {
+    "exit": 0,
+    "name": "server-tsc-wire-final",
+    "command": "bun x --no-install tsc --noEmit --incremental false",
+    "directory": "server",
+    "seconds": 1.6637695
+  },
+  {
+    "exit": 0,
+    "name": "security-browser-wire-final",
+    "command": "bun run test:security-browser",
+    "directory": "client",
+    "seconds": 36.9946039
+  }
+]

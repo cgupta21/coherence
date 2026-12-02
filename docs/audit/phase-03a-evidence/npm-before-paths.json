@@ -1,0 +1,4434 @@
+[
+  {
+    "name": "cross-spawn",
+    "version": "7.0.6",
+    "location": "node_modules/cross-spawn",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "cross-spawn",
+        "spec": "^7.0.6",
+        "from": {
+          "name": "eslint",
+          "version": "9.39.5",
+          "location": "node_modules/eslint",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "dev",
+              "name": "eslint",
+              "spec": "^9",
+              "from": {
+                "location": "client"
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": ">=9.0.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+              "from": {
+                "name": "eslint-plugin-import",
+                "version": "2.32.0",
+                "location": "node_modules/eslint-plugin-import",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-import",
+                    "spec": "^2.32.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peerOptional",
+                    "name": "eslint-plugin-import",
+                    "spec": "*",
+                    "from": {
+                      "name": "eslint-import-resolver-typescript",
+                      "version": "3.10.1",
+                      "location": "node_modules/eslint-import-resolver-typescript",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-import-resolver-typescript",
+                          "spec": "^3.5.2",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+              "from": {
+                "name": "eslint-plugin-jsx-a11y",
+                "version": "6.10.2",
+                "location": "node_modules/eslint-plugin-jsx-a11y",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-jsx-a11y",
+                    "spec": "^6.10.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "*",
+              "from": {
+                "name": "eslint-import-resolver-typescript",
+                "version": "3.10.1",
+                "location": "node_modules/eslint-import-resolver-typescript",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-import-resolver-typescript",
+                    "spec": "^3.5.2",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+              "from": {
+                "name": "eslint-plugin-react",
+                "version": "7.37.5",
+                "location": "node_modules/eslint-plugin-react",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-react",
+                    "spec": "^7.37.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "eslint-plugin-react-hooks",
+                "version": "7.1.1",
+                "location": "node_modules/eslint-plugin-react-hooks",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-react-hooks",
+                    "spec": "^7.1.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "typescript-eslint",
+                "version": "8.71.1",
+                "location": "node_modules/typescript-eslint",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "typescript-eslint",
+                    "spec": "^8.56.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+              "from": {
+                "name": "@eslint-community/eslint-utils",
+                "version": "4.10.1",
+                "location": "node_modules/@eslint-community/eslint-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "^4.8.0",
+                    "from": {
+                      "name": "eslint",
+                      "version": "9.39.5"
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "^4.9.1",
+                    "from": {
+                      "name": "@typescript-eslint/utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/type-utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/type-utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/type-utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/parser",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/parser",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "^8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/type-utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/type-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/type-utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/eslint-plugin",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/eslint-plugin",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/eslint-plugin",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/type-utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/type-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/type-utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+              "from": {
+                "name": "@eslint-community/eslint-utils",
+                "version": "4.9.1",
+                "location": "node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "4.9.1",
+                    "from": {
+                      "name": "@next/eslint-plugin-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/@next/eslint-plugin-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@next/eslint-plugin-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": true,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "image-size",
+    "version": "1.2.1",
+    "location": "node_modules/image-size",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "image-size",
+        "spec": "^1.2.1",
+        "from": {
+          "name": "pptxgenjs",
+          "version": "4.0.1",
+          "location": "node_modules/pptxgenjs",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "pptxgenjs",
+              "spec": "^4.0.1",
+              "from": {
+                "location": "client"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": false,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "zod",
+    "version": "4.6.5",
+    "location": "node_modules/zod",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "zod",
+        "spec": "^3.25.0 || ^4.0.0",
+        "from": {
+          "name": "eslint-plugin-react-hooks",
+          "version": "7.1.1",
+          "location": "node_modules/eslint-plugin-react-hooks",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "eslint-plugin-react-hooks",
+              "spec": "^7.1.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "peer",
+        "name": "zod",
+        "spec": "^3.25.0 || ^4.0.0",
+        "from": {
+          "name": "zod-validation-error",
+          "version": "4.0.2",
+          "location": "node_modules/zod-validation-error",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "zod-validation-error",
+              "spec": "^3.5.0 || ^4.0.0",
+              "from": {
+                "name": "eslint-plugin-react-hooks",
+                "version": "7.1.1",
+                "location": "node_modules/eslint-plugin-react-hooks",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-react-hooks",
+                    "spec": "^7.1.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": true,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "minimatch",
+    "version": "3.1.5",
+    "location": "node_modules/minimatch",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.5",
+        "from": {
+          "name": "eslint",
+          "version": "9.39.5",
+          "location": "node_modules/eslint",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "dev",
+              "name": "eslint",
+              "spec": "^9",
+              "from": {
+                "location": "client"
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": ">=9.0.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+              "from": {
+                "name": "eslint-plugin-import",
+                "version": "2.32.0",
+                "location": "node_modules/eslint-plugin-import",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-import",
+                    "spec": "^2.32.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peerOptional",
+                    "name": "eslint-plugin-import",
+                    "spec": "*",
+                    "from": {
+                      "name": "eslint-import-resolver-typescript",
+                      "version": "3.10.1",
+                      "location": "node_modules/eslint-import-resolver-typescript",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-import-resolver-typescript",
+                          "spec": "^3.5.2",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+              "from": {
+                "name": "eslint-plugin-jsx-a11y",
+                "version": "6.10.2",
+                "location": "node_modules/eslint-plugin-jsx-a11y",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-jsx-a11y",
+                    "spec": "^6.10.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "*",
+              "from": {
+                "name": "eslint-import-resolver-typescript",
+                "version": "3.10.1",
+                "location": "node_modules/eslint-import-resolver-typescript",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-import-resolver-typescript",
+                    "spec": "^3.5.2",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+              "from": {
+                "name": "eslint-plugin-react",
+                "version": "7.37.5",
+                "location": "node_modules/eslint-plugin-react",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-react",
+                    "spec": "^7.37.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "eslint-plugin-react-hooks",
+                "version": "7.1.1",
+                "location": "node_modules/eslint-plugin-react-hooks",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-plugin-react-hooks",
+                    "spec": "^7.1.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "typescript-eslint",
+                "version": "8.71.1",
+                "location": "node_modules/typescript-eslint",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "typescript-eslint",
+                    "spec": "^8.56.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+              "from": {
+                "name": "@eslint-community/eslint-utils",
+                "version": "4.10.1",
+                "location": "node_modules/@eslint-community/eslint-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "^4.8.0",
+                    "from": {
+                      "name": "eslint",
+                      "version": "9.39.5"
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "^4.9.1",
+                    "from": {
+                      "name": "@typescript-eslint/utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/type-utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/type-utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/type-utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/parser",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/parser",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "^8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/type-utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/type-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/type-utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/eslint-plugin",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/eslint-plugin",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/eslint-plugin",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "from": {
+                "name": "@typescript-eslint/utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/type-utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/type-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/type-utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peer",
+              "name": "eslint",
+              "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+              "from": {
+                "name": "@eslint-community/eslint-utils",
+                "version": "4.9.1",
+                "location": "node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@eslint-community/eslint-utils",
+                    "spec": "4.9.1",
+                    "from": {
+                      "name": "@next/eslint-plugin-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/@next/eslint-plugin-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@next/eslint-plugin-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.2",
+        "from": {
+          "name": "eslint-plugin-import",
+          "version": "2.32.0",
+          "location": "node_modules/eslint-plugin-import",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "eslint-plugin-import",
+              "spec": "^2.32.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "peerOptional",
+              "name": "eslint-plugin-import",
+              "spec": "*",
+              "from": {
+                "name": "eslint-import-resolver-typescript",
+                "version": "3.10.1",
+                "location": "node_modules/eslint-import-resolver-typescript",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "eslint-import-resolver-typescript",
+                    "spec": "^3.5.2",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.2",
+        "from": {
+          "name": "eslint-plugin-jsx-a11y",
+          "version": "6.10.2",
+          "location": "node_modules/eslint-plugin-jsx-a11y",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "eslint-plugin-jsx-a11y",
+              "spec": "^6.10.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.2",
+        "from": {
+          "name": "eslint-plugin-react",
+          "version": "7.37.5",
+          "location": "node_modules/eslint-plugin-react",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "eslint-plugin-react",
+              "spec": "^7.37.0",
+              "from": {
+                "name": "eslint-config-next",
+                "version": "16.4.5",
+                "location": "node_modules/eslint-config-next",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint-config-next",
+                    "spec": "16.4.5",
+                    "from": {
+                      "location": "client"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.1",
+        "from": {
+          "name": "glob",
+          "version": "7.2.3",
+          "location": "node_modules/glob",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "glob",
+              "spec": "^7.1.4",
+              "from": {
+                "name": "archiver-utils",
+                "version": "2.1.0",
+                "location": "node_modules/archiver-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "archiver-utils",
+                    "spec": "^2.1.0",
+                    "from": {
+                      "name": "archiver",
+                      "version": "5.3.2",
+                      "location": "node_modules/archiver",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "archiver",
+                          "spec": "^5.0.0",
+                          "from": {
+                            "name": "exceljs",
+                            "version": "4.4.0",
+                            "location": "node_modules/exceljs",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "exceljs",
+                                "spec": "^4.4.0",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "prod",
+              "name": "glob",
+              "spec": "^7.1.3",
+              "from": {
+                "name": "rimraf",
+                "version": "2.7.1",
+                "location": "node_modules/rimraf",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "rimraf",
+                    "spec": "2",
+                    "from": {
+                      "name": "fstream",
+                      "version": "1.0.12",
+                      "location": "node_modules/fstream",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "fstream",
+                          "spec": "^1.0.12",
+                          "from": {
+                            "name": "unzipper",
+                            "version": "0.10.14",
+                            "location": "node_modules/unzipper",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "unzipper",
+                                "spec": "^0.10.11",
+                                "from": {
+                                  "name": "exceljs",
+                                  "version": "4.4.0",
+                                  "location": "node_modules/exceljs",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "exceljs",
+                                      "spec": "^4.4.0",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "prod",
+              "name": "glob",
+              "spec": "^7.2.3",
+              "from": {
+                "name": "archiver-utils",
+                "version": "3.0.4",
+                "location": "node_modules/zip-stream/node_modules/archiver-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "archiver-utils",
+                    "spec": "^3.0.4",
+                    "from": {
+                      "name": "zip-stream",
+                      "version": "4.1.1",
+                      "location": "node_modules/zip-stream",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "zip-stream",
+                          "spec": "^4.1.0",
+                          "from": {
+                            "name": "archiver",
+                            "version": "5.3.2",
+                            "location": "node_modules/archiver",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "archiver",
+                                "spec": "^5.0.0",
+                                "from": {
+                                  "name": "exceljs",
+                                  "version": "4.4.0",
+                                  "location": "node_modules/exceljs",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "exceljs",
+                                      "spec": "^4.4.0",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.5",
+        "from": {
+          "name": "@eslint/config-array",
+          "version": "0.21.2",
+          "location": "node_modules/@eslint/config-array",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "@eslint/config-array",
+              "spec": "^0.21.2",
+              "from": {
+                "name": "eslint",
+                "version": "9.39.5",
+                "location": "node_modules/eslint",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint",
+                    "spec": "^9",
+                    "from": {
+                      "location": "client"
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": ">=9.0.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                    "from": {
+                      "name": "eslint-plugin-import",
+                      "version": "2.32.0",
+                      "location": "node_modules/eslint-plugin-import",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-import",
+                          "spec": "^2.32.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "peerOptional",
+                          "name": "eslint-plugin-import",
+                          "spec": "*",
+                          "from": {
+                            "name": "eslint-import-resolver-typescript",
+                            "version": "3.10.1",
+                            "location": "node_modules/eslint-import-resolver-typescript",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "eslint-import-resolver-typescript",
+                                "spec": "^3.5.2",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                    "from": {
+                      "name": "eslint-plugin-jsx-a11y",
+                      "version": "6.10.2",
+                      "location": "node_modules/eslint-plugin-jsx-a11y",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-jsx-a11y",
+                          "spec": "^6.10.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "*",
+                    "from": {
+                      "name": "eslint-import-resolver-typescript",
+                      "version": "3.10.1",
+                      "location": "node_modules/eslint-import-resolver-typescript",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-import-resolver-typescript",
+                          "spec": "^3.5.2",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                    "from": {
+                      "name": "eslint-plugin-react",
+                      "version": "7.37.5",
+                      "location": "node_modules/eslint-plugin-react",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-react",
+                          "spec": "^7.37.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "eslint-plugin-react-hooks",
+                      "version": "7.1.1",
+                      "location": "node_modules/eslint-plugin-react-hooks",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-react-hooks",
+                          "spec": "^7.1.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+                    "from": {
+                      "name": "@eslint-community/eslint-utils",
+                      "version": "4.10.1",
+                      "location": "node_modules/@eslint-community/eslint-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "^4.8.0",
+                          "from": {
+                            "name": "eslint",
+                            "version": "9.39.5"
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "^4.9.1",
+                          "from": {
+                            "name": "@typescript-eslint/utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/type-utils",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/type-utils",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/type-utils",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "@typescript-eslint/eslint-plugin",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "@typescript-eslint/eslint-plugin",
+                                            "spec": "8.71.1",
+                                            "from": {
+                                              "name": "typescript-eslint",
+                                              "version": "8.71.1",
+                                              "location": "node_modules/typescript-eslint",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "prod",
+                                                  "name": "typescript-eslint",
+                                                  "spec": "^8.56.0",
+                                                  "from": {
+                                                    "name": "eslint-config-next",
+                                                    "version": "16.4.5",
+                                                    "location": "node_modules/eslint-config-next",
+                                                    "isWorkspace": false,
+                                                    "dependents": [
+                                                      {
+                                                        "type": "dev",
+                                                        "name": "eslint-config-next",
+                                                        "spec": "16.4.5",
+                                                        "from": {
+                                                          "location": "client"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/parser",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/parser",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/parser",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "peer",
+                          "name": "@typescript-eslint/parser",
+                          "spec": "^8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/type-utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/type-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/type-utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/type-utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/type-utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/type-utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+                    "from": {
+                      "name": "@eslint-community/eslint-utils",
+                      "version": "4.9.1",
+                      "location": "node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "4.9.1",
+                          "from": {
+                            "name": "@next/eslint-plugin-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/@next/eslint-plugin-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@next/eslint-plugin-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^3.1.5",
+        "from": {
+          "name": "@eslint/eslintrc",
+          "version": "3.3.7",
+          "location": "node_modules/@eslint/eslintrc",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "@eslint/eslintrc",
+              "spec": "^3.3.6",
+              "from": {
+                "name": "eslint",
+                "version": "9.39.5",
+                "location": "node_modules/eslint",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "dev",
+                    "name": "eslint",
+                    "spec": "^9",
+                    "from": {
+                      "location": "client"
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": ">=9.0.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                    "from": {
+                      "name": "eslint-plugin-import",
+                      "version": "2.32.0",
+                      "location": "node_modules/eslint-plugin-import",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-import",
+                          "spec": "^2.32.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "peerOptional",
+                          "name": "eslint-plugin-import",
+                          "spec": "*",
+                          "from": {
+                            "name": "eslint-import-resolver-typescript",
+                            "version": "3.10.1",
+                            "location": "node_modules/eslint-import-resolver-typescript",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "eslint-import-resolver-typescript",
+                                "spec": "^3.5.2",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                    "from": {
+                      "name": "eslint-plugin-jsx-a11y",
+                      "version": "6.10.2",
+                      "location": "node_modules/eslint-plugin-jsx-a11y",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-jsx-a11y",
+                          "spec": "^6.10.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "*",
+                    "from": {
+                      "name": "eslint-import-resolver-typescript",
+                      "version": "3.10.1",
+                      "location": "node_modules/eslint-import-resolver-typescript",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-import-resolver-typescript",
+                          "spec": "^3.5.2",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                    "from": {
+                      "name": "eslint-plugin-react",
+                      "version": "7.37.5",
+                      "location": "node_modules/eslint-plugin-react",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-react",
+                          "spec": "^7.37.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "eslint-plugin-react-hooks",
+                      "version": "7.1.1",
+                      "location": "node_modules/eslint-plugin-react-hooks",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "eslint-plugin-react-hooks",
+                          "spec": "^7.1.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+                    "from": {
+                      "name": "@eslint-community/eslint-utils",
+                      "version": "4.10.1",
+                      "location": "node_modules/@eslint-community/eslint-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "^4.8.0",
+                          "from": {
+                            "name": "eslint",
+                            "version": "9.39.5"
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "^4.9.1",
+                          "from": {
+                            "name": "@typescript-eslint/utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/type-utils",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/type-utils",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/type-utils",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "@typescript-eslint/eslint-plugin",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "@typescript-eslint/eslint-plugin",
+                                            "spec": "8.71.1",
+                                            "from": {
+                                              "name": "typescript-eslint",
+                                              "version": "8.71.1",
+                                              "location": "node_modules/typescript-eslint",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "prod",
+                                                  "name": "typescript-eslint",
+                                                  "spec": "^8.56.0",
+                                                  "from": {
+                                                    "name": "eslint-config-next",
+                                                    "version": "16.4.5",
+                                                    "location": "node_modules/eslint-config-next",
+                                                    "isWorkspace": false,
+                                                    "dependents": [
+                                                      {
+                                                        "type": "dev",
+                                                        "name": "eslint-config-next",
+                                                        "spec": "16.4.5",
+                                                        "from": {
+                                                          "location": "client"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/parser",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/parser",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/parser",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "peer",
+                          "name": "@typescript-eslint/parser",
+                          "spec": "^8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/type-utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/type-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/type-utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^8.57.0 || ^9.0.0 || ^10.0.0",
+                    "from": {
+                      "name": "@typescript-eslint/utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/type-utils",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/type-utils",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/type-utils",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "@typescript-eslint/eslint-plugin",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/@typescript-eslint/eslint-plugin",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "@typescript-eslint/eslint-plugin",
+                                      "spec": "8.71.1",
+                                      "from": {
+                                        "name": "typescript-eslint",
+                                        "version": "8.71.1",
+                                        "location": "node_modules/typescript-eslint",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "prod",
+                                            "name": "typescript-eslint",
+                                            "spec": "^8.56.0",
+                                            "from": {
+                                              "name": "eslint-config-next",
+                                              "version": "16.4.5",
+                                              "location": "node_modules/eslint-config-next",
+                                              "isWorkspace": false,
+                                              "dependents": [
+                                                {
+                                                  "type": "dev",
+                                                  "name": "eslint-config-next",
+                                                  "spec": "16.4.5",
+                                                  "from": {
+                                                    "location": "client"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "eslint",
+                    "spec": "^6.0.0 || ^7.0.0 || >=8.0.0",
+                    "from": {
+                      "name": "@eslint-community/eslint-utils",
+                      "version": "4.9.1",
+                      "location": "node_modules/@next/eslint-plugin-next/node_modules/@eslint-community/eslint-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@eslint-community/eslint-utils",
+                          "spec": "4.9.1",
+                          "from": {
+                            "name": "@next/eslint-plugin-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/@next/eslint-plugin-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@next/eslint-plugin-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": false,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "minimatch",
+    "version": "5.1.9",
+    "location": "node_modules/readdir-glob/node_modules/minimatch",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^5.1.0",
+        "from": {
+          "name": "readdir-glob",
+          "version": "1.1.3",
+          "location": "node_modules/readdir-glob",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "readdir-glob",
+              "spec": "^1.1.2",
+              "from": {
+                "name": "archiver",
+                "version": "5.3.2",
+                "location": "node_modules/archiver",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "archiver",
+                    "spec": "^5.0.0",
+                    "from": {
+                      "name": "exceljs",
+                      "version": "4.4.0",
+                      "location": "node_modules/exceljs",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "exceljs",
+                          "spec": "^4.4.0",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": false,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "minimatch",
+    "version": "10.2.6",
+    "location": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "minimatch",
+        "spec": "^10.2.2",
+        "from": {
+          "name": "@typescript-eslint/typescript-estree",
+          "version": "8.71.1",
+          "location": "node_modules/@typescript-eslint/typescript-estree",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "@typescript-eslint/typescript-estree",
+              "spec": "8.71.1",
+              "from": {
+                "name": "typescript-eslint",
+                "version": "8.71.1",
+                "location": "node_modules/typescript-eslint",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "typescript-eslint",
+                    "spec": "^8.56.0",
+                    "from": {
+                      "name": "eslint-config-next",
+                      "version": "16.4.5",
+                      "location": "node_modules/eslint-config-next",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "dev",
+                          "name": "eslint-config-next",
+                          "spec": "16.4.5",
+                          "from": {
+                            "location": "client"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "prod",
+              "name": "@typescript-eslint/typescript-estree",
+              "spec": "8.71.1",
+              "from": {
+                "name": "@typescript-eslint/parser",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/parser",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "peer",
+                    "name": "@typescript-eslint/parser",
+                    "spec": "^8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "prod",
+              "name": "@typescript-eslint/typescript-estree",
+              "spec": "8.71.1",
+              "from": {
+                "name": "@typescript-eslint/type-utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/type-utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/type-utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "prod",
+              "name": "@typescript-eslint/typescript-estree",
+              "spec": "8.71.1",
+              "from": {
+                "name": "@typescript-eslint/utils",
+                "version": "8.71.1",
+                "location": "node_modules/@typescript-eslint/utils",
+                "isWorkspace": false,
+                "dependents": [
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "typescript-eslint",
+                      "version": "8.71.1",
+                      "location": "node_modules/typescript-eslint",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "typescript-eslint",
+                          "spec": "^8.56.0",
+                          "from": {
+                            "name": "eslint-config-next",
+                            "version": "16.4.5",
+                            "location": "node_modules/eslint-config-next",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "dev",
+                                "name": "eslint-config-next",
+                                "spec": "16.4.5",
+                                "from": {
+                                  "location": "client"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/type-utils",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/type-utils",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/type-utils",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "@typescript-eslint/eslint-plugin",
+                            "version": "8.71.1",
+                            "location": "node_modules/@typescript-eslint/eslint-plugin",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "@typescript-eslint/eslint-plugin",
+                                "spec": "8.71.1",
+                                "from": {
+                                  "name": "typescript-eslint",
+                                  "version": "8.71.1",
+                                  "location": "node_modules/typescript-eslint",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "prod",
+                                      "name": "typescript-eslint",
+                                      "spec": "^8.56.0",
+                                      "from": {
+                                        "name": "eslint-config-next",
+                                        "version": "16.4.5",
+                                        "location": "node_modules/eslint-config-next",
+                                        "isWorkspace": false,
+                                        "dependents": [
+                                          {
+                                            "type": "dev",
+                                            "name": "eslint-config-next",
+                                            "spec": "16.4.5",
+                                            "from": {
+                                              "location": "client"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "prod",
+                    "name": "@typescript-eslint/utils",
+                    "spec": "8.71.1",
+                    "from": {
+                      "name": "@typescript-eslint/eslint-plugin",
+                      "version": "8.71.1",
+                      "location": "node_modules/@typescript-eslint/eslint-plugin",
+                      "isWorkspace": false,
+                      "dependents": [
+                        {
+                          "type": "prod",
+                          "name": "@typescript-eslint/eslint-plugin",
+                          "spec": "8.71.1",
+                          "from": {
+                            "name": "typescript-eslint",
+                            "version": "8.71.1",
+                            "location": "node_modules/typescript-eslint",
+                            "isWorkspace": false,
+                            "dependents": [
+                              {
+                                "type": "prod",
+                                "name": "typescript-eslint",
+                                "spec": "^8.56.0",
+                                "from": {
+                                  "name": "eslint-config-next",
+                                  "version": "16.4.5",
+                                  "location": "node_modules/eslint-config-next",
+                                  "isWorkspace": false,
+                                  "dependents": [
+                                    {
+                                      "type": "dev",
+                                      "name": "eslint-config-next",
+                                      "spec": "16.4.5",
+                                      "from": {
+                                        "location": "client"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": true,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "uuid",
+    "version": "8.3.2",
+    "location": "node_modules/uuid",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "uuid",
+        "spec": "^8.3.0",
+        "from": {
+          "name": "exceljs",
+          "version": "4.4.0",
+          "location": "node_modules/exceljs",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "prod",
+              "name": "exceljs",
+              "spec": "^4.4.0",
+              "from": {
+                "location": "client"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": false,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  },
+  {
+    "name": "ws",
+    "version": "8.22.1",
+    "location": "node_modules/ws",
+    "isWorkspace": false,
+    "dependents": [
+      {
+        "type": "prod",
+        "name": "ws",
+        "spec": "^8.18.0",
+        "from": {
+          "name": "jsdom",
+          "version": "26.1.0",
+          "location": "node_modules/jsdom",
+          "isWorkspace": false,
+          "dependents": [
+            {
+              "type": "dev",
+              "name": "jsdom",
+              "spec": "^26.1.0",
+              "from": {
+                "location": "client"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "dev": true,
+    "optional": false,
+    "devOptional": false,
+    "peer": false,
+    "bundled": false,
+    "overridden": false
+  }
+]

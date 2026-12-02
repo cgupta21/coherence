@@ -3,25 +3,29 @@ import { consumeWsTicket, createWsTicket } from "../src/ticket";
 
 describe("ticket.ts unit tests", () => {
   test("creates and consumes a valid ticket", () => {
-    const ticket = createWsTicket("user1", "docA", 5000);
+    const deadline = Date.now() + 10000;
+    const ticket = createWsTicket({ userId: "user1", tokenVersion: 0, expiresAt: deadline }, "docA", 5000);
     expect(typeof ticket).toBe("string");
-    expect(consumeWsTicket(ticket, "docA")).toBe("user1");
+    expect(consumeWsTicket(ticket, "docA")).toEqual({ userId: "user1", tokenVersion: 0, expiresAt: deadline });
   });
 
   test("rejects reused ticket (single-use)", () => {
-    const ticket = createWsTicket("user1", "docA", 5000);
-    expect(consumeWsTicket(ticket, "docA")).toBe("user1");
+    const deadline = Date.now() + 10000;
+    const ticket = createWsTicket({ userId: "user1", tokenVersion: 0, expiresAt: deadline }, "docA", 5000);
+    expect(consumeWsTicket(ticket, "docA")).toEqual({ userId: "user1", tokenVersion: 0, expiresAt: deadline });
     expect(consumeWsTicket(ticket, "docA")).toBeNull();
   });
 
   test("rejects expired ticket", async () => {
-    const ticket = createWsTicket("user1", "docA", 10);
+    const deadline = Date.now() + 10000;
+    const ticket = createWsTicket({ userId: "user1", tokenVersion: 0, expiresAt: deadline }, "docA", 10);
     await Bun.sleep(20);
     expect(consumeWsTicket(ticket, "docA")).toBeNull();
   });
 
   test("rejects ticket for wrong document", () => {
-    const ticket = createWsTicket("user1", "docA", 5000);
+    const deadline = Date.now() + 10000;
+    const ticket = createWsTicket({ userId: "user1", tokenVersion: 0, expiresAt: deadline }, "docA", 5000);
     expect(consumeWsTicket(ticket, "docB")).toBeNull();
   });
 
@@ -145,7 +149,7 @@ describe("WebSocket Auth Ticket Protocol", () => {
 
   test("expired ticket rejected", async () => {
     // Generate an already-expired ticket
-    const expiredTicket = createWsTicket(owner.id, doc1, -1000);
+    const expiredTicket = createWsTicket({ userId: owner.id, tokenVersion: 0, expiresAt: Date.now() + 10000 }, doc1, -1000);
     const wsRes = await open(`${WS}/ws?doc=${doc1}&ticket=${expiredTicket}`, { Origin: ORIGIN });
     expect(wsRes.result).toBe("rejected");
   });
@@ -165,10 +169,28 @@ describe("WebSocket Auth Ticket Protocol", () => {
     expect(res.status).toBe(403);
   });
 
+  test("a ticket cannot be combined with a different authenticated user", async () => {
+    const { ticket } = await (await getTicket(owner.token, doc1)).json() as any;
+    expect((await open(`${WS}/ws?doc=${doc1}&ticket=${ticket}`,bearer(stranger.token))).result).toBe("rejected");
+    expect((await open(`${WS}/ws?doc=${doc1}&ticket=${ticket}`)).result).toBe("rejected");
+  });
+
   test("ticket handshake with a foreign Origin is rejected", async () => {
     const res = await getTicket(owner.token, doc1);
     const { ticket } = (await res.json()) as any;
     const wsRes = await open(`${WS}/ws?doc=${doc1}&ticket=${ticket}`, { Origin: "https://evil.example" });
     expect(wsRes.result).toBe("rejected");
+  });
+
+  test("logout rejects an unused ticket and old credentials across two devices", async () => {
+    const account = await signup("TicketLogout");
+    const id = await mkdoc(account.token);
+    const { ticket } = await (await getTicket(account.token, id)).json() as any;
+    const devices = await Promise.all([open(`${WS}/ws?doc=${id}`, bearer(account.token), true), open(`${WS}/ws?doc=${id}`, bearer(account.token), true)]);
+    const closed = devices.map(({ws}) => new Promise<number>(r => { ws.onclose = e => r(e.code); }));
+    expect((await fetch(BASE+"/api/auth/logout",{method:"POST",headers:cookie(account.token)})).status).toBe(200);
+    expect(await Promise.all(closed)).toEqual([4401,4401]);
+    expect((await open(`${WS}/ws?doc=${id}&ticket=${ticket}`)).result).toBe("rejected");
+    expect((await open(`${WS}/ws?doc=${id}`,bearer(account.token))).result).toBe("rejected");
   });
 });

@@ -1,0 +1,21 @@
+$ tsx --test test/dependency-security.test.ts
+(node:36012) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ security overrides resolve in the actual consumer paths; old minimatch majors remain compatible (32.6899ms)
+✔ patched UUID preserves ExcelJS v4 usage and rejects undersized v3/v5 output buffers (26.2281ms)
+✔ patched image-size accepts PNG and fails bounded invalid/truncated headers in an isolated worker (103.4382ms)
+✔ supported PPTX text, shapes, images and relationships round-trip without parser network access (24.0336ms)
+✔ presentation export fetches only the authorized media callback and safely omits a failed image (75.3627ms)
+✔ invalid, truncated and unsupported presentation files fail without changing a populated deck (8.2809ms)
+✔ PPTX import preserves its existing 1.5 MB embedded-image limit (62.8544ms)
+✔ XLSX/CSV retain sheets, values, formulas and styles when imported into a populated workbook (43.1942ms)
+✔ malformed XLSX fails safely; external hyperlink metadata never initiates a request (10.3891ms)
+✔ patched lint packages preserve benign spawn, small Zod bounds and literal glob matching (208.1342ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1787.6936

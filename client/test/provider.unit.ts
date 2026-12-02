@@ -3,7 +3,8 @@ import * as Y from "yjs";
 import * as sync from "y-protocols/sync";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
-import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { AuthenticationRequired, IncompatibleCodeWorkspace, SyncProvider } from "../src/lib/sync/SyncProvider";
+import { CODE_FORMAT_CLOSE } from "../../server/src/codeWorkspace";
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 class Socket {
@@ -137,6 +138,54 @@ async function main() {
   assert.equal(heartbeatProvider.pendingLocal, true);
   assert.equal(heartbeatDoc.getText("local").toString(), "blackhole draft");
   heartbeatProvider.destroy(); heartbeatDoc.destroy();
+  const blockedDoc = new Y.Doc();
+  const blockedSocket = new Socket();
+  const blocked = new SyncProvider(blockedDoc, { getUrl: () => "ws://test",
+    createSocket: () => blockedSocket as unknown as WebSocket,
+  });
+  blocked.connect(); await tick(); blockedSocket.open();
+  blockedDoc.getText("local").insert(0, "recovery draft");
+  blockedSocket.onclose?.({ code: CODE_FORMAT_CLOSE });
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.pendingLocal, true);
+  assert.equal(blockedDoc.getText("local").toString(), "recovery draft");
+  assert.deepEqual(acks(blockedSocket), []);
+  blocked.destroy(); blockedDoc.destroy();
+
+  const oldBackendDoc = new Y.Doc();
+  const oldBackend = new SyncProvider(oldBackendDoc, {
+    getUrl: () => { throw new IncompatibleCodeWorkspace(); },
+    createSocket: () => { throw new Error("the old backend must never receive a socket"); },
+  });
+  oldBackend.connect(); await tick();
+  assert.equal(oldBackend.status, "blocked");
+  oldBackend.destroy(); oldBackendDoc.destroy();
+  for (const refusal of ["ticket", "socket"]) {
+    const draft = new Y.Doc(), transport = new Socket();
+    let attempts = 0, expired = 0;
+    const expiredProvider = new SyncProvider(draft, {
+      getUrl: () => { attempts++; if (refusal === "ticket") throw new AuthenticationRequired(); return "ws://expiry"; },
+      createSocket: () => transport as unknown as WebSocket,
+      onAuthenticationRequired: () => { expired++; },
+    });
+    draft.getText("draft").insert(0, "retained account draft");
+    expiredProvider.connect(); await tick();
+    if (refusal === "socket") { transport.open(); transport.onclose?.({ code: 4401 }); }
+    assert.equal(expiredProvider.status, "auth-required");
+    assert.equal(expiredProvider.pendingLocal, true);
+    assert.equal(draft.getText("draft").toString(), "retained account draft");
+    expiredProvider.setForcedOffline(true); expiredProvider.setForcedOffline(false);
+    expiredProvider.connect(); await tick(550);
+    assert.equal(attempts, 1, "invalid credentials do not reconnect, including online toggles");
+    assert.equal(expired, 1);
+    if (refusal === "socket") {
+      expiredProvider.resumeAfterAuthentication();await tick();transport.open();
+      assert.equal(attempts,2,"explicitly validated reauthentication permits a fresh ticket");
+      assert.equal(expiredProvider.status,"syncing");
+      assert.equal(draft.getText("draft").toString(),"retained account draft");
+    }
+    expiredProvider.destroy(); draft.destroy();
+  }
   console.log("Provider stale connections, two-way handshake, durable acknowledgements and pending input: ALL PASSED");
 }
 main().catch((error) => { console.error(error); process.exit(1); });

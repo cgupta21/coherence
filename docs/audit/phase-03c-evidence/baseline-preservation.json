@@ -1,0 +1,20 @@
+{
+  "baselineFiles": 256,
+  "missing": [],
+  "changed": [
+    "client/package.json",
+    "client/test/offline-isolation-browser.ts",
+    "server/test/sync.test.ts",
+    "server/test/ws-auth.test.ts",
+    "client/test/browser-collaboration.ts"
+  ],
+  "expected": [
+    "client/package.json",
+    "client/test/browser-collaboration.ts",
+    "client/test/offline-isolation-browser.ts",
+    "server/test/sync.test.ts",
+    "server/test/ws-auth.test.ts"
+  ],
+  "unexpected": [],
+  "previousReportsAndEvidenceUnchanged": true
+}

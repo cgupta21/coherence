@@ -1,9 +1,12 @@
+import { testFetch as fetch } from "./process-helper";
+import { assertPortAvailable, stopChild, waitForHealth } from "./process-helper";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as Y from "yjs";
 import * as syncProtocol from "y-protocols/sync";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { fragmentText, markdownToFragment, plainFromMarkdown } from "../src/richText";
+import { CODE_ASSETS, CODE_FORMAT, CODE_FORMAT_CLOSE, CODE_PATHS, CODE_REMOVED, codeAsset, codeEntries, codeText } from "../src/codeWorkspace";
 
 const PORT = 4555;
 const BASE = `http://localhost:${PORT}`;
@@ -11,6 +14,7 @@ const WS = `ws://localhost:${PORT}`;
 let proc: ReturnType<typeof Bun.spawn>;
 
 beforeAll(async () => {
+  await assertPortAvailable(PORT);
   proc = Bun.spawn(["bun", "src/index.ts"], {
     cwd: import.meta.dir + "/..",
     env: {
@@ -25,18 +29,12 @@ beforeAll(async () => {
       DOC_CREATE_RATE_LIMIT_MAX: "1000",
       UPLOAD_RATE_LIMIT_MAX: "1000",
     },
-    stdout: "ignore",
-    stderr: "inherit",
+    stdout: "pipe",
+    stderr: "pipe",
   });
-  for (let i = 0; i < 50; i++) {
-    try {
-      if ((await fetch(`${BASE}/health`)).ok) return;
-    } catch {}
-    await Bun.sleep(100);
-  }
-  throw new Error("server did not start");
+  await waitForHealth(proc, PORT);
 });
-afterAll(() => proc.kill());
+afterAll(async () => { await stopChild(proc); });
 
 const api = async (path: string, token?: string, method = "GET", body?: unknown) => {
   const res = await fetch(BASE + path, {
@@ -98,7 +96,7 @@ class TestClient {
   connect() {
     return new Promise<void>((resolve, reject) => {
       this.synced = false;
-      const ws = new WebSocket(`${WS}/ws?doc=${this.docId}`, { headers: { Authorization: `Bearer ${this.token}` } } as any);
+      const ws = new WebSocket(`${WS}/ws?doc=${this.docId}&codeFormat=${CODE_FORMAT}`, { headers: { Authorization: `Bearer ${this.token}` } } as any);
       ws.binaryType = "arraybuffer";
       this.ws = ws;
       ws.onerror = () => reject(new Error("ws error"));
@@ -358,12 +356,17 @@ describe("coherence server", () => {
     });
     expect(created.status).toBe(200);
     const client = new TestClient(created.data.doc.id, owner);
-    client.doc.getMap("files").set("README.md", new Y.Text("my offline text"));
+    const fileId = "text:offline-readme";
+    client.doc.transact(() => {
+      client.doc.getMap(CODE_PATHS).set(fileId, "README.md");
+      codeText(client.doc, fileId).insert(0, "my offline text");
+    });
     await client.connect();
-    expect((client.doc.getMap("files").get("README.md") as Y.Text).toString()).toBe("my offline text");
+    expect(codeEntries(client.doc).map(({ path }) => path)).toEqual(["README.md"]);
+    expect(codeText(client.doc, fileId).toString()).toBe("my offline text");
     const peer = new TestClient(created.data.doc.id, owner);
     await peer.connect();
-    await until(() => (peer.doc.getMap("files").get("README.md") as Y.Text)?.toString() === "my offline text");
+    await until(() => codeText(peer.doc, fileId).toString() === "my offline text");
     client.disconnect(); peer.disconnect();
   });
 });
@@ -388,15 +391,18 @@ describe("code workspaces and presentations", () => {
     const a = new TestClient(codeId, coder);
     const b = new TestClient(codeId, friend);
     await Promise.all([a.connect(), b.connect()]);
-    const filesA = a.doc.getMap("files");
-    await until(() => filesA.has("README.md") && b.doc.getMap("files").has("README.md"));
+    await until(() => [a, b].every(({ doc }) => codeEntries(doc).some(({ path }) => path === "README.md")));
 
-    a.doc.transact(() => filesA.set("src/main.c", new Y.Text("int main(void) {\n  return 0;\n}\n")));
-    await until(() => b.doc.getMap("files").has("src/main.c"));
+    const fileId = "text:main";
+    a.doc.transact(() => {
+      a.doc.getMap(CODE_PATHS).set(fileId, "src/main.c");
+      codeText(a.doc, fileId).insert(0, "int main(void) {\n  return 0;\n}\n");
+    });
+    await until(() => codeEntries(b.doc).some(({ id }) => id === fileId));
 
     b.disconnect();
-    const bt = b.doc.getMap("files").get("src/main.c") as Y.Text;
-    const at = filesA.get("src/main.c") as Y.Text;
+    const bt = codeText(b.doc, fileId);
+    const at = codeText(a.doc, fileId);
     bt.insert(0, "/* friend */\n");
     at.insert(at.length, "// coder\n");
     await b.connect();
@@ -416,21 +422,47 @@ describe("code workspaces and presentations", () => {
   test("code workspace snapshot restore brings deleted files back", async () => {
     const a = new TestClient(codeId, coder);
     await a.connect();
-    const files = a.doc.getMap("files");
+    const main = () => codeEntries(a.doc).find(({ path }) => path === "src/main.c");
+    const id = main()!.id;
     expect((await api(`/api/docs/${codeId}/snapshots`, coder, "POST", { name: "has main.c" })).status).toBe(200);
-    a.doc.transact(() => files.delete("src/main.c"));
-    expect(files.has("src/main.c")).toBe(false);
+    a.doc.getMap(CODE_REMOVED).set(id, true);
+    expect(main()).toBeUndefined();
     const snaps = (await api(`/api/docs/${codeId}/snapshots`, coder)).data.snapshots;
     const target = snaps.find((s: any) => s.name === "has main.c");
     expect((await api(`/api/docs/${codeId}/snapshots/${target.id}/restore`, coder, "POST")).status).toBe(200);
-    await until(() => files.has("src/main.c"));
-    expect((files.get("src/main.c") as Y.Text).toString()).toContain("int main");
+    await until(() => main()?.id === id);
+    expect(codeText(a.doc, id).toString()).toContain("int main");
     a.disconnect();
   });
 
   test("a code workspace cannot be turned into a document", async () => {
     const r = await api(`/api/docs/${codeId}`, coder, "PATCH", { category: "doc" });
     expect(r.data.doc.category).toBe("code");
+  });
+
+  test("old code clients receive the format close before any document frames", async () => {
+    const ws = new WebSocket(`${WS}/ws?doc=${codeId}`, { headers: { Authorization: `Bearer ${coder}` } } as any);
+    const frames: unknown[] = [];
+    ws.onmessage = (event) => frames.push(event.data);
+    const code = await new Promise<number>((resolve, reject) => {
+      ws.onclose = (event) => resolve(event.code);
+      ws.onerror = () => reject(new Error("upgrade failed"));
+    });
+    expect(code).toBe(CODE_FORMAT_CLOSE);
+    expect(frames).toEqual([]);
+  });
+
+  test("an incompatible legacy draft is refused before it can merge or receive server state", async () => {
+    const oldDraft = new TestClient(codeId, coder);
+    oldDraft.doc.getMap("files").set("local-only.c", new Y.Text("recoverable draft"));
+    await expect(oldDraft.connect()).rejects.toThrow("closed before sync");
+    expect(oldDraft.synced).toBe(false);
+    expect(oldDraft.doc.getMap("files").get("local-only.c")?.toString()).toBe("recoverable draft");
+    expect(oldDraft.doc.getMap(CODE_PATHS).size).toBe(0);
+    const reopened = new TestClient(codeId, coder);
+    await reopened.connect();
+    expect(codeEntries(reopened.doc).some(({ path }) => path === "local-only.c")).toBe(false);
+    reopened.disconnect();
   });
 
   test("presentations: seeded title slide, edits persist, snapshot restore", async () => {
@@ -587,18 +619,22 @@ describe("media (images, video, audio, pdf, any file)", () => {
     const id = (await api("/api/docs", mia, "POST", { category: "code", workspace: "" })).data.doc.id;
     const a = new TestClient(id, mia);
     await a.connect();
-    const assets = a.doc.getMap("assets");
-    a.doc.transact(() => assets.set("img/logo.png", { id: "m1", name: "logo.png", mime: "image/png", size: 12 }));
+    const assetId = "asset:logo";
+    a.doc.transact(() => {
+      a.doc.getMap(CODE_PATHS).set(assetId, "img/logo.png");
+      a.doc.getMap(CODE_ASSETS).set(assetId, { id: "m1", name: "logo.png", mime: "image/png", size: 12 });
+    });
     await Bun.sleep(1200);
     const got = (await api(`/api/docs/${id}`, mia)).data.doc;
     expect(got.content).toContain("img/logo.png");
     expect(got.wordCount).toBe(2); // README.md + logo.png
     await api(`/api/docs/${id}/snapshots`, mia, "POST", { name: "with logo" });
-    a.doc.transact(() => assets.delete("img/logo.png"));
+    a.doc.getMap(CODE_REMOVED).set(assetId, true);
+    expect(codeEntries(a.doc).some(({ id }) => id === assetId)).toBe(false);
     const snap = (await api(`/api/docs/${id}/snapshots`, mia)).data.snapshots[0];
     await api(`/api/docs/${id}/snapshots/${snap.id}/restore`, mia, "POST");
-    await until(() => assets.has("img/logo.png"));
-    expect((assets.get("img/logo.png") as any).name).toBe("logo.png");
+    await until(() => codeEntries(a.doc).some(({ id, path }) => id === assetId && path === "img/logo.png"));
+    expect(codeAsset(a.doc, assetId)?.name).toBe("logo.png");
     a.disconnect();
   });
 });

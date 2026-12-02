@@ -1,0 +1,10 @@
+$ tsx test/security-hardening-browser.ts
+(node:47544) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS ten production collaborators retain authenticated identities, presence and durable edits
+PASS malformed Awareness is normalized and a bounded flood leaves recipient editing and SQL durability responsive
+PASS a second tab cannot hijack another participant's Awareness ID
+PASS all five editors hydrate, navigate, collaborate and persist markers under enforced CSP
+PASS ordinary production editor operations produce no CSP violations or uncaught browser exceptions
+PASS production blocks eval, handlers, unauthorized scripts and blob workers; inline-script limitation remains explicit
+6 security browser checkpoints passed; 0 failed; 0 skipped

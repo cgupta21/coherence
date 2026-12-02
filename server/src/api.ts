@@ -30,11 +30,13 @@ import {
   updateRole,
 } from "./sync";
 import { isCategory, isRich, type Category } from "./kinds";
+import { CODE_FORMAT } from "./codeWorkspace";
 import { parseTrustedProxies, resolveClientIp } from "./clientip";
 import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, reservationBytes } from "./upload";
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createWsTicket } from "./ticket";
+import { sessionFresh, type Session } from "./session";
 import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
 import { retainActivityDay, timelineDayStart } from "./activityRetention";
 import { workspacePresence } from "./workspacePresence";
@@ -330,7 +332,7 @@ async function createDocument(
 }
 
 // ---------- router ----------
-type Ctx = { req: Request; url: URL; params: string[]; user: UserRow | null; body: any };
+type Ctx = { req: Request; url: URL; params: string[]; user: UserRow | null; session: Session | null; body: any };
 type Handler = (c: Ctx) => unknown | Promise<unknown>;
 interface RouteOpts {
   /** body is not JSON (file upload): the handler reads req itself */
@@ -724,26 +726,29 @@ route("GET", "/api/avatars/:id", true, async ({ params, url }) => {
   return new Response(avatar.data, { headers: {
     "Content-Type": avatar.mime,
     "Content-Length": String(avatar.data.byteLength),
-    "Cache-Control": "private, max-age=3600",
     "Cross-Origin-Resource-Policy": "cross-origin",
     "Content-Security-Policy": "sandbox; default-src 'none'",
   } });
 });
 
 // --- ws-ticket ---
-route("POST", "/api/ws-ticket", true, async ({ user, body }) => {
+route("POST", "/api/ws-ticket", true, async ({ user, session, body }) => {
   const docId = String(body?.docId ?? body?.doc ?? "").trim();
   if (!docId) throw bad("Document ID required");
   const role = await roleFor(docId, user!.id);
-  const deleted = await db.get<{ deleted_at: number | null }>(
-    "SELECT deleted_at FROM documents WHERE id = $1",
+  const deleted = await db.get<{ deleted_at: number | null; category: string }>(
+    "SELECT deleted_at, category FROM documents WHERE id = $1",
     [docId]
   );
   if (!role || !deleted || deleted.deleted_at) {
     throw new HttpError(403, "Access denied");
   }
-  const ticket = createWsTicket(user!.id, docId);
-  return { ticket };
+  const current = await getUser(user!.id);
+  if (!session || !sessionFresh(session) || !verifyTokenVersion(current, session.tokenVersion)) {
+    throw new HttpError(401, "Please sign in again");
+  }
+  const ticket = createWsTicket(session, docId);
+  return { ticket, ...(deleted.category === "code" ? { codeFormat: CODE_FORMAT } : {}) };
 });
 
 // --- workspaces ---
@@ -1186,7 +1191,6 @@ route(
       "Content-Type": inline ? row.mime : "application/octet-stream",
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.name)}`,
       "Accept-Ranges": "bytes",
-      "Cache-Control": "private, max-age=86400",
       ETag: `"${params[0]}"`,
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "cross-origin",
@@ -1386,7 +1390,7 @@ route("GET", "/api/docs/:id/chat", true, async ({ user, params, url }) => {
   };
 });
 
-route("POST", "/api/docs/:id/chat", true, async ({ user, params, body }) => {
+route("POST", "/api/docs/:id/chat", true, async ({ user, session, params, body }) => {
   const docId = params[0];
   const doc = await getDocFor(docId, user!.id);
   if (doc.deleted_at) throw notFound("Document not found");
@@ -1414,6 +1418,7 @@ route("POST", "/api/docs/:id/chat", true, async ({ user, params, body }) => {
   const id = clientId || uid();
   const t = now();
   const mentions = await chatMentionIds(docId, text, user!.id);
+  await requireFreshSession(session);
   await db.run(
     `WITH changed_messages AS (
       INSERT INTO chat_messages (id, doc_id, user_id, text, created_at, mentions)
@@ -1453,7 +1458,7 @@ route("GET", "/api/docs/:id/chat/unread", true, async ({ user, params }) => {
   return { unreadCount: await unreadChatCount(docId, user!.id) };
 });
 
-route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, params, body }) => {
+route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, session, params, body }) => {
   const docId = params[0];
   const mid = params[1];
   const doc = await getDocFor(docId, user!.id);
@@ -1476,6 +1481,7 @@ route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, params, body }) =
   const t = now();
   checkChatRateLimit(user!.id);
   const mentions = await chatMentionIds(docId, text, user!.id);
+  await requireFreshSession(session);
   await db.run(`WITH changed_messages AS (
     UPDATE chat_messages SET text = $1, edited_at = $2, mentions = $4::jsonb WHERE id = $3 AND deleted_at IS NULL RETURNING *
   ) ${chatNotificationInsert("$2")}`, [text, t, mid, JSON.stringify(mentions)]);
@@ -1485,7 +1491,7 @@ route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, params, body }) =
   return { message: serializeChatMessage(updated) };
 });
 
-route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ user, params }) => {
+route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ user, session, params }) => {
   const docId = params[0];
   const mid = params[1];
   const doc = await getDocFor(docId, user!.id);
@@ -1502,6 +1508,7 @@ route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ user, params }) => {
   if (!canDelete) throw forbidden("You do not have permission to delete this message");
 
   const t = now();
+  await requireFreshSession(session);
   await db.run("UPDATE chat_messages SET deleted_at = $1 WHERE id = $2", [t, mid]);
   broadcastChat(docId, { type: "delete", messageId: mid, docId, deletedAt: t });
   return { success: true, messageId: mid };
@@ -1538,9 +1545,15 @@ route("POST", "/api/notifications/read", true, async ({ user, body }) => {
 });
 
 // ---------- entry ----------
+async function requireFreshSession(session: Session | null) {
+  if (!session || !sessionFresh(session) || !verifyTokenVersion(await getUser(session.userId), session.tokenVersion) || !sessionFresh(session)) {
+    throw new HttpError(401, "Please sign in again");
+  }
+}
+
 export async function handleApi(req: Request, url: URL, peerIp?: string | null): Promise<Response> {
   const cors = corsHeaders(req);
-  const sec = securityHeaders();
+  const sec = { ...securityHeaders(), "Cache-Control": "private, no-store" };
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: { ...cors, ...sec } });
   }
@@ -1560,6 +1573,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
       if (!m) continue;
 
       let user: UserRow | null = null;
+      let session: Session | null = null;
       if (r.auth) {
         const header = req.headers.get("authorization") ?? "";
         const bearer = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -1570,9 +1584,10 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
         }
         const tokenPayload = verifyToken(tokenToVerify);
         user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
-        if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
+        if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion) || tokenPayload.expiresAt === null || !sessionFresh({ expiresAt: tokenPayload.expiresAt })) {
           throw new HttpError(401, "Please sign in again");
         }
+        session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt };
       }
 
       // --- Origin/Referer CSRF protection for state-changing methods ---
@@ -1620,7 +1635,11 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
           }
         }
       }
-      const result = await r.fn({ req, url, params: m.slice(1).map(decodeURIComponent), user, body });
+      // Body reads can wait on the network. The operation is accepted only while fresh.
+      if (session && (!sessionFresh(session) || !verifyTokenVersion(await getUser(session.userId), session.tokenVersion) || !sessionFresh(session))) {
+        throw new HttpError(401, "Please sign in again");
+      }
+      const result = await r.fn({ req, url, params: m.slice(1).map(decodeURIComponent), user, session, body });
       if (result instanceof Response) {
         for (const [k, v] of Object.entries({ ...cors, ...sec })) result.headers.set(k, v);
         return result;

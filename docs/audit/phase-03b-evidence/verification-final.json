@@ -1,0 +1,114 @@
+[
+  {
+    "exit": 0,
+    "name": "server-no-pg-final",
+    "seconds": 49.9265672,
+    "directory": "server",
+    "command": "bun --no-env-file test --timeout 20000"
+  },
+  {
+    "exit": 0,
+    "name": "server-postgres-final",
+    "seconds": 53.9143085,
+    "directory": "server",
+    "command": "bun --no-env-file test --timeout 20000"
+  },
+  {
+    "exit": 0,
+    "name": "server-tsc-final",
+    "seconds": 1.9857228,
+    "directory": "server",
+    "command": "bun x --no-install tsc --noEmit --incremental false"
+  },
+  {
+    "exit": 0,
+    "name": "client-tsc-final",
+    "seconds": 5.6453089,
+    "directory": "client",
+    "command": "bun x --no-install tsc --noEmit --incremental false"
+  },
+  {
+    "exit": 0,
+    "name": "client-lint-final",
+    "seconds": 12.4953524,
+    "directory": "client",
+    "command": "bun run lint"
+  },
+  {
+    "exit": 0,
+    "name": "client-csp-final",
+    "seconds": 0.4104474,
+    "directory": "client",
+    "command": "bun run test:csp"
+  },
+  {
+    "exit": 0,
+    "name": "production-build-report-only-parser",
+    "seconds": 8.6217232,
+    "directory": "",
+    "command": "node .cache/phase03a/build.cjs"
+  },
+  {
+    "exit": 0,
+    "name": "probe-report-only-parser",
+    "seconds": 2.9410226,
+    "directory": "",
+    "command": "node .cache/phase03b/csp-probe.cjs report-only-parser production"
+  },
+  {
+    "exit": 0,
+    "name": "production-build-final",
+    "seconds": 6.5170735,
+    "directory": "",
+    "command": "node .cache/phase03a/build.cjs"
+  },
+  {
+    "exit": 0,
+    "name": "probe-enforced-final",
+    "seconds": 2.6955343,
+    "directory": "",
+    "command": "node .cache/phase03b/csp-probe.cjs final production"
+  },
+  {
+    "exit": 0,
+    "name": "probe-development-final",
+    "seconds": 5.3701403,
+    "directory": "",
+    "command": "node .cache/phase03b/csp-probe.cjs final development"
+  },
+  {
+    "exit": 0,
+    "name": "security-browser-rollout",
+    "seconds": 30.9945753,
+    "directory": "client",
+    "command": "bun run test:security-browser"
+  },
+  {
+    "exit": 0,
+    "name": "office-browser-rollout",
+    "seconds": 25.9591687,
+    "directory": "client",
+    "command": "bun run test:dependency-browser"
+  },
+  {
+    "exit": 0,
+    "name": "code-browser-rollout",
+    "seconds": 25.1684448,
+    "directory": "client",
+    "command": "bun run test:code-browser"
+  },
+  {
+    "exit": 0,
+    "name": "offline-browser-rollout",
+    "seconds": 59.3329032,
+    "directory": "client",
+    "command": "bun run test:offline-browser"
+  },
+  {
+    "exit": 0,
+    "name": "session-browser-rollout",
+    "seconds": 42.9652484,
+    "directory": "client",
+    "command": "bun run test:session-browser"
+  }
+]

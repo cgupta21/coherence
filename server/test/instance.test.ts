@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { captureChild, stopChild, waitForExit, waitForHealth } from "./process-helper";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { acquirePgliteDirLock, guardEnabled } from "../src/instanceLock";
 
 const tmp = mkdtempSync(join(tmpdir(), "coh-inst-"));
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+const children: ReturnType<typeof Bun.spawn>[] = [];
+afterAll(async () => { await Promise.all(children.map(stopChild)); rmSync(tmp, { recursive: true, force: true }); expect(existsSync(tmp)).toBe(false); });
 
 describe("single-instance guard configuration", () => {
   test("enabled by default", () => {
@@ -44,30 +46,27 @@ describe("embedded database lock file", () => {
 });
 
 describe("two real servers on one embedded data directory", () => {
-  const start = (port: number, dir: string) =>
-    Bun.spawn(["bun", "src/index.ts"], {
+  const start = (port: number, dir: string) => {
+    const child = Bun.spawn(["bun", "src/index.ts"], {
       cwd: import.meta.dir + "/..",
       env: { ...process.env, NODE_ENV: "test", DATABASE_URL: "", PGLITE_DATA_DIR: dir, PORT: String(port) },
-      stdout: "ignore",
+      stdout: "pipe",
       stderr: "pipe",
     });
+    children.push(child); captureChild(child); return child;
+  };
 
   test("the second server refuses to start; after the first exits the lock is released", async () => {
     const dir = join(tmp, "pglite");
     const a = start(4731, dir);
-    for (let i = 0; i < 100; i++) {
-      try {
-        if ((await fetch("http://localhost:4731/health")).ok) break;
-      } catch {}
-      await Bun.sleep(100);
-    }
+    await waitForHealth(a, 4731);
     expect(existsSync(`${dir}.lock`)).toBe(true);
 
     const b = start(4732, dir);
-    const code = await Promise.race([b.exited, Bun.sleep(20_000).then(() => "running" as const)]);
+    const code = await waitForExit(b, "duplicate PGlite owner refusal", 20_000);
     expect(code).not.toBe("running");
     expect(code).not.toBe(0);
-    expect(await new Response(b.stderr).text()).toMatch(/already using this embedded database/);
+    expect(captureChild(b).stderr).toMatch(/already using this embedded database/);
 
     a.kill();
     await a.exited;
@@ -76,14 +75,8 @@ describe("two real servers on one embedded data directory", () => {
     if (process.platform !== "win32") expect(existsSync(`${dir}.lock`)).toBe(false);
 
     const c = start(4733, dir);
-    let up = false;
-    for (let i = 0; i < 100 && !up; i++) {
-      try {
-        up = (await fetch("http://localhost:4733/health")).ok;
-      } catch {}
-      await Bun.sleep(100);
-    }
-    expect(up).toBe(true);
+    await waitForHealth(c, 4733);
+    expect((await fetch("http://localhost:4733/health", { signal: AbortSignal.timeout(1000) })).ok).toBe(true);
     c.kill();
     await c.exited;
   }, 90_000);

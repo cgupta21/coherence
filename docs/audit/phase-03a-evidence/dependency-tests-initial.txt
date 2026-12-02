@@ -1,0 +1,54 @@
+$ tsx --test test/dependency-security.test.ts
+(node:24132) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ security overrides resolve in the actual consumer paths; old minimatch majors remain compatible (43.6798ms)
+✖ patched UUID preserves ExcelJS v4 usage and rejects undersized v3/v5 output buffers (26.2681ms)
+✔ patched image-size accepts PNG and fails bounded invalid/truncated headers in an isolated worker (156.222ms)
+✔ supported PPTX text, shapes, images and relationships round-trip without parser network access (67.3974ms)
+✔ presentation export fetches only the authorized media callback and safely omits a failed image (251.0903ms)
+✔ invalid, truncated and unsupported presentation files fail without changing a populated deck (31.544ms)
+✖ XLSX/CSV retain sheets, values, formulas and styles when imported into a populated workbook (14.3842ms)
+✔ malformed XLSX fails safely; external hyperlink metadata never initiates a request (98.381ms)
+✔ patched lint packages preserve benign spawn, small Zod bounds and literal glob matching (738.8271ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11839.1434
+
+✖ failing tests:
+
+test at test\dependency-security.test.ts:41:1
+✖ patched UUID preserves ExcelJS v4 usage and rejects undersized v3/v5 output buffers (26.2681ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'forEach')
+      at IconSetExtXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\icon-set-ext-xform.js:29:16)
+      at CfRuleExtXform.renderIconSet (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\cf-rule-ext-xform.js:80:23)
+      at CfRuleExtXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\cf-rule-ext-xform.js:57:14)
+      at C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\conditional-formatting-ext-xform.js:35:74
+      at Array.forEach (<anonymous>)
+      at ConditionalFormattingExtXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\conditional-formatting-ext-xform.js:35:46)
+      at C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\conditional-formattings-ext-xform.js:35:40
+      at Array.forEach (<anonymous>)
+      at ConditionalFormattingsExtXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\cf-ext\conditional-formattings-ext-xform.js:35:13)
+      at ExtXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\ext-lst-xform.js:32:33)
+      at ExtLstXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\ext-lst-xform.js:73:14)
+      at WorkSheetXform.render (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xform\sheet\worksheet-xform.js:345:21)
+      at C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xlsx.js:564:22
+      at Array.forEach (<anonymous>)
+      at XLSX.addWorksheets (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xlsx.js:562:22)
+      at XLSX.write (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\xlsx\xlsx.js:655:16)
+
+test at test\dependency-security.test.ts:100:1
+✖ XLSX/CSV retain sheets, values, formulas and styles when imported into a populated workbook (14.3842ms)
+  Error: Worksheet name already exists: Sheet
+      at set name (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\doc\worksheet.js:170:13)
+      at new Worksheet (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\doc\worksheet.js:30:15)
+      at Workbook.addWorksheet (C:\CG_PROJECT\coherence\client\node_modules\exceljs\lib\doc\workbook.js:89:23)
+      at exportXlsx (C:\CG_PROJECT\coherence\client\src\lib\sheet\xlsx.ts:88:19)
+      at async TestContext.<anonymous> (C:\CG_PROJECT\coherence\client\test\dependency-security.test.ts:104:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+error: script "test:dependencies" exited with code 1

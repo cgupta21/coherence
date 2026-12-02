@@ -1,0 +1,103 @@
+# Local verification and failure evidence
+
+Use the installed, locked Bun/Node/npm versions recorded in the audit reports.
+Install separately in client and server with `bun install --frozen-lockfile
+--ignore-scripts`; client npm compatibility uses `npm ci --ignore-scripts` in a
+separate clean directory. Do not run both installers over the same working tree
+concurrently. Dependency security exceptions and remaining vendored code are
+described in [dependencies](dependencies.md); AUD-004 remains partially resolved.
+
+From the repository root:
+
+```sh
+node scripts/verify.mjs fast
+node scripts/verify.mjs full
+```
+
+The fast lane runs embedded backend tests, types, the production build, lint and
+all independent model/provider/DOM/security-boundary programs. Full also requires
+an explicit **loopback** `PG_TEST_URL` whose audit-only account can create/drop
+disposable databases, plus Chromium/Chrome/Edge. It runs real PostgreSQL backend
+tests and all six real-browser commands sequentially. The stock collaboration
+test keeps a real prewarmed Next development server; the other browser commands
+use the freshly built production server. The full orchestrator creates fresh
+phase-prefixed browser databases and drops only those it created, after subprocess
+cleanup. It refuses remote production database URLs. No CI workflow currently exists;
+this local strategy has not been run on hosted CI.
+
+Builds fetch public font resources. A Chromium binary can be selected with
+`PLAYWRIGHT_EXECUTABLE_PATH`; otherwise the existing Windows Chrome/Edge discovery
+is used, or Playwright's installed Chromium elsewhere. Provision Bun, Node, browser
+system dependencies and a local PostgreSQL service explicitly in future CI. Do not
+attach release/deployment triggers to this verification work.
+
+Run one resource-intensive lane at a time. Backend integration files use fixed
+ports (4555–4760 range); stock browser uses 4630/4631, production browser harnesses
+4650/4651. Production builds and Next development servers share generated frontend
+files, so do not overlap them. DOM/model programs have process-local globals but
+are sequential by default to avoid CPU/memory contention. Purposeful concurrent
+collaborator/quota operations inside a test remain concurrent.
+
+The stock browser preflights both loopback address families and refuses occupied
+ports without killing existing listeners. Its backend readiness requires output
+from the owned child and a successful health response after DB initialization.
+Frontend readiness requires its owned process banner and HTTP response; editor
+entry waits for DOM content, hydration and durable transport state. The development
+route is opened once before loading remaining editors in bounded batches. Native
+same-line Unicode typing, ten contexts, formatting, offline reload, replay, multiple
+tabs, switching, rapid edits, abrupt restart and final binary CRDT equality remain
+mandatory. Compact Yjs-clock polling is followed by exact complete model assertions;
+wire recording uses lossless base64 rather than large JavaScript number arrays.
+The large rich-text fixture uses a schema hard break, rather than a literal LF
+inside a text node. Native editing normalizes that invalid fixture and turns a
+one-character input into a whole-suffix replacement. The browser lane additionally
+requires exactly 2,048 copies of the original sentence after simultaneous native
+typing, as well as all 120 Unicode keystrokes, preventing amplified content from
+being mistaken for successful convergence.
+
+Backend startup helpers drain pipes immediately, reject unexpected exits, and bound
+each health request to 500 ms within a 15-second startup budget. Test HTTP calls in
+the affected suites have a 10-second request/body deadline. Assertion/test budgets
+remain separate, including the existing explicit slow handover/lock tests. Cleanup
+awaits owned process exit before removing DB directories or dropping DBs. Failure
+to stop is a failure, not a warning. No global timeout escalation is the fix.
+
+`bun run test:dom`, logic, collaboration, sync and timeline use a sequential aggregate
+runner. Every intended independent file executes once even if an earlier file fails.
+It records elapsed time, exit status, printed check counts where available and
+unexecuted files. A zero exit with fewer than the known named checks is incomplete
+and fails. Programs that do not enumerate assertions are explicitly marked
+unreported, not assigned an invented assertion count. The previously unlisted
+continuous-typing DOM program is now included in the full DOM lane.
+Manual presence/chat checkpoints are counted and have declared minimums too.
+An explicitly failed named check fails its program even if that program exits zero.
+The infrastructure suite deliberately injects failed children and verifies their
+failure results; its four outer test cases must all pass.
+
+`bun run test:sheet` waits for actual file-read/decode completion, Yjs state and
+progress/toast transitions within React act boundaries. It retains populated sheets,
+names, values and formulas, checks computed values and decoded Yjs state, proves one
+import per selection and verifies empty-picker cancellation and corrupted-file
+failure. The 30 ms generic interaction helper is not an import-completion contract.
+
+There are no automatic test retries. To measure reliability, run independent full
+commands repeatedly and retain every attempt. A failure followed by a retry is not
+a consecutive clean streak. The Phase 03C report records the actual before/after
+targets and intermediate failures.
+
+Generated evidence belongs under ignored `.cache/test-output/` or the phase audit
+working directory. The stock browser writes checkpoints/timing, console/page/request/
+HTTP/WebSocket events, process output, failure screenshots and editor state before
+cleanup. It records independent persisted PGlite evidence and verifies directory/
+process cleanup. `BROWSER_TEST_OUTPUT` can choose an ignored output directory.
+Passwords, JWTs and WebSocket tickets are removed from published diagnostics.
+Raw Playwright trace archives are not enabled because they can retain cookies,
+headers and form credentials; structured sanitized diagnostics are used instead.
+
+On failure, keep the output and inspect `failure.json`, `editor-states.json`,
+`processes.json`, `database.json` and `cleanup.json`. Report the checkpoint, child
+exit, completed/unexecuted coverage and whether persistence was independently read.
+Do not label every intermittent failure harmless. Transport failure, test fixture
+errors and actual missing/mismatched data require different remedies. Earlier code
+identity, account isolation, expiry, CSP/Awareness and Office assertions remain in
+the full lane; do not disable them to obtain a green result.

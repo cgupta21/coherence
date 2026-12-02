@@ -1,4 +1,6 @@
+import { testFetch as fetch } from "./process-helper";
 import { expect, test } from "bun:test";
+import { assertPortAvailable, captureChild, stopChild, waitForHealth } from "./process-helper";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,12 +44,10 @@ test("real handover saves edits, retires without accepting work, and stops when 
       stdin: "pipe", stdout: "pipe", stderr: "pipe",
     });
     procs.push(proc);
+    captureChild(proc);
     return proc;
   };
-  const waitUp = async (port: number, proc: Bun.Subprocess<"pipe", "pipe", "pipe">) => until(async () => {
-    if (proc.exitCode !== null) throw new Error(`server exited: ${await new Response(proc.stderr).text()}`);
-    try { return (await fetch(`http://localhost:${port}/health`)).ok; } catch { return false; }
-  });
+  const waitUp = async (port: number, proc: Bun.Subprocess<"pipe", "pipe", "pipe">) => waitForHealth(proc, port);
   const api = async (port: number, path: string, token?: string, body?: unknown) => {
     const response = await fetch(`http://localhost:${port}${path}`, {
       method: body ? "POST" : "GET",
@@ -92,6 +92,7 @@ test("real handover saves edits, retires without accepting work, and stops when 
     return { doc, closeCode: () => closeCode };
   };
   try {
+    await assertPortAvailable(4741); await assertPortAvailable(4742);
     const old = start(4741);
     await waitUp(4741, old);
     const signup = await api(4741, "/api/auth/signup", undefined, { name: "Drain", email: "drain@test.dev", password: "password123" });
@@ -122,7 +123,7 @@ test("real handover saves edits, retires without accepting work, and stops when 
     old.stdin.write("signal\n");
     await until(() => old.exitCode !== null);
     expect(await old.exited).toBe(0);
-    expect(await new Response(old.stderr).text()).toBe("");
+    await captureChild(old).done; expect(captureChild(old).stderr).toBe("");
 
     const next = start(4742);
     await waitUp(4742, next);
@@ -131,12 +132,11 @@ test("real handover saves edits, retires without accepting work, and stops when 
     next.stdin.write("signal\n");
     await until(() => next.exitCode !== null);
     expect(await next.exited).toBe(0);
-    expect(await new Response(next.stderr).text()).toBe("");
+    await captureChild(next).done; expect(captureChild(next).stderr).toBe("");
   } finally {
     for (const ws of sockets) ws.close();
     for (const doc of docs) doc.destroy();
-    for (const proc of procs) if (proc.exitCode === null) proc.kill();
-    await Promise.all(procs.map((proc) => proc.exited));
+    await Promise.all(procs.map(stopChild));
     rmSync(dir, { recursive: true, force: true });
   }
 }, 45_000);

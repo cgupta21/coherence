@@ -1,0 +1,21 @@
+/** Bounded before/after reproduction; no production configuration or credentials. */
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+process.env.DATABASE_URL = "";
+process.env.PGLITE_DATA_DIR = await mkdtemp(join(tmpdir(), "coherence-phase03b-repro-"));
+const { db, now, uid, closeDatabase } = await import("../src/db");
+const { getRoom, onOpen, onMessage, onClose } = await import("../src/sync");
+const encoding = await import("lib0/encoding");
+const owner=uid(),id=uid();
+await db.run("INSERT INTO users (id,name,email,created_at) VALUES ($1,'Verified identity',$2,$3)",[owner,owner+"@example.test",now()]);
+await db.run("INSERT INTO documents (id,owner_id,title,category,created_at,updated_at) VALUES ($1,$2,'Awareness reproduction','doc',$3,$3)",[id,owner,now()]);
+const room=await getRoom(id),closes:number[]=[];
+const socket={data:{docId:id,userId:owner,userName:"Verified identity",role:"owner",tokenVersion:0,expiresAt:Date.now()+60000,controlled:new Set<number>()},sendBinary:(m:Uint8Array)=>m.length,close:(code:number)=>closes.push(code),getBufferedAmount:()=>0} as unknown as Parameters<typeof onOpen>[0];
+await onOpen(socket);
+const payload=encoding.createEncoder();encoding.writeVarUint(payload,1);encoding.writeVarUint(payload,12345);encoding.writeVarUint(payload,1);
+encoding.writeVarString(payload,JSON.stringify({user:{id:"spoof",name:"spoof",color:"url(example)"},cursor:{anchor:{type:{client:"invalid",clock:-1}},head:[1]},sheetRange:{sheetId:[],r1:-5},unknown:{nested:["not in protocol"]}}));
+const frame=encoding.createEncoder();encoding.writeVarUint(frame,1);encoding.writeVarUint8Array(frame,encoding.toUint8Array(payload));onMessage(socket,encoding.toUint8Array(frame));
+const state=room.awareness.getStates().get(12345);
+console.log(JSON.stringify({identityPinned:state?.user?.id===owner,malformedCursorForwarded:state?.cursor!=null,unknownFieldForwarded:state?.unknown!=null,invalidSheetRangeForwarded:state?.sheetRange!=null,closes}));
+onClose(socket);await room.persist();await closeDatabase();process.exit(0);

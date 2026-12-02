@@ -1,0 +1,10 @@
+$ tsx test/history-ui.dom.tsx
+version history (UI)
+  ✓ delete requires confirmation; cancel keeps the version; success removes it
+  ✓ failed deletion retains the version and re-enables actions
+  ✓ editors and viewers can read history but have no version actions
+  ✓ offline mode disables actions and reconnect reloads history
+  ✓ failed history load offers retry instead of an empty history
+  ✓ keyboard focus stays inside history and Escape closes it
+
+version history (UI): ALL PASSED

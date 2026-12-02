@@ -1,9 +1,11 @@
 import { handleApi, corsHeaders, securityHeaders, ORIGIN } from "./api";
 import { getUser, parseCookies, roleFor, verifyToken, verifyTokenVersion, type UserRow } from "./auth";
 import { db, closeDatabase } from "./db";
-import { closeAllConnections, disposeAllRooms, flushAll, getRoom, onClose, onMessage, onOpen, revalidateConnections, type ConnData } from "./sync";
+import { closeAllConnections, disposeAllRooms, flushAll, getRoom, onClose, onMessage, onOpen, releaseIdleRoom, revalidateConnections, type ConnData } from "./sync";
 import { consumeWsTicket } from "./ticket";
 import { shutdown } from "./shutdown";
+import { CODE_FORMAT, CODE_FORMAT_CLOSE } from "./codeWorkspace";
+import { sessionFresh, type Session } from "./session";
 
 const PORT = Number(process.env.PORT ?? 4000);
 let retired = false;
@@ -38,23 +40,32 @@ async function handleRequest(req: Request, srv: Bun.Server<ConnData>) {
     }
 
     let user: UserRow | null = null;
+    let session: Session;
     if (ticketParam) {
       // Ticket is single-use, 60s max, and bound to the user id and document id.
-      const ticketUserId = consumeWsTicket(ticketParam, docId);
-      if (!ticketUserId) {
+      const ticketSession = consumeWsTicket(ticketParam, docId);
+      if (!ticketSession) {
         return new Response("Unauthorized", { status: 401, headers: sec });
       }
-      user = await getUser(ticketUserId);
-      if (!user) {
+      session = ticketSession;
+      if (bearer || cookieToken) {
+        const accompanying = verifyToken(bearer || cookieToken);
+        if (accompanying.userId !== session.userId || accompanying.tokenVersion !== session.tokenVersion || accompanying.expiresAt === null || !sessionFresh({ expiresAt: accompanying.expiresAt })) {
+          return new Response("Unauthorized", { status: 401, headers: sec });
+        }
+      }
+      user = await getUser(session.userId);
+      if (!user || !verifyTokenVersion(user, session.tokenVersion)) {
         return new Response("Unauthorized", { status: 401, headers: sec });
       }
     } else {
       const credential = bearer || cookieToken;
       const tokenPayload = verifyToken(credential);
       user = tokenPayload.userId ? await getUser(tokenPayload.userId) : null;
-      if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion)) {
+      if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion) || tokenPayload.expiresAt === null) {
         return new Response("Unauthorized", { status: 401, headers: sec });
       }
+      session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt };
     }
 
     // --- Authorisation: before the room is loaded or the socket upgraded ------------------
@@ -66,7 +77,20 @@ async function handleRequest(req: Request, srv: Bun.Server<ConnData>) {
     if (!role || !deleted || deleted.deleted_at) return new Response("Forbidden", { status: 403, headers: sec });
 
     // Load the CRDT room before upgrading so the first sync message is never lost.
-    await getRoom(docId);
+    const room = await getRoom(docId);
+    releaseIdleRoom(docId);
+    // Re-read after the asynchronous load. Never let a ticket inherit a new generation.
+    const currentUser = await getUser(session.userId);
+    const currentRole = await roleFor(docId, session.userId);
+    const currentDoc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [docId]);
+    if (!sessionFresh(session) || !verifyTokenVersion(currentUser, session.tokenVersion)) {
+      return new Response("Unauthorized", { status: 401, headers: sec });
+    }
+    if (!currentRole || !currentDoc || currentDoc.deleted_at) return new Response("Forbidden", { status: 403, headers: sec });
+    const codeHandshake = room.category === "code" ? {
+      supported: url.searchParams.get("codeFormat") === String(CODE_FORMAT),
+      ready: false,
+    } : undefined;
 
     if (shutdown.reason) return new Response("Server restarting", { status: 503, headers: sec });
 
@@ -75,9 +99,11 @@ async function handleRequest(req: Request, srv: Bun.Server<ConnData>) {
         docId,
         userId: user.id,
         userName: user.name,
-        role,
-        tokenVersion: user.token_version,
+        role: currentRole,
+        tokenVersion: session.tokenVersion,
+        expiresAt: session.expiresAt,
         controlled: new Set<number>(),
+        codeHandshake,
       },
     });
     return ok ? undefined : new Response("Upgrade failed", { status: 400, headers: sec });
@@ -111,6 +137,7 @@ const server = Bun.serve<ConnData>({
     sendPings: true,
     open: (ws) => {
       if (shutdown.reason) ws.close(1012, "server restarting");
+      else if (ws.data.codeHandshake?.supported === false) ws.close(CODE_FORMAT_CLOSE, "Update required for code workspaces");
       else void shutdown.track(onOpen(ws)).catch(() => ws.close(1011, "Socket setup failed"));
     },
     message: (ws, data) => { if (!shutdown.reason) onMessage(ws, data); },

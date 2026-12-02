@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db } from "./db";
 import { resolveJwtSecret } from "./secret";
+import { invalidateSessions } from "./session";
 
 // Validate / resolve the signing secret before anything else runs (see secret.ts).
 const IS_TEST = process.env.NODE_ENV === "test" || process.env.BUN_TEST === "1";
@@ -26,28 +27,29 @@ export function createToken(userId: string, tokenVersion: number, ttlSeconds = 6
   return `${header}.${payload}.${sig}`;
 }
 
-export function verifyToken(token: string | null | undefined): { userId: string | null; tokenVersion: number | null } {
-  if (!token) return { userId: null, tokenVersion: null };
+export function verifyToken(token: string | null | undefined): { userId: string | null; tokenVersion: number | null; expiresAt: number | null } {
+  if (!token) return { userId: null, tokenVersion: null, expiresAt: null };
   const parts = token.split(".");
-  if (parts.length !== 3) return { userId: null, tokenVersion: null };
+  if (parts.length !== 3) return { userId: null, tokenVersion: null, expiresAt: null };
   const [h, p, s] = parts;
   const expected = sign(`${h}.${p}`);
   let given: Buffer;
   try {
     given = Buffer.from(s, "base64url");
   } catch {
-    return { userId: null, tokenVersion: null };
+    return { userId: null, tokenVersion: null, expiresAt: null };
   }
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { userId: null, tokenVersion: null };
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { userId: null, tokenVersion: null, expiresAt: null };
   try {
     const payload = JSON.parse(Buffer.from(p, "base64url").toString("utf8"));
-    if (typeof payload.exp !== "number" || payload.exp < Date.now() / 1000) return { userId: null, tokenVersion: null };
+    if (!Number.isSafeInteger(payload.exp) || payload.exp <= Date.now() / 1000) return { userId: null, tokenVersion: null, expiresAt: null };
     return {
       userId: typeof payload.sub === "string" ? payload.sub : null,
-      tokenVersion: typeof payload.tv === "number" ? payload.tv : null,
+      tokenVersion: Number.isSafeInteger(payload.tv) && payload.tv >= 0 ? payload.tv : null,
+      expiresAt: payload.exp * 1000,
     };
   } catch {
-    return { userId: null, tokenVersion: null };
+    return { userId: null, tokenVersion: null, expiresAt: null };
   }
 }
 
@@ -60,6 +62,7 @@ export function verifyTokenVersion(user: UserRow | null, tokenVersion: number | 
 /** Increment the user's token version, invalidating all existing tokens. */
 export async function rotateTokenVersion(userId: string): Promise<void> {
   await db.run("UPDATE users SET token_version = token_version + 1 WHERE id = $1", [userId]);
+  invalidateSessions(userId);
 }
 
 export interface UserRow {

@@ -1,0 +1,128 @@
+{
+  "cross-spawn": [
+    {
+      "id": 1250823,
+      "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "title": "cross-spawn: Command injection on Windows when spawning batch files",
+      "severity": "critical",
+      "vulnerable_versions": ">=7.0.0 <7.1.0",
+      "cwe": [
+        "CWE-78"
+      ],
+      "cvss": {
+        "score": 0,
+        "vectorString": null
+      }
+    }
+  ],
+  "image-size": [
+    {
+      "id": 1239765,
+      "url": "https://github.com/advisories/GHSA-5p2g-fcmc-qvqq",
+      "title": "image-size: JXL and HEIF parsers allow denial of service through infinite loops",
+      "severity": "high",
+      "vulnerable_versions": ">=1.2.0 <=2.0.2",
+      "cwe": [
+        "CWE-835"
+      ],
+      "cvss": {
+        "score": 7.5,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    },
+    {
+      "id": 1239766,
+      "url": "https://github.com/advisories/GHSA-w3rx-r6r6-pgpr",
+      "title": "image-size: ICNS parser allows denial of service through an infinite loop",
+      "severity": "high",
+      "vulnerable_versions": ">=0.6.3 <=2.0.2",
+      "cwe": [
+        "CWE-835"
+      ],
+      "cvss": {
+        "score": 7.5,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    }
+  ],
+  "minimatch": [
+    {
+      "id": 1244623,
+      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+      "title": "minimatch has potential denial of service via globparts amplification",
+      "severity": "moderate",
+      "vulnerable_versions": ">=7.0.0 <11.0.1",
+      "cwe": [
+        "CWE-405"
+      ],
+      "cvss": {
+        "score": 0,
+        "vectorString": null
+      }
+    },
+    {
+      "id": 1251034,
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+      "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "severity": "moderate",
+      "vulnerable_versions": ">=7.4.0 <=11.0.7",
+      "cwe": [
+        "CWE-116"
+      ],
+      "cvss": {
+        "score": 5.4,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
+      }
+    }
+  ],
+  "uuid": [
+    {
+      "id": 1119441,
+      "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+      "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+      "severity": "moderate",
+      "vulnerable_versions": "<11.1.1",
+      "cwe": [
+        "CWE-787",
+        "CWE-1285"
+      ],
+      "cvss": {
+        "score": 7.5,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+      }
+    }
+  ],
+  "ws": [
+    {
+      "id": 1251030,
+      "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+      "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+      "severity": "high",
+      "vulnerable_versions": ">=8.0.0 <8.23.0",
+      "cwe": [
+        "CWE-400",
+        "CWE-770"
+      ],
+      "cvss": {
+        "score": 7.5,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    }
+  ],
+  "zod": [
+    {
+      "id": 1243066,
+      "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+      "title": "Zod can exhaust memory while validating oversized constrained collections",
+      "severity": "high",
+      "vulnerable_versions": "<4.6.6",
+      "cwe": [
+        "CWE-770"
+      ],
+      "cvss": {
+        "score": 7.5,
+        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    }
+  ]
+}

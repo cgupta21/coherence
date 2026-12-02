@@ -1,0 +1,11 @@
+{
+  "missing": [],
+  "expectedPhase03aChanges": [
+    "client/package.json"
+  ],
+  "changedSinceBaseline": [
+    "client/package.json"
+  ],
+  "previousPhaseSourceAndEvidencePreserved": true,
+  "baselineFileCount": 87
+}

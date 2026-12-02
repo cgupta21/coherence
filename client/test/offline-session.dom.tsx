@@ -46,7 +46,7 @@ const { ThemeProvider } = require("../src/context/ThemeContext");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { AuthProvider } = require("../src/context/AuthContext");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { api, NetworkError } = require("../src/lib/api");
+const { api, NetworkError, reportSessionExpired } = require("../src/lib/api");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { identityStore, docCache, pendingCreates, logoutPending } = require("../src/lib/offlineStore");
 
@@ -188,6 +188,19 @@ async function main() {
     assert.equal(pendingCreates.load("u1").length, 1, "u1's pending change is kept, not discarded");
     assert.ok(!calls.some((c) => c.method === "POST" && /\/api\/docs$/.test(c.url)), "u1's pending document is never sent as u2");
     assert.equal(pendingCreates.load("u2").length, 0);
+  });
+  await app.unmount();
+
+  await check("LIVE EXPIRY: retain the account workspace, block remote calls and offer explicit sign-in", async () => {
+    mode = "online";
+    app = await mountApp(); await settle(300);
+    const account = identityStore.load()?.id;
+    replaced.length = 0;
+    await act(async () => { reportSessionExpired(); }); await settle(100);
+    assert.equal(identityStore.load()?.id, account, "the display identity stays bound to this account's drafts");
+    assert.ok(text().includes("Session expired") && text().includes("Sign in to sync"));
+    assert.equal(replaced.length, 0, "the local editor stays open for recovery");
+    await assert.rejects(() => api.updateMe({ name: "Remote blocked" }), NetworkError);
   });
   await app.unmount();
 

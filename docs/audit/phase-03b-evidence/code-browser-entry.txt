@@ -1,0 +1,13 @@
+$ tsx test/code-rename-browser.ts
+(node:22252) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS legacy IndexedDB draft and exact two-browser reproduction {"bytes":409,"fileId":"legacy:text:README.md","path":"RENAMED.md","markers":["ConcurrentRenameMarker"]}
+PASS nested folder rename while a nested file is edited offline {"bytes":556,"fileId":"legacy:text:project/lib/main.ts","path":"moved/lib/main.ts","markers":["NestedOfflineEdit"]}
+PASS versioned and historical snapshot restore keep logical file IDs
+PASS old structural IndexedDB draft is recoverable and never displays Synced
+PASS ten independent editors type during rename and converge in PostgreSQL {"bytes":736,"fileId":"text:readme","path":"TEAM.md","markers":["Editor0Marker","Editor1Marker","Editor2Marker","Editor3Marker","Editor4Marker","Editor5Marker","Editor6Marker","Editor7Marker","Editor8Marker","Editor9Marker"]}
+PASS same-user tab stays on the file when another tab moves it {"bytes":790,"fileId":"text:readme","path":"src/TEAM.md","markers":["SecondTabEdit"]}
+PASS backend restart merges unsynchronized code edits at the moved path {"bytes":822,"fileId":"text:readme","path":"src/TEAM.md","markers":["SecondTabEdit","RestartOfflineEdit"]}
+PASS client confirms the backend advertises the same code format
+PASS no uncaught browser errors
+{"passed":9,"failed":0}

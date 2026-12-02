@@ -1,0 +1,7 @@
+{
+  "javascriptPayloadMultisetsIdentical": true,
+  "javascriptFiles": 48,
+  "cssRawDelta": 53831,
+  "cssGzipDelta": 9859,
+  "note": "Primary Bun before/after is byte-size identical. Alternative npm build has identical JavaScript payloads and additional CSS utilities; exact CSS source-discovery cause not fully isolated."
+}

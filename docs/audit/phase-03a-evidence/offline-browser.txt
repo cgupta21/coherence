@@ -1,0 +1,11 @@
+$ tsx test/offline-isolation-browser.ts
+(node:42368) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS legacy worker upgrade purges only obsolete caches and claims both open tabs ["coherence-assets-v3","coherence-shell-v3","unrelated-test-cache"]
+PASS public shell and bundles stay cached while authenticated, media, OAuth and noncacheable responses stay out {"shell":["/","/app","/profile","/login","/signup"],"assetCount":23,"protected":[{"status":200,"noStore":true},{"status":200,"noStore":true},{"status":200,"noStore":true},{"status":503,"noStore":true},{"status":503,"noStore":true}]}
+PASS same browser profile isolates A and B drafts and offline private requests {"twoAccountDraftDatabases":true,"offline":["offline","offline","offline"]}
+PASS original account recovers the offline draft and PostgreSQL persists the marker
+PASS revocation blocks fresh reads and refuses offline edits on reconnect
+PASS explicit deletion reports blocked then confirmed success and preserves B storage
+PASS all five editors persist edits made after a network disconnect ["doc","note","code","slides","sheet"]
+Completed browser checkpoints: 7

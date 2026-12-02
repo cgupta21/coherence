@@ -1,0 +1,132 @@
+{
+  "checks": [
+    {
+      "name": "A/C: natural expiry closes the browser socket; local edit stays pending; unaffected collaborator persists",
+      "evidence": {
+        "bytes": 276,
+        "markers": [
+          "PreExpiryMarker",
+          "UnaffectedCollaboratorMarker"
+        ],
+        "absent": [
+          "RetainedExpiredMarker"
+        ]
+      }
+    },
+    {
+      "name": "no post-expiry document delivery or credential reconnect loop",
+      "evidence": {
+        "deadlineDeltaMs": 2,
+        "closeCode": 4401
+      }
+    },
+    {
+      "name": "D: different-account login isolates retained draft; same-account sign-in recovers it",
+      "evidence": {
+        "bytes": 297,
+        "markers": [
+          "PreExpiryMarker",
+          "RetainedExpiredMarker",
+          "UnaffectedCollaboratorMarker"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "name": "B/multiple devices: logout closes all affected tabs and devices and rejects an outstanding ticket",
+      "evidence": {
+        "affectedClients": 3,
+        "ticket": "rejected"
+      }
+    },
+    {
+      "name": "same-profile tabs resume after verified sign-in; a separate device keeps its invalid session",
+      "evidence": {
+        "bytes": 340,
+        "markers": [
+          "SameAccountTabRecoveryMarker"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "name": "backend restart obtains fresh tickets and merges the retained edit",
+      "evidence": {
+        "bytes": 375,
+        "markers": [
+          "BackendRestartMarker"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "name": "E: format 2 reauthentication preserves file identity and recovers the expired draft",
+      "evidence": {
+        "bytes": 426,
+        "markers": [
+          "CodeExpiryRecoveryMarker"
+        ],
+        "absent": [],
+        "fileId": "text:readme"
+      }
+    },
+    {
+      "name": "offline expiry never claims durability and same-account reauthentication recovers the draft",
+      "evidence": {
+        "bytes": 409,
+        "markers": [
+          "OfflineExpiryMarker",
+          "BackendRestartMarker"
+        ],
+        "absent": []
+      }
+    }
+  ],
+  "lifecycle": [
+    {
+      "type": "open",
+      "at": 1796153612169
+    },
+    {
+      "type": "message",
+      "at": 1796153612175
+    },
+    {
+      "type": "message",
+      "at": 1796153612179
+    },
+    {
+      "type": "message",
+      "at": 1796153612186
+    },
+    {
+      "type": "message",
+      "at": 1796153612221
+    },
+    {
+      "type": "message",
+      "at": 1796153612344
+    },
+    {
+      "type": "message",
+      "at": 1796153612500
+    },
+    {
+      "type": "message",
+      "at": 1796153613166
+    },
+    {
+      "type": "message",
+      "at": 1796153613278
+    },
+    {
+      "type": "message",
+      "at": 1796153614985
+    },
+    {
+      "type": "close",
+      "code": 4401,
+      "at": 1796153618002
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import { ShareDialog } from "../src/components/workspace/ShareDialog";
 import { HistoryDialog } from "../src/components/workspace/HistoryDialog";
 import { importXlsx } from "../src/lib/sheet/xlsx";
 import { parsePptx } from "../src/lib/slides/pptx";
-import { getFiles, getAssets } from "../src/lib/code/files";
+import { createFile } from "../src/lib/code/files";
 import { getSheets, newSheetMap, setCells, patchStyle } from "../src/lib/sheet/model";
 import { getSlides, slideFromData } from "../src/lib/slides/model";
 import type { DocCategory, DocumentItem } from "../src/types/workspace";
@@ -313,7 +313,7 @@ async function main() {
     const a = await mountEditor("doc", () => {});
     assert.deepEqual(await menuItems(a.m.container), ["PDF (print)", "Word (.docx)", "Markdown (.md)", "Plain text (.txt)"]);
     await a.m.unmount();
-    const b = await mountEditor("code", (d) => getFiles(d).set("a.c", new Y.Text("x")));
+    const b = await mountEditor("code", (d) => { createFile(d, "a.c", "x"); });
     assert.deepEqual(await menuItems(b.m.container), ["Download project (.zip)"]);
     await b.m.unmount();
     const c = await mountEditor("slides", () => {});
@@ -377,8 +377,8 @@ async function main() {
   await check("export a code workspace as ZIP (text files + downloaded pictures)", async () => {
     installFetch(() => ({ __bytes: PNG }));
     const e = await mountEditor("code", (d) => {
-      getFiles(d).set("src/main.c", new Y.Text("int main(){}\n"));
-      getAssets(d).set("img/logo.png", { id: "m9", name: "logo.png", mime: "image/png", size: PNG.length });
+      createFile(d, "src/main.c", "int main(){}\n");
+      d.getMap("assets").set("img/logo.png", { id: "m9", name: "logo.png", mime: "image/png", size: PNG.length });
     });
     const dl = await exportAs(e.m, "Download project (.zip)");
     assert.equal(dl.name, "My Doc.zip");

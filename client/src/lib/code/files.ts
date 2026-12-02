@@ -1,28 +1,28 @@
 import * as Y from "yjs";
 import { strToU8, zipSync } from "fflate";
+import {
+  CODE_ASSETS, CODE_PATH_LIMIT, CODE_PATHS, CODE_REMOVED, LEGACY_CODE_ROOTS,
+  codeAsset, codeEntries, codeText, setCodeText, summarizeCode, type AssetRef, type CodeKind,
+} from "../../../../server/src/codeWorkspace";
 
-/**
- * A code workspace is one shared Y.Doc:
- *   files:   Y.Map<Y.Text>   path -> file contents ("src/main.c")
- *   folders: Y.Map<boolean>  explicit (possibly empty) folders ("src/utils")
- *   assets:  Y.Map<AssetRef> non-text files (images, video, PDF…) kept on the server; the map stores { id, name, mime, size }
- * Folders that only exist because a file lives in them are implied by the file paths.
- */
-export const FILES = "files";
-export const FOLDERS = "folders";
-export const ASSETS = "assets";
+export { codeAsset, codeEntries, codeText, type AssetRef };
 export const LOCAL = "local-edit";
 
-export const getFiles = (doc: Y.Doc) => doc.getMap<Y.Text>(FILES);
-export const getFolders = (doc: Y.Doc) => doc.getMap<boolean>(FOLDERS);
+export const workspaceMaps = (doc: Y.Doc) =>
+  [...LEGACY_CODE_ROOTS, CODE_PATHS, CODE_REMOVED, CODE_ASSETS].map((name) => doc.getMap(name));
 
-export interface AssetRef {
-  id: string;
-  name: string;
-  mime: string;
-  size: number;
-}
-export const getAssets = (doc: Y.Doc) => doc.getMap<AssetRef>(ASSETS);
+export const getFiles = (doc: Y.Doc): ReadonlyMap<string, Y.Text> =>
+  new Map(codeEntries(doc).filter(({ kind }) => kind === "text").map(({ id, path }) => [path, codeText(doc, id)]));
+export const getFolders = (doc: Y.Doc): ReadonlyMap<string, true> =>
+  new Map(codeEntries(doc).filter(({ kind }) => kind === "folder").map(({ path }) => [path, true]));
+export const getAssets = (doc: Y.Doc): ReadonlyMap<string, AssetRef> => {
+  const assets = new Map<string, AssetRef>();
+  for (const { id, kind, path } of codeEntries(doc)) {
+    const ref = kind === "asset" ? codeAsset(doc, id) : undefined;
+    if (ref) assets.set(path, { ...ref, name: baseName(path) });
+  }
+  return assets;
+};
 
 export const LIMITS = {
   maxFiles: 400,
@@ -30,7 +30,7 @@ export const LIMITS = {
   maxTotalBytes: 4 * 1024 * 1024,
   maxAssets: 200,
   maxAssetBytes: 25 * 1024 * 1024,
-  maxPathLength: 240,
+  maxPathLength: CODE_PATH_LIMIT,
 };
 
 const SKIP_DIRS = new Set([
@@ -117,21 +117,7 @@ export const LANG_LABEL: Record<Lang, string> = {
 
 // ---------- editing helpers ----------
 /** Write `next` into a Y.Text as a minimal diff, so concurrent edits by friends still merge. */
-export function setYText(text: Y.Text, next: string) {
-  const prev = text.toString();
-  if (prev === next) return;
-  let start = 0;
-  const min = Math.min(prev.length, next.length);
-  while (start < min && prev[start] === next[start]) start++;
-  let ep = prev.length;
-  let en = next.length;
-  while (ep > start && en > start && prev[ep - 1] === next[en - 1]) {
-    ep--;
-    en--;
-  }
-  if (ep > start) text.delete(start, ep - start);
-  if (en > start) text.insert(start, next.slice(start, en));
-}
+export const setYText = setCodeText;
 
 export function listPaths(doc: Y.Doc) {
   return {
@@ -155,14 +141,28 @@ export function folderExists(doc: Y.Doc, path: string) {
   );
 }
 /** Is this exact path already a file, an asset or a folder? */
-export const pathTaken = (doc: Y.Doc, path: string) => fileExists(doc, path) || assetExists(doc, path) || folderExists(doc, path);
+export const pathTaken = (doc: Y.Doc, path: string) => isOccupied(path, codeEntries(doc));
+
+function isOccupied(path: string, entries: ReturnType<typeof codeEntries>) {
+  return entries.some((entry) => entry.path === path || entry.path.startsWith(path + "/") ||
+    (entry.kind !== "folder" && path.startsWith(entry.path + "/")));
+}
+
+function addEntry(doc: Y.Doc, kind: CodeKind, path: string) {
+  const id = kind + ":" + crypto.randomUUID();
+  doc.getMap<string>(CODE_PATHS).set(id, path);
+  return id;
+}
 
 export function createFile(doc: Y.Doc, path: string, content = ""): string | null {
   const clean = normalizePath(path);
   if (!clean) return "That name isn't allowed";
   if (pathTaken(doc, clean)) return "A file or folder with that name already exists";
-  if (getFiles(doc).size + getAssets(doc).size >= LIMITS.maxFiles) return `A workspace can hold up to ${LIMITS.maxFiles} files`;
-  doc.transact(() => getFiles(doc).set(clean, new Y.Text(content)), LOCAL);
+  if (codeEntries(doc).filter(({ kind }) => kind !== "folder").length >= LIMITS.maxFiles) return `A workspace can hold up to ${LIMITS.maxFiles} files`;
+  doc.transact(() => {
+    const id = addEntry(doc, "text", clean);
+    if (content) codeText(doc, id).insert(0, content);
+  }, LOCAL);
   return null;
 }
 
@@ -170,22 +170,17 @@ export function createFolder(doc: Y.Doc, path: string): string | null {
   const clean = normalizePath(path);
   if (!clean) return "That name isn't allowed";
   if (pathTaken(doc, clean)) return "A file or folder with that name already exists";
-  doc.transact(() => getFolders(doc).set(clean, true), LOCAL);
+  doc.transact(() => addEntry(doc, "folder", clean), LOCAL);
   return null;
 }
 
 export function deletePath(doc: Y.Doc, path: string) {
-  const files = getFiles(doc);
-  const assets = getAssets(doc);
-  const folders = getFolders(doc);
   const prefix = path + "/";
+  const removed = doc.getMap<boolean>(CODE_REMOVED);
   doc.transact(() => {
-    files.delete(path);
-    for (const k of [...files.keys()]) if (k.startsWith(prefix)) files.delete(k);
-    assets.delete(path);
-    for (const k of [...assets.keys()]) if (k.startsWith(prefix)) assets.delete(k);
-    folders.delete(path);
-    for (const k of [...folders.keys()]) if (k.startsWith(prefix)) folders.delete(k);
+    for (const entry of codeEntries(doc)) {
+      if (entry.path === path || entry.path.startsWith(prefix)) removed.set(entry.id, true);
+    }
   }, LOCAL);
 }
 
@@ -195,38 +190,17 @@ export function renamePath(doc: Y.Doc, from: string, toRaw: string): string | nu
   if (!to) return "That name isn't allowed";
   if (to === from) return null;
   if (to.startsWith(from + "/")) return "A folder can't be moved into itself";
-  if (pathTaken(doc, to)) return "A file or folder with that name already exists";
-  const files = getFiles(doc);
-  const assets = getAssets(doc);
-  const folders = getFolders(doc);
-  const prefix = from + "/";
+  const entries = codeEntries(doc);
+  const moves = ({ path }: { path: string }) => path === from || path.startsWith(from + "/");
+  const moving = entries.filter(moves);
+  if (!moving.length) return "That file or folder no longer exists";
+  const remaining = entries.filter((entry) => !moves(entry));
+  if (isOccupied(to, remaining)) return "A file or folder with that name already exists";
+  const destinations = moving.map(({ id, path }) => ({ id, path: to + path.slice(from.length) }));
+  if (destinations.some(({ path }) => normalizePath(path) !== path)) return "A destination path is too long or invalid";
+  const paths = doc.getMap<string>(CODE_PATHS);
   doc.transact(() => {
-    const moveAsset = (old: string, neu: string) => {
-      const a = assets.get(old);
-      if (!a) return;
-      assets.set(neu, { ...a, name: baseName(neu) });
-      assets.delete(old);
-    };
-    if (assets.has(from)) moveAsset(from, to);
-    for (const k of [...assets.keys()]) if (k.startsWith(prefix)) moveAsset(k, to + k.slice(from.length));
-    const moveFile = (old: string, neu: string) => {
-      const t = files.get(old);
-      if (!t) return;
-      files.set(neu, new Y.Text(t.toString()));
-      files.delete(old);
-    };
-    if (files.has(from)) moveFile(from, to);
-    for (const k of [...files.keys()]) if (k.startsWith(prefix)) moveFile(k, to + k.slice(from.length));
-    if (folders.has(from)) {
-      folders.delete(from);
-      folders.set(to, true);
-    }
-    for (const k of [...folders.keys()]) {
-      if (k.startsWith(prefix)) {
-        folders.delete(k);
-        folders.set(to + k.slice(from.length), true);
-      }
-    }
+    for (const dest of destinations) paths.set(dest.id, dest.path);
   }, LOCAL);
   return null;
 }
@@ -328,23 +302,41 @@ export async function importFiles(doc: Y.Doc, entries: UploadEntry[], upload?: A
   }
   void assetTotal;
 
+  const removed = doc.getMap<boolean>(CODE_REMOVED);
+  const assetData = doc.getMap<AssetRef>(CODE_ASSETS);
   doc.transact(() => {
     for (const s of staged) {
-      const existing = files.get(s.path);
-      if (assets.has(s.path)) assets.delete(s.path); // a text file replaces an asset with the same name
-      if (existing) {
-        setYText(existing, s.text);
+      const entries = codeEntries(doc);
+      const existing = entries.find(({ path }) => path === s.path);
+      if (existing?.kind === "text") {
+        setYText(codeText(doc, existing.id), s.text);
         result.updated++;
+      } else if (existing?.kind === "asset") {
+        removed.set(existing.id, true);
+        const id = addEntry(doc, "text", s.path);
+        setYText(codeText(doc, id), s.text);
+        result.added++;
+      } else if (isOccupied(s.path, entries)) {
+        result.skipped.push({ path: s.path, reason: "path conflicts with a file or folder" });
       } else {
-        files.set(s.path, new Y.Text(s.text));
+        const id = addEntry(doc, "text", s.path);
+        setYText(codeText(doc, id), s.text);
         result.added++;
       }
     }
     for (const u of uploaded) {
-      if (files.has(u.path)) files.delete(u.path);
-      if (assets.has(u.path)) result.updated++;
-      else result.assetsAdded++;
-      assets.set(u.path, { ...u.ref, name: baseName(u.path) });
+      const entries = codeEntries(doc);
+      const existing = entries.find(({ path }) => path === u.path);
+      if (existing?.kind === "asset") {
+        assetData.set(existing.id, u.ref);
+        result.updated++;
+      } else if (existing?.kind === "text" || !isOccupied(u.path, entries)) {
+        if (existing) removed.set(existing.id, true);
+        assetData.set(addEntry(doc, "asset", u.path), u.ref);
+        result.assetsAdded++;
+      } else {
+        result.skipped.push({ path: u.path, reason: "path conflicts with a file or folder" });
+      }
     }
   }, LOCAL);
   return result;
@@ -352,24 +344,14 @@ export async function importFiles(doc: Y.Doc, entries: UploadEntry[], upload?: A
 
 // ---------- summary + export ----------
 /** Same idea as the server's summary: file list + contents for search/preview, and a file count. */
-export function summarizeFiles(doc: Y.Doc): { text: string; count: number } {
-  const files = getFiles(doc);
-  const textPaths = [...files.keys()].sort();
-  const all = [...textPaths, ...getAssets(doc).keys()].sort();
-  let body = "";
-  for (const p of textPaths) {
-    if (body.length > 200_000) break;
-    body += `\n${p}\n${files.get(p)?.toString() ?? ""}`;
-  }
-  return { text: `${all.join("\n")}\n${body}`.slice(0, 200_000), count: all.length };
-}
+export const summarizeFiles = summarizeCode;
 
 /** Whole project as a ZIP. Assets are downloaded through `fetchAsset` (skipped if it isn't given or fails). */
 export async function zipProject(
   doc: Y.Doc,
   fetchAsset?: (ref: AssetRef) => Promise<Uint8Array>
 ): Promise<{ data: Uint8Array; missing: string[] }> {
-  const entries: Record<string, Uint8Array> = {};
+  const entries: Record<string, Uint8Array> = Object.create(null);
   const missing: string[] = [];
   getFiles(doc).forEach((t, path) => {
     entries[path] = strToU8(t.toString());

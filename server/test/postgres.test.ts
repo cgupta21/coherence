@@ -1,3 +1,4 @@
+import { testFetch as fetch } from "./process-helper";
 /**
  * Concurrency, locking and migration tests against a REAL PostgreSQL server.
  * Set PG_TEST_URL to a connection string for a server where databases can be created, e.g.
@@ -5,6 +6,7 @@
  * Without it these tests are reported as skipped (and a notice is printed) - they never pass silently.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { captureChild, stopChild, waitForExit, waitForHealth } from "./process-helper";
 import { readFileSync } from "node:fs";
 import pg from "pg";
 
@@ -54,21 +56,16 @@ function spawnApp(port: number, env: Record<string, string> = {}) {
       SINGLE_INSTANCE_LOCK: "on",
       ...env,
     },
-    stdout: "ignore",
+    stdout: "pipe",
     stderr: "pipe",
   });
   procs.push(p);
+  captureChild(p);
   return p;
 }
 async function waitUp(port: number, p?: ReturnType<typeof Bun.spawn>) {
-  for (let i = 0; i < 150; i++) {
-    if (p && p.exitCode !== null) throw new Error(`server on ${port} exited (${p.exitCode})`);
-    try {
-      if ((await fetch(`http://localhost:${port}/health`)).ok) return;
-    } catch {}
-    await Bun.sleep(100);
-  }
-  throw new Error(`server on ${port} did not start`);
+  if (!p) throw new Error("Owned test child required for readiness");
+  await waitForHealth(p, port);
 }
 
 beforeAll(async () => {
@@ -81,12 +78,11 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
-  for (const p of procs) p.kill();
-  await Promise.all(procs.map((p) => p.exited.catch(() => {}))); // their connections are gone before we drop the database
+  await Promise.all(procs.map(stopChild)); // their connections are gone before we drop the database
   if (!PG_URL) return;
-  await dbPool?.end().catch(() => {});
-  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => {});
-  await admin.end();
+  await dbPool?.end();
+  try { await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`); }
+  finally { await admin.end(); }
 });
 
 suite("single-instance guard (PostgreSQL advisory lock)", () => {
@@ -95,10 +91,10 @@ suite("single-instance guard (PostgreSQL advisory lock)", () => {
     await waitUp(4701, a);
 
     const b = spawnApp(4702);
-    const code = await Promise.race([b.exited, Bun.sleep(15_000).then(() => "running" as const)]);
+    const code = await waitForExit(b, "duplicate PostgreSQL owner refusal", 15_000);
     expect(code).not.toBe("running");
     expect(code).not.toBe(0);
-    const err = await new Response(b.stderr).text();
+    const err = captureChild(b).stderr;
     expect(err).toMatch(/Another Coherence server instance is already running/);
     expect(err).toMatch(/ONE server instance per database/);
 
@@ -108,7 +104,6 @@ suite("single-instance guard (PostgreSQL advisory lock)", () => {
     // when the holder exits, PostgreSQL releases the lock and a new instance can start
     a.kill();
     await a.exited;
-    await Bun.sleep(500);
     const c = spawnApp(4703);
     await waitUp(4703, c);
     c.kill();

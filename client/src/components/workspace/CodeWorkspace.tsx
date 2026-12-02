@@ -31,18 +31,20 @@ import {
   LOCAL,
   baseName,
   buildTree,
+  codeAsset,
+  codeEntries,
+  codeText,
   createFile,
   createFolder,
   deletePath,
-  getAssets,
-  getFiles,
-  getFolders,
   importFiles,
   isSkippedDir,
   langFromPath,
+  normalizePath,
   parentOf,
   renamePath,
   summarizeFiles,
+  workspaceMaps,
   type TreeNode,
   type UploadEntry,
 } from "@/lib/code/files";
@@ -124,9 +126,6 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
     contentRef.current = onContent;
   });
 
-  const files = useMemo(() => getFiles(ydoc), [ydoc]);
-  const folders = useMemo(() => getFolders(ydoc), [ydoc]);
-  const assets = useMemo(() => getAssets(ydoc), [ydoc]);
   const { transfers, startTransfer } = useFileTransfers();
   const [preview, setPreview] = useState(false);
   const [mobileExplorer, setMobileExplorer] = useState(false);
@@ -134,6 +133,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
 
   // re-render the explorer when files/folders appear, disappear or move; report a summary for the list view
   useEffect(() => {
+    const roots = new Set<unknown>(workspaceMaps(ydoc));
     let timer: ReturnType<typeof setTimeout> | null = null;
     let touch = false;
     const report = () => {
@@ -141,39 +141,40 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
       contentRef.current(s.text, s.count, touch);
       touch = false;
     };
-    const onFiles = (events: Y.YEvent<Y.AbstractType<unknown>>[], tr: Y.Transaction) => {
-      if (events.some((e) => e.target === files || e.target === folders || e.target === assets)) setVersion((v) => v + 1);
+    const onFiles = (tr: Y.Transaction) => {
+      const changed = [...tr.changed.keys()];
+      const structural = changed.some((type) => roots.has(type));
+      if (structural) setVersion((v) => v + 1);
+      if (!structural && !changed.some((type) => type instanceof Y.Text)) return;
       if (tr.origin === LOCAL || tr.origin instanceof SyncProviderClass) touch = true;
       if (timer) clearTimeout(timer);
       timer = setTimeout(report, 400);
     };
-    files.observeDeep(onFiles);
-    folders.observeDeep(onFiles);
-    assets.observeDeep(onFiles);
+    ydoc.on("afterTransaction", onFiles);
     setVersion((v) => v + 1);
     return () => {
-      files.unobserveDeep(onFiles);
-      folders.unobserveDeep(onFiles);
-      assets.unobserveDeep(onFiles);
+      ydoc.off("afterTransaction", onFiles);
       if (timer) clearTimeout(timer);
     };
-  }, [ydoc, files, folders, assets]);
+  }, [ydoc]);
 
-  const filePaths = useMemo(() => [...files.keys()], [files, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const assetPaths = useMemo(() => [...assets.keys()], [assets, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const folderPaths = useMemo(() => [...folders.keys()], [folders, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tree = useMemo(() => buildTree([...filePaths, ...assetPaths], folderPaths), [filePaths, assetPaths, folderPaths]);
+  const entries = useMemo(() => codeEntries(ydoc), [ydoc, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const files = useMemo(() => entries.filter(({ kind }) => kind !== "folder"), [entries]);
+  const byId = useMemo(() => new Map(files.map((file) => [file.id, file])), [files]);
+  const byPath = useMemo(() => new Map(files.map((file) => [file.path, file])), [files]);
+  const tree = useMemo(() => buildTree(files.map(({ path }) => path),
+    entries.filter(({ kind }) => kind === "folder").map(({ path }) => path)), [entries, files]);
 
-  // close tabs whose file was deleted/renamed (by anyone); open README or the first file initially
+  // Close deleted tabs. Path changes retain the existing selection and editor binding.
   useEffect(() => {
-    const exists = new Set([...filePaths, ...assetPaths]);
-    setTabs((t) => (t.every((p) => exists.has(p)) ? t : t.filter((p) => exists.has(p))));
+    setTabs((t) => (t.every((id) => byId.has(id)) ? t : t.filter((id) => byId.has(id))));
     setActive((a) => {
-      if (a && exists.has(a)) return a;
-      const next = filePaths.includes("README.md") ? "README.md" : [...filePaths].sort()[0] ?? null;
-      return next;
+      if (a && byId.has(a)) return a;
+      const readme = byPath.get("README.md");
+      if (readme?.kind === "text") return readme.id;
+      return files.filter(({ kind }) => kind === "text").sort((a, b) => a.path.localeCompare(b.path))[0]?.id ?? null;
     });
-  }, [filePaths, assetPaths]);
+  }, [byId, byPath, files]);
   useEffect(() => {
     if (active) setTabs((t) => (t.includes(active) ? t : [...t, active]));
   }, [active]);
@@ -189,9 +190,11 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
     return m;
   }, [peers]);
 
-  const activeText = active ? files.get(active) ?? null : null;
-  const activeAsset = active ? assets.get(active) ?? null : null;
-  const canPreview = !!active && /\.(svg|html?)$/i.test(active) && !!activeText;
+  const activeEntry = active ? byId.get(active) : undefined;
+  const activePath = activeEntry?.path ?? "";
+  const activeText = activeEntry?.kind === "text" ? codeText(ydoc, activeEntry.id) : null;
+  const activeAsset = activeEntry?.kind === "asset" ? codeAsset(ydoc, activeEntry.id) : undefined;
+  const canPreview = /\.(svg|html?)$/i.test(activePath) && !!activeText;
 
   // live text for the SVG/HTML preview pane
   useEffect(() => {
@@ -203,11 +206,11 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
   }, [activeText, preview]);
 
   // ---------- actions ----------
-  const openFile = (path: string) => { setActive(path); setMobileExplorer(false); };
-  const closeTab = (path: string) => {
-    const next = tabs.filter((p) => p !== path);
+  const openFile = (path: string) => { setActive(byPath.get(path)?.id ?? null); setMobileExplorer(false); };
+  const closeTab = (id: string) => {
+    const next = tabs.filter((tab) => tab !== id);
     setTabs(next);
-    if (active === path) setActive(next[next.length - 1] ?? null);
+    if (active === id) setActive(next[next.length - 1] ?? null);
   };
 
   const startDraft = (d: Draft) => {
@@ -223,15 +226,15 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
     if (!name) return setDraft(null);
     let error: string | null = null;
     if (draft.kind === "rename") {
-      const target = parentOf(draft.path) ? `${parentOf(draft.path)}/${name}` : name;
+      const parent = parentOf(draft.path);
+      const target = parent && !name.startsWith("/") ? `${parent}/${name}` : name;
       error = renamePath(ydoc, draft.path, target);
-      if (!error && active && (active === draft.path || active.startsWith(draft.path + "/"))) {
-        setActive(target + active.slice(draft.path.length)); // stale tab is dropped by the effect above
-      }
     } else {
       const full = draft.parent ? `${draft.parent}/${name}` : name;
       error = draft.kind === "file" ? createFile(ydoc, full) : createFolder(ydoc, full);
-      if (!error && draft.kind === "file") setActive(full);
+      if (!error && draft.kind === "file") {
+        setActive(codeEntries(ydoc).find(({ path }) => path === normalizePath(full))?.id ?? null);
+      }
     }
     if (error) toast(error);
     else setDraft(null);
@@ -267,8 +270,10 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           parts.push(`skipped ${r.skipped.length} (${why})`);
         }
         toast(parts.join(" · "));
-        const first = entries.map((e) => e.path).find((p) => getFiles(ydoc).has(p) && /readme|main|index/i.test(baseName(p)));
-        if (first) setActive(first);
+        const imported = new Set(entries.map((entry) => normalizePath(entry.path)));
+        const first = codeEntries(ydoc).find(({ kind, path }) =>
+          kind === "text" && imported.has(path) && /readme|main|index/i.test(baseName(path)));
+        if (first) setActive(first.id);
       } finally {
         setBusy(false);
         transfer.finish();
@@ -384,20 +389,22 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
         </div>
       );
     }
-    const here = peersByFile.get(node.path) ?? [];
+    const fileId = byPath.get(node.path)?.id;
+    const here = fileId ? peersByFile.get(fileId) ?? [] : [];
     return (
       <div
-        key={node.path}
+        key={fileId}
         data-path={node.path}
+        data-file-id={fileId}
         data-kind="file"
         style={pad}
         onClick={() => openFile(node.path)}
         className={`group flex items-center gap-1.5 py-1 pr-1.5 cursor-pointer rounded-md ${
-          active === node.path ? "bg-[#B86B3C]/15 text-[#B86B3C]" : hover
+          active === fileId ? "bg-[#B86B3C]/15 text-[#B86B3C]" : hover
         }`}
       >
         {(() => {
-          const a = assets.get(node.path);
+          const a = fileId ? codeAsset(ydoc, fileId) : undefined;
           const cls = "h-3.5 w-3.5 shrink-0 ml-[18px]";
           if (!a) return <FileIcon className={cls} />;
           const k = kindOf(a.mime, a.name);
@@ -483,7 +490,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
         </div>
 
         <div className={`px-3 py-2 text-[10.5px] leading-snug border-t ${muted} ${isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"}`}>
-          {filePaths.length + assetPaths.length} file{filePaths.length + assetPaths.length === 1 ? "" : "s"} · up to {LIMITS.maxFiles} files, {LIMITS.maxFileBytes / 1024} KB per text file; pictures, video and PDFs up to 25 MB each. node_modules and .git are skipped.
+          {files.length} file{files.length === 1 ? "" : "s"} · up to {LIMITS.maxFiles} files, {LIMITS.maxFileBytes / 1024} KB per text file; pictures, video and PDFs up to 25 MB each. node_modules and .git are skipped.
         </div>
       </aside>
 
@@ -500,36 +507,40 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           }}
           className={`flex items-end overflow-x-auto toolbar-scroll shrink-0 h-[36px] border-b ${panel}`}
         >
-          {tabs.map((p) => (
+          {tabs.map((id) => {
+            const path = byId.get(id)?.path;
+            if (!path) return null;
+            return (
             <div
-              key={p}
+              key={id}
               role="tab"
-              aria-selected={p === active}
-              onClick={() => setActive(p)}
+              aria-selected={id === active}
+              onClick={() => setActive(id)}
               className={`group flex items-center gap-2 px-3 h-full cursor-pointer text-[12px] whitespace-nowrap border-r ${
                 isLight ? "border-[rgba(0,0,0,0.06)]" : "border-[rgba(241,235,221,0.05)]"
               } ${
-                p === active
+                id === active
                   ? isLight
                     ? "bg-white text-[#1E1F1D] border-t-2 border-t-[#B86B3C]"
                     : "bg-[#121311] text-[#F1EBDD] border-t-2 border-t-[#B86B3C]"
                   : `${muted} ${hover}`
               }`}
-              title={p}
+              title={path}
             >
-              <span>{baseName(p)}</span>
+              <span>{baseName(path)}</span>
               <button
-                aria-label={`Close ${baseName(p)}`}
+                aria-label={`Close ${baseName(path)}`}
                 className="opacity-50 hover:opacity-100"
                 onClick={(e) => {
                   e.stopPropagation();
-                  closeTab(p);
+                  closeTab(id);
                 }}
               >
                 <X className="h-3 w-3" />
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className={`flex shrink-0 items-center justify-end border-b px-2 py-1 ${panel}`} role="toolbar" aria-label="Code display">
@@ -539,7 +550,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
 
         <div className={`flex-1 min-h-0 ${isLight ? "bg-white" : "bg-[#121311]"}`}>
           {active && activeAsset ? (
-            <AssetViewer key={active} path={active} asset={activeAsset} isLight={isLight} />
+            <AssetViewer key={active} path={activePath} asset={{ ...activeAsset, name: baseName(activePath) }} isLight={isLight} />
           ) : active && activeText ? (
             <div className="h-full flex flex-col md:flex-row min-h-0">
               <div className={preview && canPreview ? "w-full md:w-1/2 min-w-0 h-1/2 md:h-full" : "w-full h-full"}>
@@ -548,7 +559,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
                   key={active}
                   ytext={activeText}
                   awareness={provider.awareness}
-                  path={active}
+                  path={activePath}
                   canEdit={canEdit}
                   isLight={isLight}
                   fontSize={fontSize}
@@ -563,7 +574,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
                   className={`w-full md:w-1/2 min-w-0 h-1/2 md:h-full border-l overflow-auto grid place-items-center ${isLight ? "border-black/10 bg-[#F4F1EA]" : "border-white/10 bg-[#0D0E0D]"}`}
                   aria-label="Preview"
                 >
-                  {/\.svg$/i.test(active) ? (
+                  {/\.svg$/i.test(activePath) ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       alt="SVG preview"
@@ -593,7 +604,7 @@ export const CodeWorkspace: React.FC<Props> = ({ docId, ydoc, provider, canEdit,
           className={`min-h-[32px] shrink-0 px-3 flex items-center justify-between gap-2 text-[11px] border-t overflow-x-auto whitespace-nowrap ${panel} ${muted}`}
         >
           <span className="flex items-center gap-3">
-            <span>{active ? (activeAsset ? "Binary file" : LANG_LABEL[langFromPath(active)]) : "—"}</span>
+            <span>{activePath ? (activeAsset ? "Binary file" : LANG_LABEL[langFromPath(activePath)]) : "—"}</span>
             {canPreview && (
               <button
                 onClick={() => setPreview((v) => !v)}

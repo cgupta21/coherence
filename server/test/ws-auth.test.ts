@@ -1,4 +1,7 @@
+import { testFetch as fetch } from "./process-helper";
+import { assertPortAvailable, stopChild, waitForHealth } from "./process-helper";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { db, now, uid } from "../src/db";
 import { findOrCreateOAuthUser, rotateTokenVersion } from "../src/auth";
 import { getRoom, kickAllForUser, revalidateConnections } from "../src/sync";
@@ -11,21 +14,16 @@ const ORIGIN = "http://localhost:3000";
 let proc: ReturnType<typeof Bun.spawn>;
 
 beforeAll(async () => {
+  await assertPortAvailable(PORT);
   proc = Bun.spawn(["bun", "src/index.ts"], {
     cwd: import.meta.dir + "/..",
-    env: { ...process.env, NODE_ENV: "test", DATABASE_URL: "", PGLITE_DATA_DIR: "memory://", PORT: String(PORT), CLIENT_ORIGIN: ORIGIN, WS_REVALIDATE_MS: "250" },
-    stdout: "ignore",
-    stderr: "inherit",
+    env: { ...process.env, NODE_ENV: "test", JWT_SECRET: "ws-auth-synthetic", DATABASE_URL: "", PGLITE_DATA_DIR: "memory://", PORT: String(PORT), CLIENT_ORIGIN: ORIGIN, WS_REVALIDATE_MS: "250" },
+    stdout: "pipe",
+    stderr: "pipe",
   });
-  for (let i = 0; i < 80; i++) {
-    try {
-      if ((await fetch(`${BASE}/health`)).ok) return;
-    } catch {}
-    await Bun.sleep(100);
-  }
-  throw new Error("server did not start");
+  await waitForHealth(proc, PORT);
 }, 30_000);
-afterAll(() => proc.kill());
+afterAll(async () => { await stopChild(proc); });
 
 const j = { "Content-Type": "application/json" };
 async function signup(name: string) {
@@ -67,6 +65,26 @@ describe("WebSocket authentication", () => {
     owner = await signup("WsOwner");
     stranger = await signup("WsStranger");
     docId = await mkdoc(owner.token);
+  });
+
+  test("real JWT expiry ends existing sockets, REST, direct handshakes and unused tickets", async () => {
+    const u = await signup("NaturalExpiry");
+    const doc = await mkdoc(u.token);
+    const exp = Math.floor(Date.now()/1000)+2;
+    const h = Buffer.from(JSON.stringify({alg:"HS256",typ:"JWT"})).toString("base64url");
+    const p = Buffer.from(JSON.stringify({sub:u.id,tv:0,exp})).toString("base64url");
+    const token = `${h}.${p}.${createHmac("sha256","ws-auth-synthetic").update(`${h}.${p}`).digest("base64url")}`;
+    const ticketResponse = await fetch(BASE+"/api/ws-ticket", {method:"POST",headers:{...j,...bearer(token)},body:JSON.stringify({docId:doc})});
+    expect(ticketResponse.status).toBe(200);
+    const { ticket } = await ticketResponse.json() as any;
+    const live = await open(`${WS}/ws?doc=${doc}`, bearer(token), true);
+    expect(live.result).toBe("open");
+    expect(await live.closed).toBe(4401);
+    expect(Date.now()).toBeGreaterThanOrEqual(exp*1000);
+    expect(Date.now()-exp*1000).toBeLessThan(1000);
+    expect((await fetch(BASE+"/api/me",{headers:bearer(token)})).status).toBe(401);
+    expect((await open(`${WS}/ws?doc=${doc}`, bearer(token))).result).toBe("rejected");
+    expect((await open(`${WS}/ws?doc=${doc}&ticket=${ticket}`)).result).toBe("rejected");
   });
 
   test("a Bearer header on the handshake is accepted (scripts and tests)", async () => {
@@ -188,7 +206,7 @@ describe("live connection revalidation", () => {
     const rec: { code?: number; reason?: string } = {};
     closes.push(rec);
     return {
-      data: { docId, userId, userName: "x", role, tokenVersion, controlled: new Set<number>() },
+      data: { docId, userId, userName: "x", role, tokenVersion, expiresAt: Date.now() + 60000, controlled: new Set<number>() },
       close(code: number, reason: string) {
         rec.code = code;
         rec.reason = reason;

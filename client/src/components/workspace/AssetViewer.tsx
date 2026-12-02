@@ -15,7 +15,7 @@ function PdfPreview({ src, name }: { src: string; name: string }) {
     let objectUrl = "";
     void (async () => {
       try {
-        const response = await fetch(src, { credentials: "include", signal: controller.signal });
+        const response = await fetch(src, { credentials: "include", cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Could not load the PDF");
         const blob = await response.blob();
         if (controller.signal.aborted) return;

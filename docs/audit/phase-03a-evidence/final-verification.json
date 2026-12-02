@@ -1,0 +1,37 @@
+{
+  "checks": [
+    {
+      "log": "dependency-tests-final.txt",
+      "result": "pass"
+    },
+    {
+      "log": "npm-dependency-tests-final.txt",
+      "result": "pass"
+    },
+    {
+      "log": "office-browser-final.txt",
+      "result": "pass"
+    },
+    {
+      "log": "office-browser-npm.txt",
+      "result": "pass"
+    },
+    {
+      "log": "ten-browser-retry.txt",
+      "result": "pass"
+    }
+  ],
+  "finalWorkspaceTypescriptAndLint": {
+    "exit": 0,
+    "command": "bun x tsc --noEmit && bun run lint",
+    "note": "Sequential PowerShell invocation; lint started only after tsc exit 0."
+  },
+  "cleanNpmTypescriptAndLint": {
+    "exit": 0,
+    "logs": [
+      "npm-tsc-final.txt",
+      "npm-lint-final.txt"
+    ]
+  },
+  "isolatedPostgresStoppedAfterVerification": true
+}

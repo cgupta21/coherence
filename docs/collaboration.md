@@ -93,6 +93,56 @@ India-calendar-day activity and the latest three older entries.
 The final complete-state request is a test-only protocol probe including
 structs already cached in IndexedDB. Normal typing uses incremental updates.
 
+## Code workspace file identity (Phase 02A)
+
+Code workspaces use format 2. Tabs, the active editor, file presence and Yjs
+text resolve by an immutable entry ID. A rename or move updates shared path
+metadata. It keeps the CodeMirror view, selection, undo history and text
+binding when the filename extension changes. Folder moves update known
+descendants in one transaction. Simultaneous path claims keep both files
+under deterministic conflict names. A deletion hides the ID from the tree
+and exports. An explicit history restore can make it visible again.
+
+Existing code files keep their original Y.Text objects. The format 2 adapter
+uses each legacy slot as a deterministic ID and applies a path override only
+when needed. Cached character edits still address the original text and can
+merge after upgrade. A legacy draft that changes the path maps or refers to
+a removed slot is blocked before the server sends its document state or
+acknowledges a write. Export that device's local ZIP and import the needed
+files into a fresh workspace. Keep IndexedDB until recovery is verified.
+
+Deploy the format 2 backend before serving the updated frontend. A backend
+requires format 2 for code sessions and older frontends need a reload.
+Configure the frontend build to include the repository's server source
+directory so both sides use the same schema module. Before reverting to a
+legacy frontend or backend, stop code edits and preserve format 2 database
+state and offline drafts. A legacy deployment cannot display the renamed
+paths or files created in format 2. Use a forward fix for an active format 2
+database. See the [Phase 02A report](audit/PHASE-02A-REPORT.md) for verification
+and recovery details.
+
+## Public shell and account-scoped offline storage (Phase 02B)
+
+The service worker stores anonymous HTML for the explicitly public shell
+routes and approved build assets and icons. API requests go to the network.
+Responses marked private or no-store are ineligible for the public caches.
+Upgrade activation removes the known version 1 and 2 Coherence caches and
+refreshes open shell tabs. IndexedDB survives activation.
+
+Each account and document pair has its own Yjs database. Pending creation,
+workspace metadata and chat history also use account keys. Sign-out closes
+the active workspace and leaves drafts on this browser. When a device
+reconnects, the server validates the account and document access before it
+accepts edits. Previously downloaded data can remain available offline
+until the application learns about a revocation.
+
+The old document-keyed databases lack reliable writer ownership. Coherence
+keeps them separate from active editors. A controlled recovery can transfer
+the original Yjs updates after independent verification of the draft's
+account and document. Unattributed drafts remain on disk. The Phase 02A
+incompatible-draft warning and ZIP export still apply to an account's
+attributed code drafts. See the [Phase 02B report](audit/PHASE-02B-REPORT.md).
+
 ## Verification commands
 
 From `server`: `bun x tsc --noEmit`, then `bun test`.
@@ -185,3 +235,32 @@ uses the existing tested drain path.
 
 No commit/push was made. The handoff prompt stages this change only, preserves
 unrelated work, commits descriptively and pushes the current branch without force.
+
+## Session expiry and authentication recovery
+
+See [authentication lifecycle](authentication.md) for verified session deadlines,
+ticket generation binding, asynchronous admission, revocation bounds, retained
+account-scoped drafts and reauthentication. Socket 4401 stops credential retries;
+the expired workspace remains available locally until explicit sign-in.
+
+## Awareness schema and CSP
+
+The server now constructs an allowlisted Awareness state rather than forwarding
+arbitrary client objects. Identity, avatar and colors come from authenticated
+admission metadata. Relative cursors, immutable code text/asset IDs, slide elements
+and worksheet coordinates are validated against their editor context. A null state
+removes presence while retaining that socket's ID reservation until close.
+
+Awareness payloads are limited to 16 KiB and a per-socket burst of 80 / refill of
+40 frames per second. Excess ephemeral frames are dropped; durable updates and
+persistence acknowledgements are unaffected. Client cursor/file/slide/sheet bursts
+coalesce over 50 ms. Away clears cursors, typing and editing. See the complete
+[security contract](security.md) for normalization, bounds and deployment limits.
+
+Production CSP blocks dynamic evaluation, inline event handlers, plugin objects
+and blob workers. Static hydration still requires inline script elements, so
+AUD-005 remains partially resolved. Anonymous offline shells and account-specific
+draft recovery remain supported; no request-specific nonce is cached in them.
+The CSP rollout advances anonymous HTML to `coherence-shell-v4`, requiring current
+enforced headers and successfully cached replacements before activation. Known
+version-3 HTML is retired; IndexedDB and approved hashed assets are preserved.

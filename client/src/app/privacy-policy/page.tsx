@@ -98,7 +98,7 @@ export default function PrivacyPolicyPage() {
             <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
               Your account data, document state, media, chat, and activity logs are
               stored on our PostgreSQL database. A copy of document content is kept
-              locally on your device in IndexedDB for offline use. We do not guarantee
+              locally on your device in IndexedDB under the account that opened it. The public application shell is cached separately. Profile responses, shared document API responses, and private uploads require the server. We do not guarantee
               a specific geographic location for the server database unless you
               self-host the application yourself.
             </p>
@@ -140,8 +140,7 @@ export default function PrivacyPolicyPage() {
               delete your account, we permanently remove your user record, OAuth
               links, documents you own, and associated chat and activity data.
               Documents where you are a collaborator (but not the owner) will have
-              your collaborator record removed. Local IndexedDB data on your device
-              can be purged from the Profile page (&quot;Clear local data&quot;).
+              your collaborator record removed. Revocation stops server access after the device reconnects, but cannot remotely erase a downloaded copy. Use &quot;Clear local data&quot; in Profile to remove this account&apos;s drafts and cached data from this browser. Unsynced changes will be lost. Normal sign-out keeps drafts for the same account.
             </p>
           </section>
 
@@ -150,8 +149,7 @@ export default function PrivacyPolicyPage() {
             <p className="text-[14px] text-[#D8C7A5] leading-relaxed">
               Passwords are hashed with Argon2id. Session tokens are JWT-signed and
               stored in HttpOnly cookies and localStorage. Data in transit is
-              protected by TLS. Local IndexedDB copies are <strong>not encrypted</strong>;
-              use &quot;Clear local data&quot; on shared computers. No system is 100% secure,
+              protected by TLS. Local IndexedDB copies are <strong>not encrypted</strong>. Account separation in the app does not protect the data from someone who controls your browser profile. Use &quot;Clear local data&quot; on shared computers. No system is 100% secure,
               and we cannot guarantee absolute security.
             </p>
           </section>

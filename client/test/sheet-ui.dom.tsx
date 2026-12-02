@@ -7,7 +7,7 @@ import { SyncProvider } from "../src/lib/sync/SyncProvider";
 import { SheetEditor } from "../src/components/workspace/SheetEditor";
 import { cellsOf, fmtOf, getSheets, newSheetMap, parseStyle, readInfo, setCells } from "../src/lib/sheet/model";
 import { textField } from "../src/lib/sync/textFields";
-import { act, byLabel, check, choose, click, clipboard, dblclick, document, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer, pickFiles, win } from "./ui";
+import { act, byLabel, check, choose, click, clipboard, dblclick, document, finish, key, mount, mustLabel, must, q, qa, setValue, settle, pointer, pickFiles, waitForUi, win } from "./ui";
 
 function setup(canEdit = true) {
   const ydoc = new Y.Doc();
@@ -77,7 +77,7 @@ async function main() {
     assert.match(progress.getAttribute("aria-label") ?? "", /Importing Inventory.csv/);
     assert.equal(progress.getAttribute("aria-valuenow"), null, "local parsing uses an activity bar without a guessed percentage");
     await act(async () => resolveCsv("Name,Count\nTea,4"));
-    await settle();
+    await waitForUi(() => !q(m.container, '[role="progressbar"]') && s.toasts.length === 1, "CSV import completion");
     assert.equal(q(m.container, '[role="progressbar"]'), null);
     assert.equal(getSheets(s.ydoc).length, 1, "empty starter replaced");
     assert.equal(s.raw("B2"), "4");
@@ -87,15 +87,44 @@ async function main() {
     costs.getCell("B1").value = { formula: "A1*2", result: 14 };
     const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
     const xlsx = new win.File([bytes], "Costs.xlsx");
-    Object.defineProperty(xlsx, "arrayBuffer", { value: async () => bytes.buffer });
+    let releaseXlsx!: () => void;
+    Object.defineProperty(xlsx, "arrayBuffer", { value: () => new Promise<ArrayBufferLike>((resolve) => { releaseXlsx = () => resolve(bytes.buffer); }) });
     await pickFiles(picker, [xlsx]);
+    await waitForUi(() => !!releaseXlsx, "XLSX file read started");
+    assert.equal(getSheets(s.ydoc).length, 1, "parsing has not completed before the file read resolves");
+    assert.ok(q(m.container, '[role="progressbar"]'), "the actual import remains busy");
+    await act(async () => releaseXlsx());
+    await waitForUi(() => !q(m.container, '[role="progressbar"]') && s.toasts.length === 2, "XLSX decode, Yjs transaction and React completion");
     assert.equal(getSheets(s.ydoc).length, 2, "populated sheet preserved");
     const imported = getSheets(s.ydoc).get(1);
     assert.equal(readInfo(imported).name, "Costs");
     assert.equal(cellsOf(imported).get("A1"), "7");
     assert.equal(cellsOf(imported).get("B1"), "=A1*2");
+    assert.equal(readInfo(getSheets(s.ydoc).get(0)).name, "Inventory");
+    assert.equal(cellsOf(getSheets(s.ydoc).get(0)).get("B2"), "4", "original populated data survives");
+    await click(qa(m.container, '[role="tab"]').find(tab => tab.textContent?.includes("Costs"))!);
+    assert.equal(shown(m.container, "B1"), "14", "the imported formula is computed");
+    const reloaded = new Y.Doc(); Y.applyUpdate(reloaded, Y.encodeStateAsUpdate(s.ydoc));
+    assert.deepEqual(getSheets(reloaded).toArray().map(sheet => readInfo(sheet).name), ["Inventory", "Costs"]);
+    assert.equal(cellsOf(getSheets(reloaded).get(1)).get("B1"), "=A1*2");
+    assert.equal(getSheets(s.ydoc).toArray().filter(sheet => readInfo(sheet).name === "Costs").length, 1, "one picker event creates exactly one import");
     assert.ok(s.toasts.every((t) => /Imported 1 sheet/.test(t)), s.toasts.join("|"));
-    await m.unmount();
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy(); reloaded.destroy();
+  });
+
+  await check("cancelled and failed imports preserve the populated Yjs workbook", async () => {
+    const s = setup(); setCells(s.ydoc, s.sheet(), [{ r: 0, c: 0, raw: "Keep me" }, { r: 0, c: 1, raw: "=A1" }]);
+    const m = await mount(s.el), picker = must<HTMLInputElement>(m.container, 'input[accept*=".xlsx"]');
+    const original = Y.encodeStateAsUpdate(s.ydoc);
+    await pickFiles(picker, []);
+    assert.deepEqual(Y.encodeStateAsUpdate(s.ydoc), original); assert.deepEqual(s.toasts, []);
+    const bad = new win.File([new Uint8Array([1, 2, 3])], "corrupt.xlsx");
+    Object.defineProperty(bad, "arrayBuffer", { value: async () => new Uint8Array([1, 2, 3]).buffer });
+    await pickFiles(picker, [bad]);
+    await waitForUi(() => s.toasts.some(text => /Could not read the file/.test(text)) && !q(m.container, '[role="progressbar"]'), "failed import settled");
+    assert.deepEqual(Y.encodeStateAsUpdate(s.ydoc), original); assert.equal(getSheets(s.ydoc).length, 1);
+    assert.equal(s.raw("A1"), "Keep me"); assert.equal(s.raw("B1"), "=A1");
+    await m.unmount(); s.provider.destroy(); s.ydoc.destroy();
   });
 
   await check("undo removes only my cell text, preserving a collaborator's insertion", async () => {

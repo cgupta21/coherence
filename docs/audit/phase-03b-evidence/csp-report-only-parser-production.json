@@ -1,0 +1,45 @@
+{
+  "mode": "production",
+  "headers": {
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://localhost:4651 https:; connect-src 'self' http://localhost:4651 ws://localhost:4651; media-src 'self' blob: http://localhost:4651 https:; frame-src 'self' blob: http://localhost:4651; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "content-security-policy-report-only": "default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://localhost:4651 https:; connect-src 'self' http://localhost:4651 ws://localhost:4651; media-src 'self' blob: http://localhost:4651 https:; frame-src 'self' blob: http://localhost:4651; worker-src 'self'; object-src 'none'; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-coherence-public-shell": "1",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+  },
+  "observed": {
+    "inline": true,
+    "eval": true,
+    "handler": true,
+    "dataScript": false,
+    "violations": [
+      {
+        "directive": "script-src",
+        "blocked": "eval",
+        "disposition": "report"
+      },
+      {
+        "directive": "script-src-attr",
+        "blocked": "inline",
+        "disposition": "report"
+      },
+      {
+        "directive": "script-src-attr",
+        "blocked": "inline",
+        "disposition": "report"
+      },
+      {
+        "directive": "script-src-elem",
+        "blocked": "data",
+        "disposition": "report"
+      },
+      {
+        "directive": "script-src-elem",
+        "blocked": "data",
+        "disposition": "enforce"
+      }
+    ]
+  }
+}

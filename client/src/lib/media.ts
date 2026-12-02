@@ -131,7 +131,7 @@ export async function uploadMedia(docId: string, file: File, onProgress?: (progr
 
 /** Download a stored file's bytes (used for ZIP / DOCX / PPTX export). */
 export async function fetchMedia(src: string): Promise<Uint8Array> {
-  const res = await fetch(resolveSrc(src), { credentials: "include" });
+  const res = await fetch(resolveSrc(src), { credentials: "include", cache: "no-store" });
   if (!res.ok) throw new Error(`Could not download a file (${res.status})`);
   return new Uint8Array(await res.arrayBuffer());
 }

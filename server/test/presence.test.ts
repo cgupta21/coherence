@@ -1,3 +1,5 @@
+import { testFetch as fetch } from "./process-helper";
+import { assertPortAvailable, stopChild, waitForHealth } from "./process-helper";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as Y from "yjs";
 import * as syncProtocol from "y-protocols/sync";
@@ -150,6 +152,7 @@ describe("Multi-user presence (10 collaborators)", () => {
   const clients: CollaboratorClient[] = [];
 
   beforeAll(async () => {
+    await assertPortAvailable(PORT);
     proc = Bun.spawn(["bun", "src/index.ts"], {
       cwd: import.meta.dir + "/..",
       env: {
@@ -163,16 +166,11 @@ describe("Multi-user presence (10 collaborators)", () => {
         CLIENT_ORIGIN: "http://localhost:3000",
         AUTH_RATE_LIMIT_MAX: "1000",
       },
-      stdout: "ignore",
-      stderr: "inherit",
+      stdout: "pipe",
+      stderr: "pipe",
     });
 
-    for (let i = 0; i < 50; i++) {
-      try {
-        if ((await fetch(`${BASE}/health`)).ok) break;
-      } catch {}
-      await Bun.sleep(100);
-    }
+    await waitForHealth(proc, PORT);
 
     // 1. Register 10 distinct users
     for (let i = 0; i < 10; i++) {
@@ -217,7 +215,7 @@ describe("Multi-user presence (10 collaborators)", () => {
 
   afterAll(async () => {
     for (const c of clients) c.disconnect();
-    proc?.kill();
+    await stopChild(proc);
   });
 
   test("10 users connect simultaneously and see all 10 users Online with active count 10", async () => {

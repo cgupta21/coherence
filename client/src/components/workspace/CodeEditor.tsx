@@ -30,6 +30,8 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
   const viewRef = useRef<EditorView | null>(null);
   const sizeRef = useRef(CODE_FONT_SIZE);
   const sizeConfig = useMemo(() => new Compartment(), []);
+  const language = useMemo(() => new Compartment(), []);
+  const lang = langFromPath(path);
   const cursorRef = useRef(onCursor);
   const viewCallbackRef = useRef(onView);
   useEffect(() => {
@@ -45,8 +47,6 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
-    let cancelled = false;
-
     // Files that came from Windows contain \r\n. Make the shared text match what the editor shows.
     const raw = ytext.toString();
     if (canEdit && raw.includes("\r") && ytext.doc) {
@@ -54,7 +54,6 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
     }
 
     const undoManager = new Y.UndoManager(ytext);
-    const language = new Compartment();
     const view = new EditorView({
       parent,
       state: EditorState.create({
@@ -72,17 +71,12 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
       }),
     });
 
-    loadLanguage(langFromPath(path)).then((ext) => {
-      if (!cancelled && ext) view.dispatch({ effects: language.reconfigure(ext) });
-    });
-
     viewRef.current = view;
     viewCallbackRef.current?.(view);
     const unbind = provider?.onBeforeRemoteUpdate(() => flushCodeInput(view));
     const unprotect = provider && protectComposition(provider, view.contentDOM, () => flushCodeInput(view));
 
     return () => {
-      cancelled = true;
       unprotect?.();
       unbind?.();
       viewRef.current = null;
@@ -90,7 +84,18 @@ export const CodeEditor: React.FC<Props> = ({ ytext, awareness, provider, path, 
       view.destroy();
       undoManager.destroy();
     };
-  }, [ytext, awareness, provider, path, canEdit, isLight, sizeConfig]);
+  }, [ytext, awareness, provider, canEdit, isLight, language, sizeConfig]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const view = viewRef.current;
+    loadLanguage(lang).then((ext) => {
+      if (!cancelled && view && viewRef.current === view) {
+        view.dispatch({ effects: language.reconfigure(ext ?? []) });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [lang, language, ytext, awareness, provider, canEdit, isLight]);
 
   return <div ref={host} className="h-full w-full min-h-0 overflow-hidden" />;
 };

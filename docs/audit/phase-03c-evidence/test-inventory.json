@@ -1,0 +1,2578 @@
+{
+  "baseline": {
+    "trackedFiles": 39,
+    "added": 1509,
+    "removed": 611,
+    "totalChanged": 256,
+    "bun": "1.4.4",
+    "node": "26.13.1",
+    "npm": "11.20.0"
+  },
+  "ci": "No tracked CI workflow; only server/bunfig.toml test preload exists.",
+  "commands": [
+    {
+      "directory": "client",
+      "name": "build",
+      "command": "next build",
+      "category": "model/provider/tooling",
+      "runtime": "Node tooling (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "lint",
+      "command": "eslint",
+      "category": "model/provider/tooling",
+      "runtime": "Node tooling (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:history",
+      "command": "tsx test/history-ui.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:mentions",
+      "command": "tsx test/chat-mentions.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:timeline",
+      "command": "tsx test/timeline-retention.ts && tsx test/page-ui.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:sync",
+      "command": "tsx test/provider.e2e.ts && tsx test/chat.e2e.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:browser",
+      "command": "tsx test/browser-collaboration.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "fresh per-run PGlite directory",
+      "ports": [
+        4630,
+        4631
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:code-identity",
+      "command": "tsx test/code-identity.e2e.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:code-browser",
+      "command": "tsx test/code-rename-browser.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:offline-storage",
+      "command": "tsx --test test/offline-storage.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:offline-browser",
+      "command": "tsx test/offline-isolation-browser.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:session-browser",
+      "command": "tsx test/session-expiry-browser.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:dependencies",
+      "command": "tsx --test test/dependency-security.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:dependency-browser",
+      "command": "tsx test/dependency-security-browser.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:csp",
+      "command": "tsx --test test/csp.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:security-browser",
+      "command": "tsx test/security-hardening-browser.ts",
+      "category": "real browser",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory"
+    },
+    {
+      "directory": "client",
+      "name": "test:collab",
+      "command": "tsx test/provider.unit.ts && tsx test/text-fields.e2e.ts && tsx test/concurrent-editors.dom.tsx && tsx test/same-line-cursors.dom.tsx && tsx test/composition-sync.dom.tsx && tsx test/collaborative-input.dom.tsx && tsx test/presence-lifecycle.dom.tsx",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:logic",
+      "command": "tsx test/media.e2e.ts && tsx test/code-files.e2e.ts && tsx test/slides.e2e.ts && tsx test/render.e2e.tsx && tsx test/formula.e2e.ts && tsx test/sheet-model.e2e.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "client",
+      "name": "test:dom",
+      "command": "tsx test/presence-ui.dom.tsx && tsx test/app-dialog.dom.tsx && tsx test/code-editor.dom.ts && tsx test/sheet-ui.dom.tsx && tsx test/slides-ui.dom.tsx && tsx test/code-ui.dom.tsx && tsx test/rich-ui.dom.tsx && tsx test/shell-ui.dom.tsx && tsx test/page-ui.dom.tsx && tsx test/chat-ui.dom.tsx && tsx test/offline-session.dom.tsx && tsx test/avatar-ui.dom.tsx && tsx test/profile-ui.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Node via tsx (Bun script launcher)",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention"
+    },
+    {
+      "directory": "server",
+      "name": "test",
+      "command": "bun test",
+      "category": "backend",
+      "runtime": "Bun",
+      "browser": null,
+      "database": "PGlite; PG_TEST_URL enables disposable real-PostgreSQL integration databases",
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: fixed integration ports"
+    }
+  ],
+  "files": [
+    {
+      "path": "client/test/app-dialog.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/avatar-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/browser-collaboration.ts",
+      "entryPoints": [
+        "test:browser"
+      ],
+      "helper": false,
+      "ports": [
+        4630,
+        4631,
+        4631,
+        4631
+      ],
+      "spawns": true,
+      "temporaryDirectory": true,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/chat-mentions.dom.tsx",
+      "entryPoints": [
+        "test:mentions"
+      ],
+      "helper": false,
+      "ports": [
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        30,
+        30
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/chat-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        20,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/chat.e2e.ts",
+      "entryPoints": [
+        "test:sync"
+      ],
+      "helper": false,
+      "ports": [
+        4603
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/code-editor.dom.ts",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/code-files.e2e.ts",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/code-identity.e2e.ts",
+      "entryPoints": [
+        "test:code-identity"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/code-rename-browser.ts",
+      "entryPoints": [
+        "test:code-browser"
+      ],
+      "helper": false,
+      "ports": [
+        4650,
+        4651,
+        4651
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/code-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        600
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/collaborative-input.dom.tsx",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/composition-sync.dom.tsx",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        30,
+        30
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/concurrent-editors.dom.tsx",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/csp.test.ts",
+      "entryPoints": [
+        "test:csp"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/dependency-security-browser.ts",
+      "entryPoints": [
+        "test:dependency-browser"
+      ],
+      "helper": false,
+      "ports": [
+        4650,
+        4651,
+        4651,
+        4651
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/dependency-security.test.ts",
+      "entryPoints": [
+        "test:dependencies"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/dom-setup.ts",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [
+        3000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/formula.e2e.ts",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/history-ui.dom.tsx",
+      "entryPoints": [
+        "test:history"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/media.e2e.ts",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/offline-isolation-browser.ts",
+      "entryPoints": [
+        "test:offline-browser"
+      ],
+      "helper": false,
+      "ports": [
+        4650,
+        4651,
+        4651,
+        4651
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": true,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/offline-session.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        120,
+        300,
+        900,
+        400,
+        200,
+        200,
+        300,
+        300,
+        300,
+        300,
+        100,
+        300,
+        300,
+        200,
+        300,
+        300,
+        200,
+        100,
+        200,
+        200
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/offline-storage.test.ts",
+      "entryPoints": [
+        "test:offline-storage"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/page-ui.dom.tsx",
+      "entryPoints": [
+        "test:timeline",
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        4000,
+        4000,
+        4000,
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        50,
+        400,
+        50,
+        80,
+        50,
+        80,
+        120,
+        400,
+        50,
+        80,
+        50,
+        80,
+        80,
+        50,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/presence-lifecycle.dom.tsx",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/presence-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": true,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        80,
+        200,
+        100,
+        100,
+        80,
+        200,
+        200
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/profile-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/provider.e2e.ts",
+      "entryPoints": [
+        "test:sync"
+      ],
+      "helper": false,
+      "ports": [
+        4602
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/provider.unit.ts",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/register-react-compiler.cjs",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": true,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/render.e2e.tsx",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/rich-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        100,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        700,
+        50,
+        100,
+        50,
+        50,
+        50,
+        50,
+        650,
+        650,
+        80,
+        50,
+        100,
+        50,
+        100,
+        50,
+        50,
+        100,
+        50
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/same-line-cursors.dom.tsx",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/security-hardening-browser.ts",
+      "entryPoints": [
+        "test:security-browser"
+      ],
+      "helper": false,
+      "ports": [
+        4650,
+        4651,
+        4651
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/session-expiry-browser.ts",
+      "entryPoints": [
+        "test:session-browser"
+      ],
+      "helper": false,
+      "ports": [
+        4650,
+        4651,
+        4651,
+        4651,
+        4651
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": true
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "client/test/sheet-model.e2e.ts",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/sheet-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        600,
+        50,
+        50,
+        700
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/shell-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        80,
+        50,
+        150
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/slides-ui.dom.tsx",
+      "entryPoints": [
+        "test:dom"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        600,
+        600
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/slides.e2e.ts",
+      "entryPoints": [
+        "test:logic"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/text-fields.e2e.ts",
+      "entryPoints": [
+        "test:collab"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/timeline-retention.ts",
+      "entryPoints": [
+        "test:timeline"
+      ],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/typing-focus.dom.tsx",
+      "entryPoints": [],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        60,
+        60,
+        200
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "client/test/ui.tsx",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/activity-pagination.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/auth.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        4000,
+        4000,
+        4000,
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/avatars.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        3000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/awareness-security.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/budget-exhaustion.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4621,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        100,
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/budget.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/chat-mentions.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/clientip.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/code-workspace-sync.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/collaboration-hardening.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000,
+        3000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/document-sharing.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/handoff.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        5,
+        30,
+        10
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/instance.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4731,
+        4733
+      ],
+      "spawns": true,
+      "temporaryDirectory": true,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": true,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        20,
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/limits.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4611
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        6000
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/oauth.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4560,
+        4561,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/phase02c-reproduce.ts",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [
+        4661,
+        4661,
+        4661,
+        3000,
+        4661
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        1000
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/phase03b-reproduce.ts",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": true,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/postgres.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        5432,
+        3000,
+        4701,
+        4704,
+        4704,
+        4704,
+        4704,
+        4705,
+        4711,
+        4712,
+        4711
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        15,
+        500
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/presence.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4595,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        50,
+        100,
+        500,
+        500
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/saver.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/secret.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": true,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/security.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4556,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/session-expiry.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        3000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        10,
+        0
+      ],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/setup.ts",
+      "entryPoints": [],
+      "helper": true,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/shutdown.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        3000,
+        4741,
+        4741,
+        4741
+      ],
+      "spawns": true,
+      "temporaryDirectory": true,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": true,
+        "removesTemporaryDirectory": true,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        20
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/sync.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4555
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        20,
+        300,
+        1200,
+        1200,
+        1200,
+        300,
+        1200,
+        1200,
+        300,
+        200
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/text-fields.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/upload.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4581,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/workspaces.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4000
+      ],
+      "spawns": false,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": false,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [],
+      "sharedState": false
+    },
+    {
+      "path": "server/test/ws-auth.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4591,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        100,
+        600
+      ],
+      "sharedState": true
+    },
+    {
+      "path": "server/test/ws-ticket.test.ts",
+      "entryPoints": [
+        "test"
+      ],
+      "helper": false,
+      "ports": [
+        4635,
+        3000
+      ],
+      "spawns": true,
+      "temporaryDirectory": false,
+      "cleanup": {
+        "kills": true,
+        "awaitsExit": false,
+        "removesTemporaryDirectory": false,
+        "browserFinally": false
+      },
+      "fixedWaits": [
+        20,
+        100
+      ],
+      "sharedState": true
+    }
+  ],
+  "unmappedFiles": [
+    "client/test/typing-focus.dom.tsx"
+  ],
+  "failureHistory": {
+    "sheet": "Phase 01 populated sheet preserved 1 !== 2; implicit 30ms wait does not await ExcelJS decoding.",
+    "browser": "Phase 01 and 02A/B/03A: convergence/editor/second-tab timeouts, proxy ECONNRESET, startup load; Phase 02C frame replay dereferenced disconnected socket; Phase 03B full first run passed in 228.7s.",
+    "backend": "Invalid-limit startup, presence setup, handover/shutdown and hooks failed under Windows startup timing; 20s retries passed.",
+    "security": "Phase 03B Office CSP capture correctly caught Next util eval probe; supported JSZip browser entry resolves it; retain strict assertion."
+  },
+  "initialInventory": {
+    "commands": 20,
+    "files": 76
+  },
+  "commandChanges": {
+    "runner": "node test/run-suite.mjs <group>",
+    "added": [
+      "test:sheet",
+      "test:infrastructure"
+    ],
+    "domAdded": "test/typing-focus.dom.tsx",
+    "verification": "node scripts/verify.mjs fast|full",
+    "automaticRetries": 0
+  },
+  "currentCommands": [
+    {
+      "directory": "client",
+      "name": "build",
+      "command": "next build",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "lint",
+      "command": "eslint",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:history",
+      "command": "tsx test/history-ui.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:mentions",
+      "command": "tsx test/chat-mentions.dom.tsx",
+      "category": "DOM/UI",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:timeline",
+      "command": "node test/run-suite.mjs timeline",
+      "category": "DOM/UI",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "90s per independent program; no automatic retry",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:sync",
+      "command": "node test/run-suite.mjs sync",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "90s per independent program; no automatic retry",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:browser",
+      "command": "tsx test/browser-collaboration.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "fresh per-run PGlite directory",
+      "ports": [
+        4630,
+        4631
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:code-identity",
+      "command": "tsx test/code-identity.e2e.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:code-browser",
+      "command": "tsx test/code-rename-browser.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:offline-storage",
+      "command": "tsx --test test/offline-storage.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:offline-browser",
+      "command": "tsx test/offline-isolation-browser.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:session-browser",
+      "command": "tsx test/session-expiry-browser.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:dependencies",
+      "command": "tsx --test test/dependency-security.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:dependency-browser",
+      "command": "tsx test/dependency-security-browser.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:csp",
+      "command": "tsx --test test/csp.test.ts",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:security-browser",
+      "command": "tsx test/security-hardening-browser.ts",
+      "category": "real browser",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": "Installed Chromium/Chrome/Edge or Playwright Chromium",
+      "database": "dedicated loopback PostgreSQL URL; harness-specific database-name guard",
+      "ports": [
+        4650,
+        4651
+      ],
+      "subprocesses": [
+        "Next frontend",
+        "Bun backend",
+        "Chromium contexts"
+      ],
+      "startup": "health polling, HTTP then editor readiness; details in file inventory",
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: shared frontend files/ports and high CPU/memory",
+      "timeoutConfiguration": "Existing state/assertion deadlines retained; stock startup 120s; outer full orchestrator cap 600s per command",
+      "temporaryFiles": "Ignored browser diagnostics, owned temporary database/files and isolated browser storage",
+      "sharedState": "Fixed ports and generated frontend files; exclusive lane",
+      "cleanupPolicy": "Contexts close in finally; owned subprocess cleanup; orchestrator drops only databases it created",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:collab",
+      "command": "node test/run-suite.mjs collab",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "90s per independent program; no automatic retry",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:logic",
+      "command": "node test/run-suite.mjs logic",
+      "category": "model/provider/tooling",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "90s per independent program; no automatic retry",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:dom",
+      "command": "node test/run-suite.mjs dom",
+      "category": "DOM/UI",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "browser": null,
+      "database": null,
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "process isolation permits some concurrency; default sequential avoids resource contention",
+      "timeoutConfiguration": "90s per independent program; no automatic retry",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:sheet",
+      "command": "tsx test/sheet-ui.dom.tsx",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "client",
+      "name": "test:infrastructure",
+      "command": "tsx --test test/infrastructure.test.ts",
+      "runtime": "Bun script launcher; installed Node/tsx or Next/ESLint",
+      "timeoutConfiguration": "Existing assertion boundaries; outer full orchestrator cap 600s",
+      "temporaryFiles": "Process-local DOM/model state; runner result directories ignored",
+      "sharedState": "Independent processes; sequential default",
+      "cleanupPolicy": "Process-local fixtures destroyed; runner records failed/incomplete files",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    },
+    {
+      "directory": "server",
+      "name": "test",
+      "command": "bun test",
+      "category": "backend",
+      "runtime": "Bun",
+      "browser": null,
+      "database": "PGlite; PG_TEST_URL enables disposable real-PostgreSQL integration databases",
+      "ports": [],
+      "subprocesses": [],
+      "startup": null,
+      "retries": "No explicit command retry; report manually repeated attempts separately",
+      "concurrency": "exclusive: fixed integration ports",
+      "timeoutConfiguration": "20s test command budget; separate 15s health startup and existing explicit handover deadlines",
+      "temporaryFiles": "Fresh per-test PGlite directories or generated PostgreSQL databases",
+      "sharedState": "Fixed integration ports; sequential file execution",
+      "cleanupPolicy": "Await owned exit before database-file removal or DROP",
+      "retryBehavior": "No hidden test retry; explicit independent repetitions recorded separately"
+    }
+  ],
+  "currentFiles": [
+    "client/test/app-dialog.dom.tsx",
+    "client/test/avatar-ui.dom.tsx",
+    "client/test/browser-collaboration.ts",
+    "client/test/chat-mentions.dom.tsx",
+    "client/test/chat-ui.dom.tsx",
+    "client/test/chat.e2e.ts",
+    "client/test/code-editor.dom.ts",
+    "client/test/code-files.e2e.ts",
+    "client/test/code-identity.e2e.ts",
+    "client/test/code-rename-browser.ts",
+    "client/test/code-ui.dom.tsx",
+    "client/test/collaborative-input.dom.tsx",
+    "client/test/composition-sync.dom.tsx",
+    "client/test/concurrent-editors.dom.tsx",
+    "client/test/csp.test.ts",
+    "client/test/dependency-security-browser.ts",
+    "client/test/dependency-security.test.ts",
+    "client/test/dom-setup.ts",
+    "client/test/formula.e2e.ts",
+    "client/test/history-ui.dom.tsx",
+    "client/test/infrastructure.test.ts",
+    "client/test/media.e2e.ts",
+    "client/test/offline-isolation-browser.ts",
+    "client/test/offline-session.dom.tsx",
+    "client/test/offline-storage.test.ts",
+    "client/test/page-ui.dom.tsx",
+    "client/test/presence-lifecycle.dom.tsx",
+    "client/test/presence-ui.dom.tsx",
+    "client/test/process-support.ts",
+    "client/test/profile-ui.dom.tsx",
+    "client/test/provider.e2e.ts",
+    "client/test/provider.unit.ts",
+    "client/test/register-react-compiler.cjs",
+    "client/test/render.e2e.tsx",
+    "client/test/rich-ui.dom.tsx",
+    "client/test/run-suite.mjs",
+    "client/test/same-line-cursors.dom.tsx",
+    "client/test/security-hardening-browser.ts",
+    "client/test/session-expiry-browser.ts",
+    "client/test/sheet-model.e2e.ts",
+    "client/test/sheet-ui.dom.tsx",
+    "client/test/shell-ui.dom.tsx",
+    "client/test/slides-ui.dom.tsx",
+    "client/test/slides.e2e.ts",
+    "client/test/suites.json",
+    "client/test/text-fields.e2e.ts",
+    "client/test/timeline-retention.ts",
+    "client/test/typing-focus.dom.tsx",
+    "client/test/ui.tsx",
+    "server/test/activity-pagination.test.ts",
+    "server/test/auth.test.ts",
+    "server/test/avatars.test.ts",
+    "server/test/awareness-security.test.ts",
+    "server/test/budget-exhaustion.test.ts",
+    "server/test/budget.test.ts",
+    "server/test/chat-mentions.test.ts",
+    "server/test/clientip.test.ts",
+    "server/test/code-workspace-sync.test.ts",
+    "server/test/collaboration-hardening.test.ts",
+    "server/test/document-sharing.test.ts",
+    "server/test/handoff.test.ts",
+    "server/test/instance.test.ts",
+    "server/test/limits.test.ts",
+    "server/test/oauth.test.ts",
+    "server/test/phase02c-reproduce.ts",
+    "server/test/phase03b-reproduce.ts",
+    "server/test/postgres.test.ts",
+    "server/test/presence.test.ts",
+    "server/test/process-helper.ts",
+    "server/test/saver.test.ts",
+    "server/test/secret.test.ts",
+    "server/test/security.test.ts",
+    "server/test/session-expiry.test.ts",
+    "server/test/setup.ts",
+    "server/test/shutdown.test.ts",
+    "server/test/sync.test.ts",
+    "server/test/text-fields.test.ts",
+    "server/test/upload.test.ts",
+    "server/test/workspaces.test.ts",
+    "server/test/ws-auth.test.ts",
+    "server/test/ws-ticket.test.ts"
+  ],
+  "execution": {
+    "backend": "Sequential integration files use fixed per-suite ports; explicit 20s command test budget, 15s owned startup, 500ms probes, awaited owned exit, fresh disposable databases.",
+    "dom": "14 independent programs sequentially; each 90s deadline; original check cases preserved plus cancellation/failure and typing-focus program. Aggregate failure does not stop later files.",
+    "stock": "Exclusive 4630/4631, real Next dev and Bun; 120s startup with 1s probes, 30s state assertions, prewarm then batches of 3; owned process-tree stop 5s; PGlite removed after decoded equality. No test retry.",
+    "productionBrowsers": "Exclusive 4650/4651, freshly built Next start and phase-guarded loopback PostgreSQL DBs; existing per-check deadlines retained; orchestrator 10min per command and owned-tree timeout cleanup.",
+    "sharedState": "Do not overlap build/dev/browser lanes. Context cookies isolated, browser PGlite fresh, provider/DOM state process-local. Some unrelated existing harness waits remain; hosted CI and other OS behavior unverified.",
+    "temporaryFiles": "Ignored .cache/test-output logs/diagnostics; owned temp PGlite/runner fixtures removed; previous baseline harness artifacts preserved.",
+    "ci": "No tracked CI workflows. Documented explicit local prerequisites and fast/full lanes; no CI deployment."
+  }
+}

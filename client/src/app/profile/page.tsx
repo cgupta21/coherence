@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Camera, Check, CheckCircle2, HardDrive, Laptop, Loader2, LogOut, Moon, Palette, Save, Sun, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { wipeLocalData } from "@/lib/offlineStore";
+import { accountStoragePaused, wipeLocalData } from "@/lib/offlineStore";
+import { hasQuarantinedDrafts } from "@/lib/offlineDrafts";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { Toast } from "@/components/common/Toast";
 import { useAppDialog } from "@/components/common/AppDialog";
@@ -20,6 +21,11 @@ const themes = [
 ] as const;
 
 export default function ProfilePage() {
+  const { user } = useAuth();
+  return <AccountProfile key={user?.id ?? "anonymous"} />;
+}
+
+function AccountProfile() {
   const router = useRouter();
   const { user, ready, validated, logout, updateProfile } = useAuth();
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -33,9 +39,17 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [cleanupStatus, setCleanupStatus] = useState("");
+  const [legacyDrafts, setLegacyDrafts] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   useEffect(() => { if (ready && !user) router.replace("/login"); }, [ready, user, router]);
+  useEffect(() => {
+    let active = true;
+    void hasQuarantinedDrafts().then((found) => { if (active) setLegacyDrafts(found); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   // Avatar updates preserve unfinished profile edits.
   const savedName = user?.name;
   const savedBio = user?.bio;
@@ -59,9 +73,15 @@ export default function ProfilePage() {
     finally { setSaving(false); }
   };
   const clearLocalData = async () => {
-    if (await confirmDialog({ title: "Clear offline data?", description: "Remove all offline copies from this device? Edits that have not synced yet will be lost.", confirmLabel: "Clear offline data", danger: true })) {
-      wipeLocalData(true); showToast("Local caches cleared");
-    }
+    if (!user || clearing) return;
+    if (!await confirmDialog({ title: "Clear offline data?", description: "Remove this account’s drafts, pending documents, and cached workspace data from this browser? Unsynced work will be lost. Server documents and other accounts’ drafts are kept.", confirmLabel: "Clear offline data", danger: true })) return;
+    setClearing(true);
+    setCleanupStatus("Clearing offline data…");
+    const result = await wipeLocalData(user.id);
+    setClearing(false);
+    setCleanupStatus(result === "cleared"
+      ? "Offline data cleared for this account."
+      : "Cleanup is incomplete. Close other Coherence tabs and retry if cleanup is still pending.");
   };
   if (!user) return <div className={`min-h-dvh ${isLight ? "bg-[#F7F5F0]" : "bg-[#101110]"}`} aria-busy={!ready} />;
   const muted = isLight ? "text-[#6B685F]" : "text-[#98958A]";
@@ -115,7 +135,9 @@ export default function ProfilePage() {
             <div className="mb-6 flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#7A8B6F]/15 text-[#7A8B6F]"><HardDrive className="h-5 w-5" /></span><div><h2 id="device-heading" className="sora text-[18px] font-semibold">Device &amp; data</h2><p className={`mt-1 text-[12px] leading-relaxed ${muted}`}>Your work stays close, even when you’re offline.</p></div></div>
             <div className={`rounded-xl border p-4 ${line} ${isLight ? "bg-[#FAF8F5]" : "bg-[#101110]"}`}><p className="flex items-center gap-2 text-[13px] font-medium"><CheckCircle2 className="h-4 w-4 text-[#7A8B6F]" />Offline-first by default</p><p className={`mt-2 text-[12px] leading-relaxed ${muted}`}>Edits are saved on this device and sync when you reconnect. Local copies are not encrypted.</p></div>
             <div className={`mt-5 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-center sm:justify-between ${line}`}><div><h3 className="text-[13px] font-semibold">Export your work</h3><p className={`mt-1 text-[12px] leading-relaxed ${muted}`}>Open a document and choose Export for its available formats.</p></div><Link href="/app" className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-[12px] font-medium hover:bg-[#B86B3C]/10 ${line}`}>Go to documents<ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-[13px] font-semibold">Clear offline data</h3><p className={`mt-1 max-w-[380px] text-[12px] leading-relaxed ${muted}`}>Remove local copies on a shared device. Unsynced edits will be lost.</p></div><button type="button" onClick={() => void clearLocalData()} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/5 px-4 text-[12px] font-medium text-red-500 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" />Clear local data</button></div>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-[13px] font-semibold">Clear offline data</h3><p className={`mt-1 max-w-[380px] text-[12px] leading-relaxed ${muted}`}>Remove this account’s local copies. Unsynced edits will be lost.</p></div><button type="button" disabled={clearing} onClick={() => void clearLocalData()} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/5 px-4 text-[12px] font-medium text-red-500 hover:bg-red-500/10 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Clear local data</button></div>
+            {(cleanupStatus || accountStoragePaused(user.id)) && <p className={`mt-2 text-[12px] ${muted}`} role="status">{cleanupStatus || "Offline data cleanup is pending."}</p>}
+            {legacyDrafts && <p className={`mt-2 text-[12px] ${muted}`}>Older offline copies are retained separately. Keep this browser profile if you need to recover a draft whose original account can be verified.</p>}
           </section>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { testFetch as fetch } from "./process-helper";
+import { assertPortAvailable, stopChild, waitForHealth } from "./process-helper";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { checkRateLimitForTesting, resetRateLimitsForTesting } from "../src/api";
 
@@ -6,6 +8,7 @@ const BASE = `http://localhost:${PORT}`;
 let proc: ReturnType<typeof Bun.spawn>;
 
 beforeAll(async () => {
+  await assertPortAvailable(PORT);
   proc = Bun.spawn(["bun", "src/index.ts"], {
     cwd: import.meta.dir + "/..",
     env: {
@@ -19,18 +22,12 @@ beforeAll(async () => {
       AUTH_RATE_LIMIT_MAX: "1000",
       CLIENT_ORIGIN: "http://localhost:3000",
     },
-    stdout: "ignore",
-    stderr: "inherit",
+    stdout: "pipe",
+    stderr: "pipe",
   });
-  for (let i = 0; i < 50; i++) {
-    try {
-      if ((await fetch(`${BASE}/health`)).ok) return;
-    } catch {}
-    await Bun.sleep(100);
-  }
-  throw new Error("server did not start");
+  await waitForHealth(proc, PORT);
 });
-afterAll(() => proc.kill());
+afterAll(async () => { await stopChild(proc); });
 
 const api = async (
   path: string,

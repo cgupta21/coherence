@@ -1,3 +1,5 @@
+import { testFetch as fetch } from "./process-helper";
+import { assertPortAvailable, stopChild, waitForHealth } from "./process-helper";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, reservationBytes } from "../src/upload";
 
@@ -104,18 +106,14 @@ const upload = (body: any, mime = "application/octet-stream", extra: Record<stri
   } as any);
 
 beforeAll(async () => {
+  await assertPortAvailable(PORT);
   proc = Bun.spawn(["bun", "src/index.ts"], {
     cwd: import.meta.dir + "/..",
     env: { ...process.env, NODE_ENV: "test", DATABASE_URL: "", PGLITE_DATA_DIR: "memory://", PORT: String(PORT), MAX_MEDIA_MB: "1", MAX_DOC_MEDIA_MB: "3" },
-    stdout: "ignore",
-    stderr: "inherit",
+    stdout: "pipe",
+    stderr: "pipe",
   });
-  for (let i = 0; i < 80; i++) {
-    try {
-      if ((await fetch(`${BASE}/health`)).ok) break;
-    } catch {}
-    await Bun.sleep(100);
-  }
+  await waitForHealth(proc, PORT);
   const r = await fetch(`${BASE}/api/auth/signup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -129,7 +127,7 @@ beforeAll(async () => {
   });
   docId = ((await d.json()) as any).doc.id;
 }, 30_000);
-afterAll(() => proc.kill());
+afterAll(async () => { await stopChild(proc); });
 
 describe("upload limits end to end", () => {
   test("a normal file is accepted", async () => {

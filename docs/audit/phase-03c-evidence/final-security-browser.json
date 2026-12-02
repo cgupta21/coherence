@@ -1,0 +1,76 @@
+{
+  "headers": {
+    "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://localhost:4651 https:; connect-src 'self' http://localhost:4651 ws://localhost:4651; media-src 'self' blob: http://localhost:4651 https:; frame-src 'self' blob: http://localhost:4651; worker-src 'self'; object-src 'none'; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "publicShell": "1"
+  },
+  "checks": [
+    {
+      "name": "ten production collaborators retain authenticated identities, presence and durable edits",
+      "evidence": {
+        "bytes": 533,
+        "markers": [
+          "CSPTenMarker0End",
+          "CSPTenMarker1End",
+          "CSPTenMarker2End",
+          "CSPTenMarker3End",
+          "CSPTenMarker4End",
+          "CSPTenMarker5End",
+          "CSPTenMarker6End",
+          "CSPTenMarker7End",
+          "CSPTenMarker8End",
+          "CSPTenMarker9End"
+        ],
+        "decoded": true
+      }
+    },
+    {
+      "name": "malformed Awareness is normalized and a bounded flood leaves recipient editing and SQL durability responsive"
+    },
+    {
+      "name": "a second tab cannot hijack another participant's Awareness ID"
+    },
+    {
+      "name": "all five editors hydrate, navigate, collaborate and persist markers under enforced CSP"
+    },
+    {
+      "name": "ordinary production editor operations produce no CSP violations or uncaught browser exceptions",
+      "evidence": {
+        "violations": [],
+        "errors": []
+      }
+    },
+    {
+      "name": "production blocks eval, handlers, unauthorized scripts and blob workers; inline-script limitation remains explicit",
+      "evidence": {
+        "inline": true,
+        "eval": false,
+        "handler": false,
+        "external": false,
+        "violations": [
+          {
+            "directive": "script-src",
+            "blocked": "eval",
+            "disposition": "enforce"
+          },
+          {
+            "directive": "script-src-attr",
+            "blocked": "inline",
+            "disposition": "enforce"
+          },
+          {
+            "directive": "script-src-elem",
+            "blocked": "data",
+            "disposition": "enforce"
+          },
+          {
+            "directive": "worker-src",
+            "blocked": "blob",
+            "disposition": "enforce"
+          }
+        ]
+      }
+    }
+  ],
+  "ordinaryViolations": [],
+  "errors": []
+}

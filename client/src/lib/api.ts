@@ -20,6 +20,8 @@ let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: (() => void) | null) => {
   onUnauthorized = fn;
 };
+/** WebSocket 4401 is authoritative even when a follow-up HTTP request cannot run. */
+export const reportSessionExpired = () => onUnauthorized?.();
 
 /**
  * While the session is only an offline identity restored from this device, nothing may be sent
@@ -27,6 +29,8 @@ export const setUnauthorizedHandler = (fn: (() => void) | null) => {
  * proof of authorisation; the server must validate the actual cookie first.
  */
 let remoteBlocked = false;
+let accountEpoch = 0;
+export const invalidateAccountRequests = () => { accountEpoch++; };
 export const setRemoteBlocked = (blocked: boolean) => {
   remoteBlocked = blocked;
 };
@@ -74,6 +78,7 @@ export async function request<T>(
   body?: unknown,
   options?: RequestOptions
 ): Promise<T> {
+  const epoch = accountEpoch;
   if (remoteBlocked && !isSessionCall(path, method)) {
     throw new NetworkError("Offline - your session has not been verified with the server yet");
   }
@@ -89,6 +94,7 @@ export async function request<T>(
       : await fetch(API_URL + path, {
       method,
       signal: controller.signal,
+      cache: "no-store",
       credentials: "include", // Send HttpOnly cookies cross-origin
       headers: {
         ...(body !== undefined ? { "Content-Type": options?.binary ? (body as Blob).type : "application/json" } : {}),
@@ -109,6 +115,9 @@ export async function request<T>(
     data = (await res.json()) as Record<string, unknown>;
   } catch {
     /* empty body */
+  }
+  if (epoch !== accountEpoch && !SESSION_PATHS.has(path)) {
+    throw new NetworkError("The active account changed");
   }
   if (!res.ok) {
     if (res.status === 401 && !options?.skipUnauthorizedHandler) {
@@ -198,7 +207,7 @@ export const api = {
     request<{ user: User }>("/api/auth/login", "POST", b),
   me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
   getWsTicket: (docId: string) =>
-    request<{ ticket: string }>("/api/ws-ticket", "POST", { docId }),
+    request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }),
   updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>
     request<{ user: User }>("/api/me", "PATCH", b),
   uploadAvatar: (file: Blob, onUploadProgress?: (progress: MediaProgress) => void) =>

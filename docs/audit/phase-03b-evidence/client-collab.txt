@@ -1,0 +1,12 @@
+$ tsx test/provider.unit.ts && tsx test/text-fields.e2e.ts && tsx test/concurrent-editors.dom.tsx && tsx test/same-line-cursors.dom.tsx && tsx test/composition-sync.dom.tsx && tsx test/collaborative-input.dom.tsx && tsx test/presence-lifecycle.dom.tsx
+(node:37940) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Provider stale connections, two-way handshake, durable acknowledgements and pending input: ALL PASSED
+Concurrent title/cell edits, offline upgrades, stale drafts, deletion and formulas: ALL PASSED
+(node:3748) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Concurrent rich text and code editors: ALL PASSED
+Same-line typing keeps both users' text and cursors: ALL PASSED
+Rich text and code IME compositions preserve local words and remote edits: ALL PASSED
+Collaborative inputs preserve native keystrokes, selection and IME composition: ALL PASSED
+Presence idle, visibility, cursors and lifecycle: ALL PASSED

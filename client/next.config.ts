@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { resolve } from "node:path";
+import { contentSecurityPolicy } from "./security/csp";
 
 const isProd = process.env.NODE_ENV === "production";
 const apiProxyTarget = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
@@ -14,6 +16,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {
+    root: resolve(__dirname, ".."),
+    // Use JSZip's declared browser entry. The Node stream path pulls Next's util
+    // shim, whose generator-function feature probe attempts dynamic evaluation.
+    resolveAlias: { jszip: { browser: "jszip/dist/jszip.min.js" } },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
@@ -34,9 +40,19 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...["/", "/app", "/login", "/signup", "/profile"].map((source) => ({
+        source,
+        headers: [{ key: "X-Coherence-Public-Shell", value: "1" }],
+      })),
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
       {
         source: "/:path*",
         headers: [
+          ...(isProd && process.env.CSP_ROLLOUT_MODE !== "report-only"
+            ? [{ key: "X-Coherence-CSP", value: "1" }] : []),
           {
             key: "X-Content-Type-Options",
             value: "nosniff",
@@ -51,21 +67,14 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
-              `style-src 'self' 'unsafe-inline'`,
-              // Uploaded media is served by the API origin; avatars / pasted pictures can be any https URL.
-              `img-src 'self' data: blob: ${apiOrigin} https:`,
-              `connect-src 'self' ${apiOrigin} ${wsOrigin}`,
-              `media-src 'self' blob: ${apiOrigin} https:`,
-              `frame-src 'self' blob: ${apiOrigin}`,
-              `worker-src 'self' blob:`,
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join("; "),
+            value: contentSecurityPolicy({ production: isProd, apiOrigin, wsOrigin,
+              legacy: isProd && process.env.CSP_ROLLOUT_MODE === "report-only" }),
           },
+          ...(isProd && (process.env.CSP_ROLLOUT_MODE === "report-only" || process.env.CSP_EVALUATE_INLINE === "1") ? [{
+            key: "Content-Security-Policy-Report-Only",
+            value: contentSecurityPolicy({ production: true, apiOrigin, wsOrigin,
+              inlineScripts: process.env.CSP_EVALUATE_INLINE !== "1" }),
+          }] : []),
           ...(isProd
             ? [
                 {

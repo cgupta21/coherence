@@ -1,0 +1,23 @@
+[
+  {
+    "directory": "server",
+    "exit": 0,
+    "command": "bun --no-env-file test --timeout 20000",
+    "seconds": 79.0727495,
+    "name": "server-no-pg"
+  },
+  {
+    "directory": "server",
+    "exit": 0,
+    "command": "bun --no-env-file test --timeout 20000",
+    "seconds": 85.4030518,
+    "name": "server-postgres"
+  },
+  {
+    "directory": "server",
+    "exit": 0,
+    "command": "bun x --no-install tsc --noEmit --incremental false",
+    "seconds": 3.6616032,
+    "name": "server-tsc"
+  }
+]

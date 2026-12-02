@@ -1,11 +1,11 @@
 import * as Y from "yjs";
 import { FRAGMENT, countWords, fragmentText, replaceFragment } from "./richText";
+import { CODE_PATHS, codeText, restoreCode, summarizeCode } from "./codeWorkspace";
 
 /**
  * Coherence has three kinds of shared document. All of them are one Y.Doc:
  *  - rich   ("doc" | "note") – Tiptap text in the Y.XmlFragment "default"
- *  - code   ("code")         – Y.Map "files": path -> Y.Text, Y.Map "folders": path -> true (empty folders),
- *                              Y.Map "assets": path -> { id, name, mime, size } (images/video/pdf… stored in the media table)
+ *  - code   ("code")         – immutable entry IDs, shared paths and per-file Y.Text (see codeWorkspace.ts)
  *  - sheet  ("sheet")        – Y.Array "sheets" of Y.Map { id, name, nrows, ncols, cells: Y.Map<raw text by "A1">,
  *                              fmt: Y.Map<JSON style by "A1">, cols: Y.Map<width by column index> }
  *  - slides ("slides")       – Y.Array "slides" of Y.Map { id, bg, elements: Y.Array<Y.Map> }
@@ -34,17 +34,7 @@ export function readTextField(map: Y.Map<unknown>, key: string): string {
 
 /** Plain text used for search + list previews, and a count (words / files / slides). */
 export function summarize(doc: Y.Doc, category: string): { text: string; count: number } {
-  if (category === "code") {
-    const files = doc.getMap("files");
-    const assetPaths = [...doc.getMap("assets").keys()];
-    const paths = [...files.keys(), ...assetPaths].sort();
-    let body = "";
-    for (const p of [...files.keys()].sort()) {
-      if (body.length > MAX_INDEX_CHARS) break;
-      body += `\n${p}\n${asText(files.get(p))}`;
-    }
-    return { text: `${paths.join("\n")}\n${body}`.slice(0, MAX_INDEX_CHARS), count: paths.length };
-  }
+  if (category === "code") return summarizeCode(doc);
   if (category === "sheet") {
     const sheets = doc.getArray("sheets");
     const lines: string[] = [];
@@ -117,10 +107,9 @@ function textEl(id: string, o: Record<string, unknown>, text: string) {
 
 export function seed(doc: Y.Doc, category: string) {
   if (category === "code") {
-    doc.getMap("files").set(
-      "README.md",
-      new Y.Text("# My project\n\nShare this workspace with friends and code together.\nUpload a folder, or create files from the explorer on the left.\n")
-    );
+    const id = "text:readme";
+    doc.getMap<string>(CODE_PATHS).set(id, "README.md");
+    codeText(doc, id).insert(0, "# My project\n\nShare this workspace with friends and code together.\nUpload a folder, or create files from the explorer on the left.\n");
   } else if (category === "sheet") {
     doc.getArray("sheets").push([
       new Y.Map<unknown>(
@@ -145,12 +134,7 @@ export function seed(doc: Y.Doc, category: string) {
 /** Replace the live document's content with the content of a snapshot (as a new CRDT update). */
 export function replaceContent(live: Y.Doc, snap: Y.Doc, category: string) {
   if (category === "code") {
-    for (const name of ["files", "folders", "assets"]) {
-      const target = live.getMap(name);
-      const source = snap.getMap(name);
-      [...target.keys()].forEach((k) => target.delete(k));
-      source.forEach((v, k) => target.set(k, v instanceof Y.Text ? v.clone() : v));
-    }
+    restoreCode(live, snap);
   } else if (category === "slides" || category === "sheet") {
     const name = category === "sheet" ? "sheets" : "slides";
     const target = live.getArray(name);

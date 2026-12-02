@@ -707,7 +707,7 @@ async function main() {
     await settle(50);
 
     // Verify it is in sessionStorage
-    const stored = window.sessionStorage.getItem("coherence_chat_d-session");
+    const stored = window.sessionStorage.getItem("coherence_chat_v2:u1::d-session");
     assert.ok(stored, "Chat history saved to sessionStorage");
     const parsed = JSON.parse(stored!);
     assert.equal(parsed.length, 1);

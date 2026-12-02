@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
-import { SyncProvider, type SyncSnapshot, type SyncStatus } from "./SyncProvider";
+import { AuthenticationRequired, CollaborationAccessDenied, IncompatibleCodeWorkspace, SyncProvider, type SyncSnapshot, type SyncStatus } from "./SyncProvider";
+import { CODE_FORMAT } from "../../../../server/src/codeWorkspace";
 import { WS_URL } from "@/lib/config";
-import { ApiError, api, type User } from "@/lib/api";
+import { ApiError, api, reportSessionExpired, type User } from "@/lib/api";
 import { trackDocumentPresence } from "./presence";
+import { documentDatabaseName, migrateOwnedDraft } from "@/lib/offlineDrafts";
+import { accountStoragePaused, watchAccountStorage } from "@/lib/offlineStore";
 
 export interface Peer {
   clientId: number;
@@ -44,6 +47,7 @@ export const colorFor = (id: string) => {
 
 interface Core {
   docId: string;
+  userId: string;
   ydoc: Y.Doc;
   provider: SyncProvider;
   persistence: IndexeddbPersistence;
@@ -70,9 +74,22 @@ export interface CollabState {
 const EMPTY = () => () => {};
 const OFFLINE_SNAPSHOT: SyncSnapshot = { status: "offline", pendingLocal: false, awarenessStates: [] };
 
+async function collaborationUrl(docId: string, codeWorkspace?: boolean) {
+  let response: Awaited<ReturnType<typeof api.getWsTicket>>;
+  try { response = await api.getWsTicket(docId); }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 401) throw new AuthenticationRequired();
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw new CollaborationAccessDenied();
+    throw error;
+  }
+  if (codeWorkspace && response.codeFormat !== CODE_FORMAT) throw new IncompatibleCodeWorkspace();
+  return `${WS_URL}?doc=${encodeURIComponent(docId)}&ticket=${encodeURIComponent(response.ticket)}${codeWorkspace ? `&codeFormat=${CODE_FORMAT}` : ""}`;
+}
+
 export function useCollabDoc(opts: {
   docId: string | null;
   user: User | null;
+  codeWorkspace?: boolean;
   /** false while the document only exists locally and has not been created on the server yet */
   enabled: boolean;
   forcedOffline: boolean;
@@ -80,7 +97,7 @@ export function useCollabDoc(opts: {
   seed?: { title: string; tags: string[] } | null;
   onDenied?: () => void;
 }): CollabState {
-  const { docId, user, enabled, forcedOffline, seed } = opts;
+  const { docId, user, codeWorkspace, enabled, forcedOffline, seed } = opts;
   const [core, setCore] = useState<Core | null>(null);
   const [localLoaded, setLocalLoaded] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -105,24 +122,20 @@ export function useCollabDoc(opts: {
 
   // (re)create the CRDT + persistence + provider whenever the open document changes
   useEffect(() => {
-    if (!docId || !userId) return;
+    if (!docId || !userId || accountStoragePaused(userId)) return;
     const ydoc = new Y.Doc();
-    const persistence = new IndexeddbPersistence(`coherence-doc-${docId}`, ydoc);
+    const migration = new AbortController();
     const provider = new SyncProvider(ydoc, {
-      getUrl: async () => {
-        try {
-          const { ticket } = await api.getWsTicket(docId);
-          return `${WS_URL}?doc=${encodeURIComponent(docId)}&ticket=${encodeURIComponent(ticket)}`;
-        } catch {
-          return `${WS_URL}?doc=${encodeURIComponent(docId)}`;
-        }
-      },
+      getUrl: () => collaborationUrl(docId, codeWorkspace),
+      onAuthenticationRequired: reportSessionExpired,
       onAccessProblem: async () => {
         if (!navigator.onLine) return;
         try {
           await api.getDoc(docId);
         } catch (e) {
-          if (e instanceof ApiError && (e.status === 404 || e.status === 403 || e.status === 401)) {
+          if (e instanceof ApiError && e.status === 401) { reportSessionExpired(); return; }
+          if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
+            if (migration.signal.aborted) return;
             setDenied(true);
             onDeniedRef.current?.();
           }
@@ -139,6 +152,7 @@ export function useCollabDoc(opts: {
     provider.setForcedOffline(forcedRef.current);
 
     let cancelled = false;
+    let persistence: IndexeddbPersistence | undefined;
     const meta = ydoc.getMap("meta");
     const onMeta = () => setHasState(meta.has("title"));
     meta.observe(onMeta);
@@ -146,7 +160,13 @@ export function useCollabDoc(opts: {
     // Read the seed now: by the time IndexedDB has loaded, the server may already have confirmed the new document
     // (and the page stops passing a seed), but this device still needs its starting title/tags.
     const s = seedRef.current;
-    persistence.whenSynced.then(() => {
+    const initialize = async () => {
+      // No content from an unscoped database enters this Y.Doc without trusted provenance.
+      await migrateOwnedDraft(userId, docId, migration.signal).catch((error) => console.warn("Local draft recovery did not complete", error));
+      if (cancelled || accountStoragePaused(userId)) return;
+      persistence = new IndexeddbPersistence(documentDatabaseName(userId, docId), ydoc);
+      setCore({ docId, userId, ydoc, provider, persistence });
+      await persistence.whenSynced;
       if (cancelled) return;
       if (s && !meta.has("title")) {
         ydoc.transact(() => {
@@ -155,22 +175,25 @@ export function useCollabDoc(opts: {
         });
       }
       setLocalLoaded(true);
-    });
-
-    setCore({ docId, ydoc, provider, persistence });
+    };
+    void initialize();
     setDenied(false);
 
-    return () => {
+    const dispose = () => {
+      if (cancelled) return;
       cancelled = true;
+      migration.abort();
       meta.unobserve(onMeta);
       provider.destroy();
-      persistence.destroy();
+      if (persistence) void persistence.destroy().catch(() => {});
       ydoc.destroy();
       setCore(null);
       setLocalLoaded(false);
       setHasState(false);
     };
-  }, [docId, userId]);
+    const unwatch = watchAccountStorage(userId, () => { if (accountStoragePaused(userId)) dispose(); });
+    return () => { unwatch(); dispose(); };
+  }, [docId, userId, codeWorkspace]);
 
   useEffect(() => {
     if (!core) return;
@@ -186,7 +209,8 @@ export function useCollabDoc(opts: {
 
   useEffect(() => {
     core?.provider.setForcedOffline(forcedOffline);
-  }, [core, forcedOffline]);
+    if (!forcedOffline && enabled && localLoaded) core?.provider.resumeAfterAuthentication();
+  }, [core, forcedOffline, enabled, localLoaded]);
 
   const provider = core?.provider ?? null;
   useEffect(() => provider ? trackDocumentPresence(provider.awareness) : undefined, [provider]);
@@ -222,7 +246,7 @@ export function useCollabDoc(opts: {
     [provider]
   );
 
-  const valid = !!core && core.docId === docId;
+  const valid = !!core && core.docId === docId && core.userId === userId;
   useEffect(() => () => {
     if (editTimer.current) clearTimeout(editTimer.current);
     if (typingTimer.current) clearTimeout(typingTimer.current);

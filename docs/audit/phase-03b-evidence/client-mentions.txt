@@ -1,0 +1,2 @@
+$ tsx test/chat-mentions.dom.tsx
+Chat mention suggestions, IME and sending: ALL PASSED

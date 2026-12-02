@@ -17,6 +17,7 @@ import { MentionTextarea } from "./MentionTextarea";
 import type { SyncProvider, ChatBroadcastEvent } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
 import { useAppDialog } from "@/components/common/AppDialog";
+import { accountStoragePaused, accountStorageState, chatCachePrefix } from "@/lib/offlineStore";
 
 export interface ClientMessage extends ChatMessage {
   localStatus?: "sending" | "sent" | "failed";
@@ -38,20 +39,23 @@ export interface ChatPanelProps {
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/g;
 
-export function getSessionChat(docId: string): ClientMessage[] {
+const chatCacheKey = (account: string, docId: string) =>
+  chatCachePrefix(account) + encodeURIComponent(accountStorageState(account)) + ":" + encodeURIComponent(docId);
+
+export function getSessionChat(account: string, docId: string): ClientMessage[] {
   if (typeof window === "undefined" || !window.sessionStorage) return [];
   try {
-    const raw = window.sessionStorage.getItem(`coherence_chat_${docId}`);
+    const raw = window.sessionStorage.getItem(chatCacheKey(account, docId));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-export function setSessionChat(docId: string, messages: ClientMessage[]) {
+export function setSessionChat(account: string, docId: string, messages: ClientMessage[]) {
   if (typeof window === "undefined" || !window.sessionStorage) return;
   try {
-    window.sessionStorage.setItem(`coherence_chat_${docId}`, JSON.stringify(messages));
+    if (!accountStoragePaused(account)) window.sessionStorage.setItem(chatCacheKey(account, docId), JSON.stringify(messages));
   } catch {
     /* ignore session storage quota / security exceptions */
   }
@@ -172,7 +176,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     let cancelled = false;
     setInitialLoaded(false);
 
-    const cached = getSessionChat(docId);
+    const cached = getSessionChat(currentUserId, docId);
     if (cached.length > 0) {
       setMessages(cached);
       setHasMore(false);
@@ -187,7 +191,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           const initial = res.messages.map((m) => ({ ...m, localStatus: "sent" as const }));
           setMessages(initial);
           if (initial.length > 0) {
-            setSessionChat(docId, initial);
+            setSessionChat(currentUserId, docId, initial);
           }
           setHasMore(res.hasMore);
           setInitialLoaded(true);
@@ -201,14 +205,14 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [docId, markRead]);
+  }, [currentUserId, docId, markRead]);
 
   // Synchronize chat messages with sessionStorage whenever messages change
   useEffect(() => {
     if (initialLoaded) {
-      setSessionChat(docId, messages);
+      setSessionChat(currentUserId, docId, messages);
     }
-  }, [docId, messages, initialLoaded]);
+  }, [currentUserId, docId, messages, initialLoaded]);
 
   // Scroll to bottom helper
   const scrollToBottom = useCallback((smooth = true) => {

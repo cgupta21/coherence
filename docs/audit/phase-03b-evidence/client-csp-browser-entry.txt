@@ -1,0 +1,13 @@
+$ tsx --test test/csp.test.ts
+✔ production removes evaluation, handlers, objects and blob workers while retaining static hydration (0.5637ms)
+✔ development keeps debugging evaluation and policies retain API, WS, local worker and media access (0.1974ms)
+✔ report-only experiments distinguish the legacy enforcing policy and stricter inline candidate (0.1609ms)
+✔ offline shell eligibility refuses old permissive CSP headers and private responses (21.5199ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 187.2107

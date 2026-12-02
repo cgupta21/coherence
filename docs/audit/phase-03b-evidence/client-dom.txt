@@ -1,0 +1,244 @@
+$ tsx test/presence-ui.dom.tsx && tsx test/app-dialog.dom.tsx && tsx test/code-editor.dom.ts && tsx test/sheet-ui.dom.tsx && tsx test/slides-ui.dom.tsx && tsx test/code-ui.dom.tsx && tsx test/rich-ui.dom.tsx && tsx test/shell-ui.dom.tsx && tsx test/page-ui.dom.tsx && tsx test/chat-ui.dom.tsx && tsx test/offline-session.dom.tsx && tsx test/avatar-ui.dom.tsx && tsx test/profile-ui.dom.tsx
+(node:19652) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✓ production-compiled hook shows both people Online and 2 Active
+✓ chosen avatars and resets update on both devices without reconnecting
+✓ editing, typing, duplicate tabs, disconnect and reconnect update immediately
+✓ compact collaborators panel and sharing dialog show chosen avatars
+live presence in the production UI
+
+
+live presence in the production UI: ALL PASSED
+app dialogs (UI)
+  ✓ confirmation traps focus, cancels on backdrop, and restores focus
+  ✓ prompt accepts an empty value to remove an avatar, and Escape returns null
+  ✓ messages dismiss with OK and unmount cancels a pending confirmation
+
+app dialogs (UI): ALL PASSED
+code editor (indentation, Tab, CRLF, sync, read-only): ALL PASSED
+(node:52200) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+An update to SheetEditor inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+spreadsheet editor (UI)
+  ✓ font size formats a range, grows only that row and keeps hit testing and editing aligned
+  ✓ CSV and XLSX imports load into sheets; no picture insertion is offered
+  ✓ undo removes only my cell text, preserving a collaborator's insertion
+  ✓ renders headers, a sheet tab and the formula bar
+  ✓ typing a value then Enter stores it and moves down
+  ✓ formulas calculate, update live and show errors
+  ✓ Tab moves right, Escape cancels, Delete clears
+  ✓ double-click and F2 edit existing content; formula bar edits too
+  ✓ arrows, Shift-selection, Ctrl+A, Home/End and the name box
+  ✓ selecting numbers shows Sum / Average / Count
+  ✓ clicking and dragging with the mouse selects a range; clicking a header selects a column
+  ✓ Bold / Italic / Underline toggle and show on the cell
+  ✓ colours, alignment and number formats
+  ✓ insert / delete rows and columns keep formulas right
+  ✓ sort and fill down from the toolbar
+  ✓ undo and redo
+  ✓ copy and paste keep formulas working (relative references move)
+  ✓ add, rename, switch and delete sheets (formulas follow renames)
+  ✓ a spreadsheet created offline gets its first sheet; the server's starter sheet merges in without duplicates
+  ✓ the list preview and count are reported to the page
+  ✓ view-only users can look but not change anything
+  ✓ a friend's cell shows up as a coloured outline with their name
+
+spreadsheet editor (UI): ALL PASSED
+(node:50144) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+slide editor (UI)
+  ✓ renders the slide list, toolbar and the first slide
+  ✓ add a text box, type into it, finish with Escape
+  ✓ font, size, bold, italic, underline, colour, alignment, fill and border
+  ✓ shapes: add rectangle & ellipse, duplicate, layer order, delete
+  ✓ drag moves a box, handles resize it (live in the document)
+  ✓ keyboard: arrows nudge, Ctrl+D duplicates, Enter edits, Delete removes, Escape deselects
+  ✓ slides: add, duplicate, move, delete, background colour
+  ✓ undo and redo
+  ✓ Present: fullscreen slideshow with keyboard navigation
+  ✓ import a real .pptx file
+  ✓ GIF/SVG and video upload, small PNG embeds, and audio insertion is removed
+  ✓ a slow presentation video upload shows progress through the server response
+  ✓ view-only users can look but not change anything
+  ✓ the list preview and count are reported to the page
+
+slide editor (UI): ALL PASSED
+(node:41176) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+An update to CodeWorkspace inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to CodeWorkspace inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to CodeWorkspace inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+code workspace (UI)
+  ✓ code text size preserves the view, selection and shared text, and persists for viewers
+  ✓ opens README.md automatically and shows it in the editor
+  ✓ new file / new folder / file inside a folder, with name checks
+  ✓ rename and delete files and folders; folders collapse
+  ✓ tabs: click a file, switch, close
+  ✓ a remote move across extensions preserves the selected tab and CodeMirror view
+  ✓ typing in the editor updates the shared file; friends' edits appear
+  ✓ Windows line endings are cleaned up when a file is opened
+  ✓ upload files: text goes to the editor, pictures/PDF/video/other become viewable assets
+  ✓ upload a whole folder: keeps structure, skips node_modules/.git, reports failures
+  ✓ offline: text uploads still work, pictures are skipped with a reason
+  ✓ a pending media batch keeps a visible progress bar, then clears it
+  ✓ SVG is editable text with a live preview; HTML previews in a sandbox
+  ✓ renaming moves assets too; names can't collide with them
+  ✓ a friend's open file is marked with a coloured dot
+  ✓ status bar shows the cursor position
+  ✓ view-only users can browse and read but not change
+  ✓ the list preview and count are reported to the page
+
+code workspace (UI): ALL PASSED
+(node:57624) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TextSelection endpoint not pointing into a node with inline content (doc)
+rich-text editor (UI)
+  ✓ rapid edits batch previews while the shared content updates immediately
+  ✓ font size changes only selected text, persists after reload and is kept in PDF output
+  ✓ pasted point sizes are converted to pixels and invalid sizes are ignored
+  ✓ renders an editable editor; typed text reaches the shared document and the page
+  ✓ Bold, Italic, Underline, Strikethrough, Inline code toggle on and off
+  ✓ formatting really lands in the shared document (friends see bold)
+  ✓ Heading 1 / Heading 2 / back to paragraph
+  ✓ Bullet list, Numbered list, Task list, Block quote
+  ✓ Align left / center / right
+  ✓ Undo and Redo
+  ✓ insert image, video and attachments; audio has no insertion control or new player
+  ✓ an existing audio player still loads without losing its content
+  ✓ image and video resizing updates shared content, supports dragging and reset
+  ✓ slow photo upload shows progress until success; failure clears it
+  ✓ media drag handles move whole blocks without uploading or duplicating, and moves sync and undo
+  ✓ files dropped on the page are uploaded and inserted
+  ✓ pasted pictures (screenshots) are uploaded and inserted
+  ✓ uploads that fail tell the user and leave the text alone
+  ✓ media survive an export to Markdown (and parse back into blocks)
+  ✓ view-only users can read but not edit or upload
+
+rich-text editor (UI): ALL PASSED
+(node:52136) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+shell, dialogs and exports (UI)
+  ✓ New menu lists all five kinds, creates the chosen one and closes
+  ✓ document list: select, star, delete, collapse to a rail and expand again
+  ✓ document cards label shared and personal access for owners and recipients
+  ✓ trash view: restore and delete forever
+  ✓ sidebar: every section is there and switches the view
+  ✓ right panel: shows people and sync activity
+  ✓ Collaborators panel: renders remote peer as Online and displays 2 Active
+  ✓ Share dialog: lists people, invites by email, removes access, explains problems
+  ✓ History dialog: create a snapshot and restore it (with confirmation)
+  ✓ header: edit the title, Share and History buttons open their dialogs, Focus button works
+  ✓ export menu offers the right formats for each kind of document
+  ✓ export a document: Markdown, plain text and Word contain what was typed (and its picture)
+  ✓ export a code workspace as ZIP (text files + downloaded pictures)
+  ✓ export a presentation as .pptx and read it back
+  ✓ export a spreadsheet as .xlsx (all sheets) and .csv (current sheet)
+
+shell, dialogs and exports (UI): ALL PASSED
+the app page (UI)
+  ✓ the full app shows activity beyond eight entries and loads older history
+  ✓ failed creation keeps the local document and retry queue
+  ✓ loads the signed-in user's documents of every kind
+  ✓ sections filter by kind: Code, Presentations, Spreadsheets, Quick Notes
+  ✓ search looks inside titles and content
+  ✓ the document list can be hidden and shown again (more room for the editor)
+  ✓ drag the divider to resize the list; the width is remembered; double-click resets
+  ✓ New → each kind opens the right editor right away
+  ✓ Focus mode hides sidebar, list and right panel — and Exit focus brings them back
+  ✓ star, delete to Trash, see it there, restore it
+  ✓ document sharing badges update immediately when access is removed or added
+  ✓ workspace creation uses an accessible app dialog with cancel, errors and retry
+  ✓ workspace renaming pre-fills the current name, retries failures, and keeps documents and cached assignments
+  ✓ workspace deletion confirms, handles failures, and preserves documents
+  ✓ compact workspace drawers keep the editor mounted, close on selection and restore desktop panels
+
+the app page (UI): ALL PASSED
+per-document chat (UI)
+(node:27692) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓ renders history and pagination (Load older)
+  ✓ sending clears input; Enter sends; Shift+Enter does not
+  ✓ delivery states (sending, failed, Retry) and offline notice
+  ✓ live message delivery and mark-read
+  ✓ edit own message and owner delete permission
+  ✓ typing indicator
+  ✓ clickable links are safe (http/https, noopener noreferrer)
+  ✓ DocumentMetaPanel tab bar and unread badge
+  ✓ No middle chat button in DocumentEditor; DocumentMetaPanel chat works for ALL five document kinds
+  ✓ Collapsed rail chat button expands panel and selects chat tab
+  ✓ Chat message saved into sessionStorage
+  ✓ Page refresh restores chat history from sessionStorage
+  ✓ Tab-session cleanup: cleared sessionStorage yields clean chat
+
+ALL CHAT UI CHECKS PASSED
+document chat (UI)
+
+
+document chat (UI): ALL PASSED
+offline session restore and reconnect
+  ✓ online first run: server validates, identity is stored (non-secret) and docs are cached
+  ✓ OFFLINE RESTART: user and cached workspace open with no server; no remote operation is attempted
+  ✓ offline-restored identity cannot be used for remote operations (even profile edits)
+  ✓ offline: opening a cached document does not open a sync socket
+  ✓ RECONNECT: the 'online' event revalidates, lifts the offline state and syncs
+  ✓ server reachable but erroring (502): still treated as offline, not as logged out
+  ✓ ACCOUNT SWITCH: a different account on reconnect replaces state; the old account's cache is untouched
+  ✓ LIVE EXPIRY: retain the account workspace, block remote calls and offer explicit sign-in
+  ✓ EXPIRED SESSION on reconnect: identity cleared, user sent to login, pending changes kept
+  ✓ no stored identity + no server: nothing is restored (redirect to login)
+  ✓ tampered or malformed identity records are ignored
+  ✓ LOGOUT while offline: local session ends at once, the server logout is finished later, nobody is restored
+  ✓ online login/signup responses are accepted without a token field
+
+offline session restore and reconnect: ALL PASSED
+Avatar picker and transport
+  ✓ four characters, default selection, keyboard focus and dismissal
+  ✓ preset persists in user context and offline identity; errors keep the picker open
+  ✓ default avatar restores the preset and picture uploads are absent
+  ✓ offline identity disables choices and blocks binary uploads before network calls
+  ✓ binary requests use existing HTTP errors, session expiry and timeout handling
+
+Avatar picker and transport: ALL PASSED
+Profile settings
+  ✓ redesigned settings sections and labeled fields retain all account controls
+  ✓ profile save failures preserve drafts, retry updates the profile, duplicate saves are disabled
+  ✓ avatar dialog preserves draft fields and theme choices remain interactive
+  ✓ clearing local data still requires the custom confirmation and cancellation is safe
+
+Profile settings: ALL PASSED
