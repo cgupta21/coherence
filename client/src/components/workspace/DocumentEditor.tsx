@@ -167,6 +167,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const handleRemoveTag = (tag: string) => setTagList(shownTags.filter((t) => t !== tag));
 
   const handleSave = () => {
+    if (status === "oversized") {
+      onTriggerToast("Sync size limit reached. Export your local draft, reduce it, then choose Retry sync.");
+      return;
+    }
     if (status === "blocked") {
       onTriggerToast("Code sync is blocked. Export the local project ZIP to keep a separate copy.");
       return;
@@ -241,6 +245,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
     syncing: { text: "Syncing…", color: "#D8C7A5", Icon: RefreshCw },
     synced: { text: "Synced", color: "#7A8B6F", Icon: CheckCircle2 },
     blocked: { text: "Code sync blocked", color: "#B86B3C", Icon: CloudOff },
+    oversized: { text: "Sync size limit — export local changes", color: "#B86B3C", Icon: CloudOff },
     "auth-required": { text: "Session expired — sign in to sync local changes", color: "#B86B3C", Icon: CloudOff },
   }[bound ? status : "connecting"];
 
@@ -374,6 +379,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 xl:gap-2">
+          {bound && status === "oversized" && (
+            <button className={topButton} title="Retry after reducing the local document" onClick={() => {
+              if (!provider?.retryAfterSizeReduction()) onTriggerToast("Still too large to sync. Export or reduce your local draft.");
+            }}>Retry sync</button>
+          )}
           <button onClick={handleSave} className={topButton} title="Save status">
             <Save className="h-3.5 w-3.5 text-[#B86B3C]" />
             <span className="hidden 2xl:inline">Save</span>

@@ -22,8 +22,9 @@ import { shutdown } from "./shutdown";
 const asNumber = (value: string) => Number(value);
 
 export interface Queryable {
-  /** Run a query and return all rows. */
-  query<T = any>(sql: string, params?: unknown[]): Promise<T[]>;
+  /** Run a query and return all rows. PostgreSQL supports an execution deadline;
+   * embedded PGlite cannot interrupt a native read and uses the sweep retirement budget. */
+  query<T = any>(sql: string, params?: unknown[], options?: { timeoutMs: number }): Promise<T[]>;
   /** Run a query and return the first row (or null). */
   get<T = any>(sql: string, params?: unknown[]): Promise<T | null>;
   /** Run a write and return the number of affected rows. */
@@ -35,6 +36,10 @@ export interface Queryable {
 const schemaSql = readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8");
 let closeConnection: () => Promise<void> = async () => {};
 export const closeDatabase = () => closeConnection();
+let poolSnapshot = (): { total: number | null; idle: number | null; waiting: number | null } => ({ total: null, idle: null, waiting: null });
+const deadlineStats = { operations: 0, statements: 0 };
+/** Aggregate internal pool state; contains no SQL, addresses or credentials. */
+export const databaseDiagnostics = () => ({ engine: dbEngine, pool: poolSnapshot(), deadlines: { ...deadlineStats } });
 
 async function createPostgres(connectionString: string): Promise<Queryable> {
   const enabled = guardEnabled(process.env);
@@ -58,6 +63,7 @@ async function createPostgres(connectionString: string): Promise<Queryable> {
   pool.on("error", (err) => {
     console.error("[db] idle PostgreSQL client error (connection will be replaced):", err.message);
   });
+  poolSnapshot = () => ({ total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount });
 
   const lockNeedsSsl = process.env.PGSSL === "true" || /sslmode=(require|verify-ca|verify-full)/i.test(lockConnectionString ?? "");
   const lockPool = lockConnectionString ? new pg.Pool({
@@ -95,9 +101,32 @@ async function createPostgres(connectionString: string): Promise<Queryable> {
   }
 
   return {
-    async query<T>(sql: string, params: unknown[] = []) {
-      const result = await pool.query(sql, normalizeParams(params));
-      return result.rows as T[];
+    async query<T>(sql: string, params: unknown[] = [], options?: { timeoutMs: number }) {
+      if (!options) return (await pool.query(sql, normalizeParams(params))).rows as T[];
+      if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0 || options.timeoutMs > 2_147_483_647) throw new Error("Invalid query deadline");
+      const timeoutMs = Math.ceil(options.timeoutMs);
+      const client = await pool.connect();
+      let failure: Error | undefined;
+      deadlineStats.operations++;
+      // A short transaction keeps SET LOCAL and the read on the same backend even
+      // through a transaction pooler. COMMIT restores its previous setting. Bound
+      // execution and caller wait; failure destroys the connection/transaction.
+      const query = async (text: string, values: unknown[] = []) => {
+        deadlineStats.statements++;
+        // Installed pg supports per-query query_timeout; its QueryConfig types lag it.
+        const config = { text, values, query_timeout: timeoutMs };
+        return client.query(config);
+      };
+      try {
+        await query("BEGIN");
+        await query(`SET LOCAL statement_timeout = '${timeoutMs}ms'`);
+        const result = await query(sql, normalizeParams(params));
+        await query("COMMIT");
+        return result.rows as T[];
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error("Database deadline operation failed");
+        throw error;
+      } finally { client.release(failure); }
     },
     async get<T>(sql: string, params: unknown[] = []) {
       const result = await pool.query(sql, normalizeParams(params));

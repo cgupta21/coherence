@@ -6,6 +6,7 @@ import { consumeWsTicket } from "./ticket";
 import { shutdown } from "./shutdown";
 import { CODE_FORMAT, CODE_FORMAT_CLOSE } from "./codeWorkspace";
 import { sessionFresh, type Session } from "./session";
+import { MAX_SYNC_FRAME_BYTES } from "./syncLimits";
 
 const PORT = Number(process.env.PORT ?? 4000);
 let retired = false;
@@ -130,8 +131,8 @@ const server = Bun.serve<ConnData>({
     return shutdown.track(handleRequest(req, srv));
   },
   websocket: {
-    maxPayloadLength: 16 * 1024 * 1024,
-    backpressureLimit: 16 * 1024 * 1024,
+    maxPayloadLength: MAX_SYNC_FRAME_BYTES,
+    backpressureLimit: MAX_SYNC_FRAME_BYTES,
     closeOnBackpressureLimit: true,
     idleTimeout: 60,
     sendPings: true,

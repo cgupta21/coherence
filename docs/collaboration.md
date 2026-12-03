@@ -1,5 +1,13 @@
 # Collaboration reliability audit
 
+Phase 04A adds batched authorization reads, bounded query/retirement behavior,
+linear sheet-preview assembly, projection-failure fence cleanup and explicit
+oversized-state recovery. The existing full-state saver, revision-specific ACKs,
+session enforcement and single-owner handover remain. See
+[performance and limits](performance.md) and the
+[Phase 04A measurements](audit/PHASE-04A-REPORT.md) for separate server-function,
+real-wire and sustained browser evidence and their limits.
+
 This change preserves Next.js, Bun, PostgreSQL, TipTap/CodeMirror and Yjs.
 Verification uses ten isolated Chromium browser contexts, ten authenticated
 users, the real application, real WebSockets and a persistent test PGlite

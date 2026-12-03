@@ -1,5 +1,18 @@
 # Local verification and failure evidence
 
+Phase 04A performance commands are separate from the 24-command full regression
+workflow. See [performance](performance.md) for fresh-database micro repetitions,
+real PostgreSQL deadline/stall probes, exploratory protocol clients and a 15-minute
+ten-browser lifecycle soak. Do not run those resource-intensive measurements
+alongside builds or other browser lanes. Performance fixtures and the metrics
+preload are explicit standalone tools; `performance-regression.test.ts` runs in
+the ordinary backend suite. Preserve failed/interrupted attempts with fresh labels.
+The separate memory probe checks that retired collaboration objects stay bounded
+and that any retained prior core is destroyed; it does not certify zero retention
+or a leak-free whole browser UI. Its failed strict-zero diagnostics are retained
+with Phase 04A evidence. The physical-disconnect probe terminates only the active
+authorization connection found in its own fresh loopback database.
+
 Use the installed, locked Bun/Node/npm versions recorded in the audit reports.
 Install separately in client and server with `bun install --frozen-lockfile
 --ignore-scripts`; client npm compatibility uses `npm ci --ignore-scripts` in a

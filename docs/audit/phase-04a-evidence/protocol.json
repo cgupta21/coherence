@@ -1,0 +1,981 @@
+{
+  "initialProbeInstrumentationLimitation": true,
+  "initial": {
+    "complete": true,
+    "results": [
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 20,
+        "initialEncodedBytes": 102332,
+        "outboundDelayShimMs": 0,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 40.95390000000043,
+          "p95": 64.05759999999987,
+          "p99": 64.05759999999987
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 826.8787000000002,
+          "p95": 842.0005999999998,
+          "p99": 842.0005999999998
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 807.9397999999992,
+          "p95": 814.2606000000001,
+          "p99": 814.2606000000001
+        },
+        "throughputEditsPerSecond": 24.036896828927578,
+        "sentMessages": 380,
+        "receivedMessages": 4289,
+        "sentBytes": 6048,
+        "receivedBytes": 2591556,
+        "connectionAttempts": 20,
+        "unexpectedCloses": [
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005
+        ],
+        "adminProbes": 128,
+        "serverBefore": {
+          "at": 1796232092005,
+          "pid": 48812,
+          "memory": {
+            "rss": 69079040,
+            "heapTotal": 5798912,
+            "heapUsed": 5502467,
+            "external": 5470812,
+            "arrayBuffers": 3196077
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 1,
+            "loadingRooms": 0,
+            "connections": 20,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 357,
+            "writes": 0,
+            "writeBytes": 0,
+            "queryMs": 2154.6098999999986,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 1.414699999999982
+          }
+        },
+        "serverAfter": {
+          "at": 1796232096516,
+          "pid": 48812,
+          "memory": {
+            "rss": 64372736,
+            "heapTotal": 5438464,
+            "heapUsed": 6308557,
+            "external": 4056425,
+            "arrayBuffers": 1528779
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 1,
+            "loadingRooms": 0,
+            "connections": 20,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 382,
+            "writes": 5,
+            "writeBytes": 517400,
+            "queryMs": 2414.8207999999995,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 1.558400000000006
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 10,
+        "initialEncodedBytes": 5242813,
+        "outboundDelayShimMs": 0,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 41.935599999999795,
+          "p95": 50.388600000000224,
+          "p99": 50.388600000000224
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 930.0239999999994,
+          "p95": 937.3083999999999,
+          "p99": 937.3083999999999
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 977.9825999999994,
+          "p95": 1005.8865999999998,
+          "p99": 1005.8865999999998
+        },
+        "throughputEditsPerSecond": 10.822602182139633,
+        "sentMessages": 190,
+        "receivedMessages": 1094,
+        "sentBytes": 3050,
+        "receivedBytes": 52564106,
+        "connectionAttempts": 10,
+        "unexpectedCloses": [
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005
+        ],
+        "adminProbes": 72,
+        "serverBefore": {
+          "at": 1796232097018,
+          "pid": 48812,
+          "memory": {
+            "rss": 65384448,
+            "heapTotal": 5620736,
+            "heapUsed": 6308557,
+            "external": 4131041,
+            "arrayBuffers": 1598595
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 8,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 1,
+            "loadingRooms": 1,
+            "connections": 0,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 454,
+            "writes": 5,
+            "writeBytes": 517400,
+            "queryMs": 2466.395899999995,
+            "activeQueries": 2,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 1.558400000000006
+          }
+        },
+        "serverAfter": {
+          "at": 1796232102524,
+          "pid": 48812,
+          "memory": {
+            "rss": 69193728,
+            "heapTotal": 4605952,
+            "heapUsed": 11207217,
+            "external": 8586801,
+            "arrayBuffers": 32002
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 2,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 574,
+            "writes": 10,
+            "writeBytes": 26734365,
+            "queryMs": 3534.1413999999995,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 23.114800000000287
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 10,
+        "initialEncodedBytes": 102332,
+        "outboundDelayShimMs": 25,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 63.40859999999884,
+          "p95": 64.02709999999934,
+          "p99": 64.02709999999934
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 870.8293000000012,
+          "p95": 874.1888999999992,
+          "p99": 874.1888999999992
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 840.1085999999996,
+          "p95": 840.7582999999995,
+          "p99": 840.7582999999995
+        },
+        "throughputEditsPerSecond": 11.532750254395179,
+        "sentMessages": 190,
+        "receivedMessages": 1130,
+        "sentBytes": 3050,
+        "receivedBytes": 1159420,
+        "connectionAttempts": 10,
+        "unexpectedCloses": [
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005,
+          1005
+        ],
+        "adminProbes": 130,
+        "serverBefore": {
+          "at": 1796232103024,
+          "pid": 48812,
+          "memory": {
+            "rss": 70766592,
+            "heapTotal": 5364736,
+            "heapUsed": 11207217,
+            "external": 8776033,
+            "arrayBuffers": 216434
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 8,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 3,
+            "loadingRooms": 0,
+            "connections": 2,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 669,
+            "writes": 10,
+            "writeBytes": 26734365,
+            "queryMs": 3601.92210000001,
+            "activeQueries": 2,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 23.114800000000287
+          }
+        },
+        "serverAfter": {
+          "at": 1796232108032,
+          "pid": 48812,
+          "memory": {
+            "rss": 69943296,
+            "heapTotal": 5169152,
+            "heapUsed": 12079806,
+            "external": 9898668,
+            "arrayBuffers": 805915
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 3,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 766,
+            "writes": 15,
+            "writeBytes": 27248925,
+            "queryMs": 3694.215700000016,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 23.114800000000287
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "oversized-raw-frame",
+        "closeCode": 1009,
+        "successfulAck": false,
+        "persistedUnchanged": true
+      },
+      {
+        "kind": "oversized-stored-full-state",
+        "status": "oversized",
+        "attempts": 1,
+        "pendingLocal": true,
+        "draftRetained": true
+      }
+    ],
+    "cleanup": {
+      "at": 1796232145101,
+      "pid": 48812,
+      "memory": {
+        "rss": 82792448,
+        "heapTotal": 4593664,
+        "heapUsed": 27800651,
+        "external": 25243755,
+        "arrayBuffers": 32354
+      },
+      "database": {
+        "engine": "postgres",
+        "pool": {
+          "total": 0,
+          "idle": 0,
+          "waiting": 0
+        },
+        "deadlines": {
+          "operations": 0,
+          "statements": 0
+        }
+      },
+      "sync": {
+        "rooms": 0,
+        "loadingRooms": 0,
+        "connections": 0,
+        "pendingFences": 0,
+        "dirtyRooms": 0,
+        "revalidation": {
+          "sweeps": 1,
+          "coalesced": 0,
+          "queries": 0,
+          "failures": 0,
+          "overruns": 0,
+          "lastMs": 0.11040000000139116,
+          "running": false,
+          "unavailable": false
+        }
+      },
+      "counts": {
+        "queries": 795,
+        "writes": 15,
+        "writeBytes": 27248925,
+        "queryMs": 3794.4594000000225,
+        "activeQueries": 0,
+        "maxActiveQueries": 20,
+        "eventLoopLagMaxMs": 23.114800000000287
+      }
+    }
+  },
+  "final": {
+    "complete": true,
+    "results": [
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 20,
+        "initialEncodedBytes": 102332,
+        "outboundDelayShimMs": 0,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 60.017599999999675,
+          "p95": 65.15779999999995,
+          "p99": 65.15779999999995
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 838.0075000000002,
+          "p95": 843.4586000000008,
+          "p99": 843.4586000000008
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 838.0183999999999,
+          "p95": 842.0042000000003,
+          "p99": 842.0042000000003
+        },
+        "throughputEditsPerSecond": 23.826181714282338,
+        "sentMessages": 380,
+        "receivedMessages": 4289,
+        "sentBytes": 6059,
+        "receivedBytes": 2591771,
+        "counterScope": "wire counters include handshake and measured bursts; SQL deltas start after handshake settles",
+        "connectionAttempts": 20,
+        "unexpectedCloses": [],
+        "adminProbes": 129,
+        "serverBefore": {
+          "at": 1796280463397,
+          "pid": 11132,
+          "memory": {
+            "rss": 60436480,
+            "heapTotal": 5602304,
+            "heapUsed": 6201886,
+            "external": 3561086,
+            "arrayBuffers": 1059291
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 1,
+            "loadingRooms": 0,
+            "connections": 20,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 357,
+            "writes": 0,
+            "writeBytes": 0,
+            "queryMs": 2512.721599999999,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 1.4822000000000344
+          }
+        },
+        "serverAfter": {
+          "at": 1796280468406,
+          "pid": 11132,
+          "memory": {
+            "rss": 62500864,
+            "heapTotal": 5750784,
+            "heapUsed": 6617568,
+            "external": 3789504,
+            "arrayBuffers": 1061176
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 1,
+            "loadingRooms": 0,
+            "connections": 20,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 382,
+            "writes": 5,
+            "writeBytes": 517405,
+            "queryMs": 2826.7735999999977,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 20.568199999999933
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 10,
+        "initialEncodedBytes": 5242810,
+        "outboundDelayShimMs": 0,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 42.902500000000146,
+          "p95": 45.603000000000975,
+          "p99": 45.603000000000975
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 963.1876000000011,
+          "p95": 979.7299999999996,
+          "p99": 979.7299999999996
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 978.1864000000005,
+          "p95": 1056.8372,
+          "p99": 1056.8372
+        },
+        "throughputEditsPerSecond": 10.541226409710358,
+        "sentMessages": 190,
+        "receivedMessages": 1094,
+        "sentBytes": 3040,
+        "receivedBytes": 52563976,
+        "counterScope": "wire counters include handshake and measured bursts; SQL deltas start after handshake settles",
+        "connectionAttempts": 10,
+        "unexpectedCloses": [],
+        "adminProbes": 69,
+        "serverBefore": {
+          "at": 1796280469409,
+          "pid": 11132,
+          "memory": {
+            "rss": 73170944,
+            "heapTotal": 4968448,
+            "heapUsed": 26811186,
+            "external": 24204450,
+            "arrayBuffers": 10518225
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 2,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 559,
+            "writes": 5,
+            "writeBytes": 517405,
+            "queryMs": 3825.278199999998,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 79.0680999999995
+          }
+        },
+        "serverAfter": {
+          "at": 1796280474916,
+          "pid": 11132,
+          "memory": {
+            "rss": 119877632,
+            "heapTotal": 4902912,
+            "heapUsed": 62797777,
+            "external": 60150209,
+            "arrayBuffers": 26251233
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 2,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 574,
+            "writes": 10,
+            "writeBytes": 26734305,
+            "queryMs": 4425.3195,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 79.0680999999995
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "real-WebSocket-SyncProvider-no-rendering",
+        "clients": 10,
+        "initialEncodedBytes": 102332,
+        "outboundDelayShimMs": 25,
+        "samples": 5,
+        "observationMs": {
+          "samples": 5,
+          "p50": 62.17669999999998,
+          "p95": 64.77869999999893,
+          "p99": 64.77869999999893
+        },
+        "durableAckMs": {
+          "samples": 5,
+          "p50": 868.1832000000013,
+          "p95": 875.2157000000007,
+          "p99": 875.2157000000007
+        },
+        "postgresVisibilityMs": {
+          "samples": 5,
+          "p50": 843.197699999997,
+          "p95": 870.5338000000011,
+          "p99": 870.5338000000011
+        },
+        "throughputEditsPerSecond": 11.513876224264703,
+        "sentMessages": 190,
+        "receivedMessages": 1130,
+        "sentBytes": 3050,
+        "receivedBytes": 1159420,
+        "counterScope": "wire counters include handshake and measured bursts; SQL deltas start after handshake settles",
+        "connectionAttempts": 10,
+        "unexpectedCloses": [],
+        "adminProbes": 131,
+        "serverBefore": {
+          "at": 1796280475918,
+          "pid": 11132,
+          "memory": {
+            "rss": 73809920,
+            "heapTotal": 6132736,
+            "heapUsed": 11410529,
+            "external": 8748865,
+            "arrayBuffers": 32354
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 3,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 751,
+            "writes": 10,
+            "writeBytes": 26734305,
+            "queryMs": 4629.836199999998,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 79.0680999999995
+          }
+        },
+        "serverAfter": {
+          "at": 1796280480928,
+          "pid": 11132,
+          "memory": {
+            "rss": 69222400,
+            "heapTotal": 5428224,
+            "heapUsed": 11519793,
+            "external": 9355847,
+            "arrayBuffers": 601077
+          },
+          "database": {
+            "engine": "postgres",
+            "pool": {
+              "total": 10,
+              "idle": 10,
+              "waiting": 0
+            },
+            "deadlines": {
+              "operations": 0,
+              "statements": 0
+            }
+          },
+          "sync": {
+            "rooms": 3,
+            "loadingRooms": 0,
+            "connections": 10,
+            "pendingFences": 0,
+            "dirtyRooms": 0,
+            "revalidation": {
+              "sweeps": 0,
+              "coalesced": 0,
+              "queries": 0,
+              "failures": 0,
+              "overruns": 0,
+              "lastMs": 0,
+              "running": false,
+              "unavailable": false
+            }
+          },
+          "counts": {
+            "queries": 766,
+            "writes": 15,
+            "writeBytes": 27248865,
+            "queryMs": 4703.772800000001,
+            "activeQueries": 0,
+            "maxActiveQueries": 20,
+            "eventLoopLagMaxMs": 79.0680999999995
+          }
+        },
+        "converged": true,
+        "independentSqlEqual": true
+      },
+      {
+        "kind": "oversized-raw-frame",
+        "closeCode": 1009,
+        "successfulAck": false,
+        "persistedUnchanged": true
+      },
+      {
+        "kind": "oversized-stored-full-state",
+        "status": "oversized",
+        "attempts": 1,
+        "pendingLocal": true,
+        "draftRetained": true
+      }
+    ],
+    "cleanup": {
+      "at": 1796280517990,
+      "pid": 11132,
+      "memory": {
+        "rss": 81186816,
+        "heapTotal": 4871168,
+        "heapUsed": 27795458,
+        "external": 25240322,
+        "arrayBuffers": 32354
+      },
+      "database": {
+        "engine": "postgres",
+        "pool": {
+          "total": 0,
+          "idle": 0,
+          "waiting": 0
+        },
+        "deadlines": {
+          "operations": 0,
+          "statements": 0
+        }
+      },
+      "sync": {
+        "rooms": 0,
+        "loadingRooms": 0,
+        "connections": 0,
+        "pendingFences": 0,
+        "dirtyRooms": 0,
+        "revalidation": {
+          "sweeps": 1,
+          "coalesced": 0,
+          "queries": 0,
+          "failures": 0,
+          "overruns": 0,
+          "lastMs": 0.046399999999266583,
+          "running": false,
+          "unavailable": false
+        }
+      },
+      "counts": {
+        "queries": 795,
+        "writes": 15,
+        "writeBytes": 27248865,
+        "queryMs": 4811.985799999993,
+        "activeQueries": 0,
+        "maxActiveQueries": 20,
+        "eventLoopLagMaxMs": 79.0680999999995
+      }
+    }
+  }
+}

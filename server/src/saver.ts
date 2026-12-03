@@ -39,6 +39,8 @@ export class SerialSaver<T> {
     return this.dirtySeq > this.savedSeq;
   }
 
+  get pendingFences() { return this.waiters.length; }
+
   /** Record that the document changed and schedule a debounced save. */
   markDirty() {
     this.dirtySeq++;
@@ -76,8 +78,8 @@ export class SerialSaver<T> {
     const run = this.chain.then(async () => {
       if (this.savedSeq >= target) return; // a write that started later already covered this
       const seqAtSnapshot = this.dirtySeq;
-      const snap = this.opts.snapshot();
       try {
+        const snap = this.opts.snapshot();
         await this.opts.write(snap);
       } catch (err) {
         const waiters = this.waiters;

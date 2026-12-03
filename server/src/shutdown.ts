@@ -1,4 +1,4 @@
-export type ShutdownReason = "signal" | "handoff" | "lock-lost";
+export type ShutdownReason = "signal" | "handoff" | "lock-lost" | "authorization-timeout";
 
 /** Remember an early handover request until startup has installed its drain handler. */
 export class ShutdownCoordinator {

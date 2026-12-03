@@ -1,0 +1,6 @@
+/** Standalone real PostgreSQL query deadline and pool recovery probe. */
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+const target=new URL(process.env.TEST_DATABASE_URL||"");assert.equal(target.hostname,"127.0.0.1");assert.match(target.pathname,/^\/coherence_phase04a_/);
+const {db,closeDatabase,databaseDiagnostics}=await import("../src/db");
+try{const start=performance.now();await assert.rejects(db.query("SELECT pg_sleep(2)",[],{timeoutMs:50}));const elapsedMs=performance.now()-start;assert.ok(elapsedMs<1500);const rows=await db.query<{n:number}>("SELECT 1::int AS n",[],{timeoutMs:1000});assert.equal(rows[0].n,1);await Bun.sleep(100);const active=await db.get<{n:number}>("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND state='active' AND query LIKE '%pg_sleep%'");assert.equal(active!.n,0);const setting=await db.get<{statement_timeout:string}>("SHOW statement_timeout");assert.equal(setting!.statement_timeout,"0");const result={timeoutMs:50,blockedQuerySeconds:2,elapsedMs,recovered:true,activeSlowQueriesAfterDeadline:active!.n,sessionTimeoutReset:setting!.statement_timeout,diagnostics:databaseDiagnostics()};writeFileSync(process.env.PERF_OUTPUT!,JSON.stringify(result,null,2));console.log(JSON.stringify(result));}finally{await closeDatabase();}

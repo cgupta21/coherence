@@ -4,6 +4,7 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { CODE_FORMAT_CLOSE } from "../../../../server/src/codeWorkspace";
+import { MAX_SYNC_FRAME_BYTES, MAX_SYNC_PAYLOAD_BYTES } from "../../../../server/src/syncLimits";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
@@ -37,8 +38,9 @@ export interface ChatBroadcastEvent {
  * syncing    – socket open, exchanging missing CRDT updates
  * synced     – local and server state are identical
  * blocked    – this code draft requires a compatible server or manual recovery
+ * oversized  – synchronization exceeded the frame limit; export/reduce and retry explicitly
  */
-export type SyncStatus = "offline" | "connecting" | "syncing" | "synced" | "blocked" | "auth-required";
+export type SyncStatus = "offline" | "connecting" | "syncing" | "synced" | "blocked" | "auth-required" | "oversized";
 export class IncompatibleCodeWorkspace extends Error {}
 export class AuthenticationRequired extends Error {}
 export class CollaborationAccessDenied extends Error {}
@@ -76,6 +78,7 @@ export class SyncProvider {
   private wantConnection = false;
   private forcedOffline = false;
   private blocked = false;
+  private sizeBlocked = false;
   private authenticationRequired = false;
   private retry = 0;
   private failedBeforeOpen = 0;
@@ -166,6 +169,14 @@ export class SyncProvider {
     this.connect();
   }
 
+  /** Explicit retry after reducing/exporting a large local draft. Never discards it. */
+  retryAfterSizeReduction(): boolean {
+    if (!this.sizeBlocked || Y.encodeStateAsUpdate(this.doc).byteLength > MAX_SYNC_PAYLOAD_BYTES) return false;
+    this.sizeBlocked = false;
+    this.connect();
+    return true;
+  }
+
   disconnect() {
     this.wantConnection = false;
     this.closeSocket();
@@ -231,6 +242,7 @@ export class SyncProvider {
   private refreshStatus() {
     if (this.blocked) return this.setStatus("blocked");
     if (this.authenticationRequired) return this.setStatus("auth-required");
+    if (this.sizeBlocked) return this.setStatus("oversized");
     if (this.forcedOffline || !this.browserOnline) return this.setStatus("offline");
     if (!this.ws) return this.setStatus(this.wantConnection ? "connecting" : "offline");
     if (this.ws.readyState === WebSocket.OPEN) {
@@ -242,6 +254,7 @@ export class SyncProvider {
   private synced = false;
 
   private send(msg: Uint8Array) {
+    if (msg.byteLength > MAX_SYNC_FRAME_BYTES) { this.blockOversized(); return; }
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try {
         // Y.Doc retains edits; reconnect and exchange state rather than grow an
@@ -282,7 +295,7 @@ export class SyncProvider {
   }
 
   private async open(immediate = false) {
-    if (this.destroyed || this.blocked || this.authenticationRequired || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
+    if (this.destroyed || this.blocked || this.sizeBlocked || this.authenticationRequired || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
       this.refreshStatus();
       return;
     }
@@ -463,6 +476,7 @@ export class SyncProvider {
         this.blockCodeSync();
         return;
       }
+      if (ev.code === 1009) { this.blockOversized(); return; }
       this.closeSocket();
       if (ev.code === 4401 || ev.code === 4403) {
         this.wantConnection = false;
@@ -495,6 +509,14 @@ export class SyncProvider {
     this.closeSocket();
     this.refreshStatus();
     this.opts.onAuthenticationRequired?.();
+  }
+
+  private blockOversized() {
+    this.sizeBlocked = true;
+    this.pendingLocal = true;
+    this.wantConnection = false;
+    this.closeSocket();
+    this.refreshStatus();
   }
 
   private closeSocket() {

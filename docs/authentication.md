@@ -64,8 +64,17 @@ Membership revocation closes affected sockets. Role changes update active and pe
 connections; stale asynchronous results cannot overwrite newer role notifications.
 A non-overlapping sweep detects database-side changes missed by notifications. Its
 default interval is 30 seconds (`WS_REVALIDATE_MS` overrides it). Each sweep has a
-10-second budget: failures close affected rooms; overruns close all sockets and
-refuse new admission until the outstanding sweep settles. The default expected
+10-second budget: failures close affected batches; overruns close all sockets,
+refuse new admission and request normal instance retirement. Batched reads group
+unique account/document pairs (up to 128), without caching between sweeps. Each
+PostgreSQL read uses a 5-second server execution timeout and client deadline on an
+exclusively checked-out connection and short transaction. `SET LOCAL` is restored
+by commit, including through transaction pooling; failures destroy the connection
+and transaction. The overall budget also includes pool waiting.
+Embedded reads that cannot be interrupted retire through the same fail-closed
+policy. A stuck sweep never silently disables checks on an otherwise serving
+instance. The existing 25-second shutdown deadline still bounds a hung drain.
+The default expected
 detection bound is 40 seconds with a responsive event loop. Natural JWT expiry
 does not wait for the sweep. Checks are not a serializable transaction with external
 database changes or every business mutation; previously accepted operations may finish.

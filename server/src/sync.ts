@@ -14,6 +14,8 @@ import { compatibleCodeUpdate } from "./codeWorkspaceSync";
 import { SerialSaver } from "./saver";
 import { onSessionInvalidated, sessionFresh } from "./session";
 import { AWARENESS_MAX_BYTES, sanitizeAwareness, takeAwarenessToken, type AwarenessBudget } from "./awareness";
+import { shutdown } from "./shutdown";
+import { MAX_SYNC_FRAME_BYTES } from "./syncLimits";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
@@ -227,6 +229,8 @@ class Room {
     return this.saver.whenDurable();
   }
 
+  get pendingFences() { return this.saver.pendingFences; }
+
   /** Fire-and-forget persist that never produces an unhandled rejection. */
   persistQuietly() {
     this.persist().catch(() => {
@@ -368,49 +372,74 @@ export function kickAllForUser(userId: string) {
  */
 let revalidation: Promise<number> | null = null;
 let authorizationUnavailable = false;
+const sweepStats = { sweeps: 0, coalesced: 0, queries: 0, failures: 0, overruns: 0, lastMs: 0 };
+/** Internal aggregate diagnostics only; no public route, content or identifiers. */
+export function synchronizationDiagnostics() {
+  return { rooms: rooms.size, loadingRooms: roomLoads.size, connections: connections.size,
+    pendingFences: [...rooms.values()].reduce((n, room) => n + room.pendingFences, 0),
+    dirtyRooms: [...rooms.values()].filter(room => room.dirty).length,
+    revalidation: { ...sweepStats, running: revalidation !== null, unavailable: authorizationUnavailable } };
+}
 export function revalidateConnections(): Promise<number> {
-  if (revalidation) return revalidation;
+  if (revalidation) { sweepStats.coalesced++; return revalidation; }
+  if (shutdown.reason) return Promise.resolve(0);
   revalidation = sweepConnections().finally(() => { revalidation = null; });
   return revalidation;
 }
 
 async function sweepConnections(): Promise<number> {
+  const started = performance.now();
+  sweepStats.sweeps++;
   let closed = 0;
   let timedOut = false;
+  const close = (c: Conn, code: number, reason: string) => { if (!c.data.closed) { endConnection(c, code, reason); closed++; } };
   const timeout = setTimeout(() => {
     timedOut = authorizationUnavailable = true;
-    for (const c of [...connections]) { endConnection(c, 1011, "Authorization unavailable"); closed++; }
+    sweepStats.overruns++;
+    for (const c of [...connections]) close(c, 1011, "Authorization unavailable");
+    // A driver/embedded read that ignores its own deadline cannot leave an
+    // immortal coalescing guard. Retire fail-closed; the normal drain retains
+    // ownership while accepted writes are flushed, with its existing hard limit.
+    console.error("[ws] authorization sweep exceeded 10000ms; retiring instance");
+    shutdown.request("authorization-timeout");
   }, 10_000);
   timeout.unref?.();
   try {
-  for (const room of [...rooms.values()]) {
-    if (timedOut) break;
-    try {
-      const doc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [room.id]);
-      for (const c of [...room.conns]) {
-        if (timedOut) break;
-        if (!freshConnection(c)) { closed++; continue; }
-        const revision = c.data.authorizationRevision;
-        let reason: string | null = null;
-        const role = !doc || doc.deleted_at ? null : await roleFor(room.id, c.data.userId);
-        if (!role) reason = "access revoked";
-        else {
-          const user = await getUser(c.data.userId);
-          if (!user || user.token_version !== c.data.tokenVersion) reason = "session ended";
-          else if (freshConnection(c) && revision === c.data.authorizationRevision) c.data.role = role;
-        }
-        if (reason) {
-          endConnection(c, reason === "session ended" ? 4401 : 4403, reason);
-          closed++;
-        }
-        freshConnection(c);
-      }
-    } catch {
-      // A failed authorization check must not leave the old grant active.
-      for (const c of [...room.conns]) { endConnection(c, 1011, "Authorization unavailable"); closed++; }
+    const pairs = new Map<string, { doc: string; user: string; sockets: { c: Conn; revision: number | undefined }[] }>();
+    for (const room of rooms.values()) for (const c of [...room.conns]) {
+      if (c.data.opening || !freshConnection(c)) continue; // admission has its own fresh checks
+      const key = JSON.stringify([c.data.docId, c.data.userId]);
+      const pair = pairs.get(key) ?? { doc: c.data.docId, user: c.data.userId, sockets: [] };
+      pair.sockets.push({ c, revision: c.data.authorizationRevision }); pairs.set(key, pair);
     }
-  }
-  } finally { clearTimeout(timeout); authorizationUnavailable = false; }
+    const entries = [...pairs.values()];
+    for (let i = 0; i < entries.length && !timedOut; i += 128) {
+      const batch = entries.slice(i, i + 128);
+      try {
+        sweepStats.queries++;
+        const rows = await db.query<{ doc_id: string; user_id: string; document_id: string | null; deleted_at: number | null; token_version: number | null; role: Role | null }>(
+          `/* authorization sweep */ SELECT p.doc_id,p.user_id,d.id AS document_id,d.deleted_at,u.token_version,
+             CASE WHEN d.owner_id=p.user_id THEN 'owner' ELSE c.role END AS role
+           FROM unnest($1::text[],$2::text[]) AS p(doc_id,user_id)
+           LEFT JOIN documents d ON d.id=p.doc_id
+           LEFT JOIN users u ON u.id=p.user_id
+           LEFT JOIN document_collaborators c ON c.doc_id=p.doc_id AND c.user_id=p.user_id`,
+          [batch.map(p => p.doc), batch.map(p => p.user)], { timeoutMs: 5000 });
+        if (timedOut) break;
+        const byPair = new Map(rows.map(row => [JSON.stringify([row.doc_id, row.user_id]), row]));
+        for (const pair of batch) for (const { c, revision } of pair.sockets) {
+          if (!freshConnection(c)) continue;
+          const row = byPair.get(JSON.stringify([pair.doc, pair.user]));
+          if (!row?.document_id || row.deleted_at || !row.role) close(c, 4403, "access revoked");
+          else if (row.token_version === null || row.token_version !== c.data.tokenVersion) close(c, 4401, "session ended");
+          else if (revision === c.data.authorizationRevision) c.data.role = row.role;
+        }
+      } catch {
+        sweepStats.failures++;
+        for (const pair of batch) for (const { c } of pair.sockets) close(c, 1011, "Authorization unavailable");
+      }
+    }
+  } finally { clearTimeout(timeout); authorizationUnavailable = timedOut; sweepStats.lastMs = performance.now() - started; }
   return closed;
 }
 
@@ -470,7 +499,8 @@ export function releaseIdleRoom(docId: string) {
 function safeSend(c: Conn, msg: Uint8Array) {
   try {
     if (!freshConnection(c)) return;
-    if (c.getBufferedAmount?.() > 16 * 1024 * 1024 || c.sendBinary(msg) === 0) {
+    if (msg.byteLength > MAX_SYNC_FRAME_BYTES) { endConnection(c, 1009, "Synchronization message exceeds limit"); return; }
+    if (c.getBufferedAmount?.() > MAX_SYNC_FRAME_BYTES || c.sendBinary(msg) === 0) {
       c.close(1013, "Slow connection; reconnect to synchronize");
     }
   } catch {
@@ -535,6 +565,7 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
   // passes during the asynchronous saver. Every later frame and send checks again.
   if (!freshConnection(ws)) return;
   if (typeof data === "string") return;
+  if (data.byteLength > MAX_SYNC_FRAME_BYTES) { endConnection(ws, 1009, "Synchronization message exceeds limit"); return; }
   if (ws.data.opening) {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     const size = (ws.data.pendingBytes ?? 0) + bytes.byteLength;

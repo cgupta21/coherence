@@ -43,13 +43,18 @@ export function summarize(doc: Y.Doc, category: string): { text: string; count: 
       if (!(s instanceof Y.Map)) return;
       const data = s.get("cells");
       const parts: string[] = [];
+      let previewLength = 0;
       if (data instanceof Y.Map) {
         const keys = [...data.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
         for (const k of keys) {
           const v = readTextField(data, k);
           if (typeof v === "string" && v !== "") {
             cells++;
-            if (parts.join(" ").length < MAX_INDEX_CHARS / 4) parts.push(`${k}=${v}`);
+            if (previewLength < MAX_INDEX_CHARS / 4) {
+              const part = `${k}=${v}`;
+              previewLength += (parts.length ? 1 : 0) + part.length;
+              parts.push(part);
+            }
           }
         }
       }

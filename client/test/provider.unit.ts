@@ -5,6 +5,7 @@ import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { AuthenticationRequired, IncompatibleCodeWorkspace, SyncProvider } from "../src/lib/sync/SyncProvider";
 import { CODE_FORMAT_CLOSE } from "../../server/src/codeWorkspace";
+import { MAX_SYNC_FRAME_BYTES } from "../../server/src/syncLimits";
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 class Socket {
@@ -186,6 +187,22 @@ async function main() {
     }
     expiredProvider.destroy(); draft.destroy();
   }
-  console.log("Provider stale connections, two-way handshake, durable acknowledgements and pending input: ALL PASSED");
+  {
+    const draft = new Y.Doc(), transports: Socket[] = [];
+    const provider = new SyncProvider(draft, { getUrl: () => "ws://size-fixture", createSocket: () => { const socket = new Socket(); transports.push(socket); return socket as unknown as WebSocket; } });
+    provider.connect(); await tick(); transports[0].open();
+    draft.getText("large").insert(0, "x".repeat(MAX_SYNC_FRAME_BYTES));
+    assert.equal(provider.status, "oversized"); assert.equal(provider.pendingLocal, true);
+    assert.equal(draft.getText("large").length, MAX_SYNC_FRAME_BYTES);
+    assert.ok(transports[0].sent.every(frame => frame.byteLength <= MAX_SYNC_FRAME_BYTES));
+    await tick(600); provider.connect(); await tick(); assert.equal(transports.length, 1, "oversized state does not reconnect repeatedly");
+    assert.equal(provider.retryAfterSizeReduction(), false);
+    draft.getText("large").delete(0, MAX_SYNC_FRAME_BYTES);
+    assert.equal(provider.retryAfterSizeReduction(), true); await tick(); assert.equal(transports.length, 2);
+    transports[1].open(); transports[1].onclose?.({ code: 1009 });
+    assert.equal(provider.status, "oversized");
+    provider.destroy(); draft.destroy();
+  }
+  console.log("Provider stale connections, two-way handshake, durable acknowledgements, size recovery and pending input: ALL PASSED");
 }
 main().catch((error) => { console.error(error); process.exit(1); });

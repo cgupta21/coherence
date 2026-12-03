@@ -169,10 +169,10 @@ describe("verified issuing-session deadlines", () => {
   });
   test("failed authorization sweep fails closed and concurrent sweeps share one operation", async () => {
     const f = await fixture(); await onOpen(f.socket);
-    const original = db.get.bind(db);
-    const mock = spyOn(db, "get").mockImplementation(async (sql, args) => {
-      if (sql === "SELECT deleted_at FROM documents WHERE id = $1" && args?.[0] === f.docId) throw new Error("synthetic outage");
-      return original(sql, args);
+    const original = db.query.bind(db);
+    const mock = spyOn(db, "query").mockImplementation(async (sql, args, options) => {
+      if (sql.includes("authorization sweep")) throw new Error("synthetic outage");
+      return original(sql, args, options);
     });
     try {
       const sweep = revalidateConnections();
@@ -187,10 +187,10 @@ describe("verified issuing-session deadlines", () => {
     let release!: () => void, entered!: () => void;
     const gate = new Promise<void>(r=>{release=r;});
     const waiting = new Promise<void>(r=>{entered=r;});
-    const original = db.get.bind(db);
-    const mock = spyOn(db,"get").mockImplementation(async (sql,args)=>{
-      const row = await original(sql,args);
-      if (sql.startsWith("SELECT id,name,email") && args?.[0] === f.userId) { entered(); await gate; }
+    const original = db.query.bind(db);
+    const mock = spyOn(db,"query").mockImplementation(async (sql,args,options)=>{
+      const row = await original(sql,args,options);
+      if (sql.includes("authorization sweep")) { entered(); await gate; }
       return row;
     });
     try {
