@@ -1,5 +1,32 @@
 # Authentication and collaboration sessions
 
+## Sign-in readiness and feedback
+
+The browser performs a credential-free, no-store `GET /api/health`, through the
+same-origin API rewrite or a configured direct backend base. The backend retains
+`/health` for existing service probes and returns only `ok` at both health paths.
+Concurrent readiness calls share one request; passive calls reuse results for
+30 seconds. The deadline covers response headers and body and defaults to five
+seconds. An explicit connection retry or credential submission forces a fresh
+check. There is no polling loop or external uptime service.
+
+Login/signup distinguish offline, unreachable, unavailable/startup, timeout and
+incorrect-credential states without rendering server internals. Credential
+requests have a 20-second deadline including response-body consumption. A
+synchronous submission guard prevents duplicate requests, and finally clears
+loading on all outcomes. Health success does not authenticate a user or promise
+that a later credential request will succeed. Expected login401 responses stay in
+the form; protected-request401 responses still invoke session-expiry handling.
+
+Forms have persistent associated labels, stable IDs, password-manager autocomplete,
+field-level described errors, visible focus and named password visibility controls.
+Validation focuses the first invalid field. Status and errors have live-region
+semantics; actual screen-reader operation still needs separate verification.
+Password reset is explicitly unavailable. OAuth links and cookie/session policies
+remain unchanged. Expiry keeps account drafts and requires explicit sign-in.
+
+## Existing session policy
+
 Password sign-in and OAuth callbacks issue an HS256 JWT in the HttpOnly
 `coherence_token` cookie. The server verifies its signed subject, token generation
 and expiry. The normal JWT lifetime remains seven days; the cookie can remain for

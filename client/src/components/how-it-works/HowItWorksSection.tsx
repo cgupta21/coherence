@@ -6,20 +6,20 @@ export const HowItWorksSection: React.FC = () => {
     {
       step: "01",
       icon: <HardDriveDownload className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
-      title: "Write locally with zero lag",
-      desc: "Every stroke and change saves instantly to SQLite / IndexedDB in your client environment. No latency, no loading spinners.",
+      title: "Keep account-specific drafts",
+      desc: "The web client retains account-scoped drafts in IndexedDB when storage is available. Local copies are not encrypted; export important work.",
     },
     {
       step: "02",
       icon: <Layers className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
       title: "Conflict-free CRDT sync",
-      desc: "Mathematical conflict resolution merges remote edits automatically without overwriting changes or popping annoying merge alerts.",
+      desc: "Yjs merges authorized concurrent edits. Rejected writes and incompatible or oversized states require recovery rather than a false saved indicator.",
     },
     {
       step: "03",
       icon: <RefreshCw className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
       title: "Background synchronization",
-      desc: "Edit offline without disruption. Once back online, Coherence synchronizes updates automatically using Yjs CRDTs.",
+      desc: "When connection and authorization are available, edits synchronize with PostgreSQL on the server. Synced requires a persistence acknowledgement.",
     },
   ];
 
@@ -33,7 +33,7 @@ export const HowItWorksSection: React.FC = () => {
           Offline by design. Connected by default.
         </h2>
         <p className="mt-3 text-[15px] leading-[1.6] text-[#98958A]">
-          Unlike editors that freeze when network drops, Coherence operates locally and synchronizes updates automatically when reconnected.
+          Local drafts and server saves are separate. Unopened documents and private media are not guaranteed offline.
         </p>
       </div>
 

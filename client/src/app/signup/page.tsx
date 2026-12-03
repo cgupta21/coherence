@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { AuthConnection } from "@/components/common/AuthConnection";
+import { warmServer, readinessMessage } from "@/lib/readiness";
+import { authenticationFeedback } from "@/lib/authFeedback";
 import { API_URL } from "@/lib/config";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { NoiseOverlay } from "@/components/common/NoiseOverlay";
-import { Toast } from "@/components/common/Toast";
 import {
   User,
   Mail,
@@ -30,12 +32,10 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const [feedback, setFeedback] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
 
   const router = useRouter();
   const { user, ready, validated, signup } = useAuth();
@@ -46,37 +46,36 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !email || !password) {
-      showToast("Please fill in all required fields.");
+    if (submitting.current) return;
+    const next: Record<string, string> = {};
+    if (!fullName.trim()) next.name = "Enter your name.";
+    if (!email.trim()) next.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
+    if (password.length < 8) next.password = "Use at least 8 characters.";
+    if (!agreed) next.terms = "Confirm that you have read the terms and privacy information.";
+    setErrors(next); setFeedback("");
+    if (Object.keys(next).length) {
+      setFeedback("Check the highlighted fields.");
+      document.getElementById("signup-" + Object.keys(next)[0])?.focus();
       return;
     }
-    if (password.length < 8) {
-      showToast("Password must be at least 8 characters.");
-      return;
-    }
-    if (!agreed) {
-      showToast("Please agree to the Terms of Service.");
-      return;
-    }
-    setLoading(true);
+    submitting.current = true; setLoading(true);
     try {
-      await signup({ name: fullName, email, password, workspaceName });
-      showToast("Workspace created! Welcome to Coherence.");
+      const connection = await warmServer({ force: true });
+      if (connection.state !== "ready") { setFeedback(readinessMessage(connection.state)); return; }
+      await signup({ name: fullName.trim(), email: email.trim(), password, workspaceName });
       router.replace("/app");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not create the account.");
-      setLoading(false);
-    }
+    } catch (error) { setFeedback(authenticationFeedback(error)); }
+    finally { submitting.current = false; setLoading(false); }
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#101110] text-[#F1EBDD] flex flex-col justify-between selection:bg-[#B86B3C]/30 overflow-x-hidden">
-      <Toast message={toastMessage} />
+    <div className="auth-page relative min-h-screen w-full bg-[#101110] text-[#F1EBDD] flex flex-col justify-between selection:bg-[#B86B3C]/30">
       <NoiseOverlay />
 
       {/* Top Header */}
       <header className="relative z-20 flex items-center justify-between px-6 py-6 max-w-[1360px] mx-auto w-full">
-        <Link href="/" className="inline-block transition-transform hover:opacity-90">
+        <Link href="/" aria-label="Coherence home" className="inline-block transition-transform hover:opacity-90">
           <CoherenceLogo />
         </Link>
         <Link
@@ -95,16 +94,16 @@ export default function SignupPage() {
           <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(241,235,221,0.08)] bg-[#1B1C19]/80 px-3.5 py-1.5 backdrop-blur-md w-fit">
             <span className="h-2 w-2 rounded-full bg-[#B86B3C] animate-pulse" />
             <span className="text-[11px] font-semibold tracking-wider text-[#D8C7A5] sora">
-              START IN 60 SECONDS
+              CREATE YOUR WORKSPACE
             </span>
           </div>
 
           <div>
-            <h1 className="sora text-[38px] xl:text-[44px] font-bold text-[#F1EBDD] leading-[1.05] tracking-[-0.03em]">
-              Start your sovereign workspace.
-            </h1>
+            <p className="sora text-[38px] xl:text-[44px] font-bold text-[#F1EBDD] leading-[1.05] tracking-[-0.03em]">
+              Start your shared workspace.
+            </p>
             <p className="mt-4 text-[15px] leading-[1.65] text-[#98958A]">
-              No credit card required. Free individual plan with unlimited local documents, CRDT revision tracking, and peer sync.
+              Create an account to share documents and retain account-specific drafts on this browser. Storage and synchronization have limits.
             </p>
           </div>
 
@@ -113,7 +112,7 @@ export default function SignupPage() {
               <div className="grid h-6 w-6 place-items-center rounded-full bg-[#7A8B6F]/20 text-[#7A8B6F]">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
-              <span>Unlimited offline documents &amp; kanban boards</span>
+              <span>Documents, notes, code, spreadsheets and slides</span>
             </div>
             <div className="flex items-center gap-3 text-[14px] text-[#D8C7A5]">
               <div className="grid h-6 w-6 place-items-center rounded-full bg-[#7A8B6F]/20 text-[#7A8B6F]">
@@ -131,20 +130,20 @@ export default function SignupPage() {
               <div className="grid h-6 w-6 place-items-center rounded-full bg-[#7A8B6F]/20 text-[#7A8B6F]">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
-              <span>Export to Markdown, HTML &amp; JSON anytime</span>
+              <span>Export formats vary by editor</span>
             </div>
           </div>
 
           <div className="rounded-2xl border border-[rgba(241,235,221,0.08)] bg-[rgba(27,28,25,0.7)] p-4 backdrop-blur-sm flex items-center gap-4">
-            <div className="h-10 w-10 rounded-full bg-[#B86B3C]/20 border border-[#B86B3C]/40 grid place-items-center text-[#B86B3C]">
+            <div className="h-10 w-10 rounded-full bg-[#B86B3C]/20 border border-[#B86B3C]/40 grid place-items-center text-[#D99B6C]">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <div className="text-[13px] font-semibold text-[#F1EBDD] sora">
-                Free Individual Plan
+                Independent Web Project
               </div>
               <div className="text-[12px] text-[#98958A]">
-                Unlimited local documents with CRDT revision tracking.
+                Local drafts and server-acknowledged synchronization.
               </div>
             </div>
           </div>
@@ -152,7 +151,7 @@ export default function SignupPage() {
 
         {/* Right Side: Registration Card */}
         <div className="lg:col-span-7 flex justify-center">
-          <div className="w-full max-w-[500px] rounded-[24px] border border-[rgba(241,235,221,0.09)] bg-[#191A18]/90 p-7 sm:p-9 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl relative overflow-hidden">
+          <div className="w-full max-w-[500px] rounded-[24px] border border-[rgba(241,235,221,0.09)] bg-[#191A18]/90 p-5 sm:p-9 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl relative overflow-hidden">
             {/* Ambient warm corner glow */}
             <div className="pointer-events-none absolute -top-20 -right-20 h-[220px] w-[220px] rounded-full bg-[#7A8B6F]/15 blur-[60px]" />
 
@@ -160,20 +159,19 @@ export default function SignupPage() {
               <span className="text-[10.5px] font-semibold tracking-[2px] text-[#7A8B6F] sora">
                 CREATE ACCOUNT
               </span>
-              <h2 className="sora text-[26px] sm:text-[30px] font-bold text-[#F1EBDD] mt-1.5 tracking-[-0.02em]">
-                Get Started with Coherence
-              </h2>
+              <h1 className="sora text-[26px] sm:text-[30px] font-bold text-[#F1EBDD] mt-1.5 tracking-[-0.02em]">Get Started with Coherence</h1>
               <p className="mt-1.5 text-[13.5px] text-[#98958A]">
                 Already have an account?{" "}
                 <Link
                   href="/login"
-                  className="font-medium text-[#B86B3C] hover:underline"
+                  className="font-medium text-[#D99B6C] hover:underline"
                 >
                   Log in instead
                 </Link>
               </p>
             </div>
 
+            <AuthConnection />
             {/* OAuth Quick Options */}
             <div className="relative z-10 grid grid-cols-2 gap-3 mb-5">
               <a
@@ -221,15 +219,17 @@ export default function SignupPage() {
             </div>
 
             {/* Signup Form */}
-            <form onSubmit={handleSubmit} className="relative z-10 space-y-3.5">
+            <p role="alert" aria-atomic="true" className="relative z-10 mb-3 text-[14px] leading-relaxed text-[#F3C6AA]">{feedback}</p>
+            <p role="status" aria-live="polite" className="sr-only">{loading ? "Creating account…" : ""}</p>
+            <form noValidate aria-busy={loading} onSubmit={handleSubmit} className="relative z-10 space-y-3.5">
               <div>
-                <label className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">
-                  Full Name
-                </label>
+                <label htmlFor="signup-name" className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">Full Name (required)</label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type="text"
+                    id="signup-name" name="name" autoComplete="name"
+                    aria-invalid={!!errors.name} aria-describedby={errors.name ? "signup-name-error" : undefined}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Ada Lovelace"
@@ -237,16 +237,17 @@ export default function SignupPage() {
                     className="w-full rounded-xl border border-[rgba(241,235,221,0.08)] bg-[#131413] pl-10 pr-4 py-2.5 text-[13.5px] text-[#F1EBDD] placeholder-[#98958A]/50 focus:border-[#7A8B6F] focus:outline-none focus:ring-1 focus:ring-[#7A8B6F] transition-colors"
                   />
                 </div>
+                  {errors.name && <p id="signup-name-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.name}</p>}
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">
-                  Work Email
-                </label>
+                <label htmlFor="signup-email" className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">Work Email (required)</label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type="email"
+                    id="signup-email" name="email" autoComplete="email"
+                    aria-invalid={!!errors.email} aria-describedby={errors.email ? "signup-email-error" : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="ada@company.com"
@@ -254,32 +255,34 @@ export default function SignupPage() {
                     className="w-full rounded-xl border border-[rgba(241,235,221,0.08)] bg-[#131413] pl-10 pr-4 py-2.5 text-[13.5px] text-[#F1EBDD] placeholder-[#98958A]/50 focus:border-[#7A8B6F] focus:outline-none focus:ring-1 focus:ring-[#7A8B6F] transition-colors"
                   />
                 </div>
+                  {errors.email && <p id="signup-email-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.email}</p>}
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">
-                  Workspace Name (Optional)
-                </label>
+                <label htmlFor="signup-workspace" className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">Workspace Name (Optional)</label>
                 <div className="relative">
                   <Users className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type="text"
+                    id="signup-workspace" name="workspaceName" autoComplete="off"
+                    aria-invalid={!!errors.workspace} aria-describedby={errors.workspace ? "signup-workspace-error" : undefined}
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
                     placeholder="Acme Studio"
                     className="w-full rounded-xl border border-[rgba(241,235,221,0.08)] bg-[#131413] pl-10 pr-4 py-2.5 text-[13.5px] text-[#F1EBDD] placeholder-[#98958A]/50 focus:border-[#7A8B6F] focus:outline-none focus:ring-1 focus:ring-[#7A8B6F] transition-colors"
                   />
                 </div>
+                  {errors.workspace && <p id="signup-workspace-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.workspace}</p>}
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">
-                  Create Master Password
-                </label>
+                <label htmlFor="signup-password" className="block text-[12px] font-medium text-[#D8C7A5] mb-1 sora">Password (required)</label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type={showPassword ? "text" : "password"}
+                    id="signup-password" name="password" autoComplete="new-password"
+                    aria-invalid={!!errors.password} aria-describedby={errors.password ? "signup-password-error" : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 8 characters"
@@ -289,8 +292,9 @@ export default function SignupPage() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} aria-controls="signup-password"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#98958A] hover:text-[#F1EBDD] transition-colors"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center text-[#98958A] hover:text-[#F1EBDD] transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -299,19 +303,22 @@ export default function SignupPage() {
                     )}
                   </button>
                 </div>
+                  {errors.password && <p id="signup-password-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.password}</p>}
               </div>
 
               <div className="pt-1">
+                {errors.terms && <p id="signup-terms-error" className="mb-2 text-[13px] text-[#F3C6AA]">{errors.terms}</p>}
                 <label className="flex items-start gap-2 cursor-pointer select-none">
                   <input
+                    id="signup-terms" name="terms" aria-invalid={!!errors.terms} aria-describedby={errors.terms ? "signup-terms-error" : undefined}
                     type="checkbox"
                     checked={agreed}
                     onChange={(e) => setAgreed(e.target.checked)}
                     required
-                    className="mt-0.5 h-3.5 w-3.5 rounded border-[rgba(241,235,221,0.2)] bg-[#131413] text-[#B86B3C] accent-[#B86B3C] focus:ring-0"
+                    className="mt-0.5 h-3.5 w-3.5 rounded border-[rgba(241,235,221,0.2)] bg-[#131413] text-[#D99B6C] accent-[#B86B3C] focus:ring-0"
                   />
                   <span className="text-[12px] text-[#98958A] leading-[1.4]">
-                    I have read and agree to the{" "}
+                    I have read the{" "}
                     <Link
                       href="/terms-of-service"
                       className="text-[#D8C7A5] hover:underline"
@@ -325,8 +332,7 @@ export default function SignupPage() {
                     >
                       Privacy Policy
                     </Link>
-                    . I consent to the processing of my personal data as described
-                    in the Privacy Policy.
+                    . Operator contact information and legal review are pending.
                   </span>
                 </label>
               </div>
@@ -337,7 +343,7 @@ export default function SignupPage() {
                 className="mt-2 w-full flex h-[48px] items-center justify-center gap-2 rounded-full bg-[#B86B3C] text-[14px] font-semibold text-[#F1EBDD] shadow-[0_10px_25px_rgba(184,107,60,0.28)] hover:bg-[#a75f35] transition-all disabled:opacity-60 sora"
               >
                 {loading ? (
-                  <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <><span aria-hidden="true" className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Creating account…</>
                 ) : (
                   <>
                     Create Workspace
@@ -349,7 +355,7 @@ export default function SignupPage() {
 
             <div className="relative z-10 mt-5 pt-4 border-t border-[rgba(241,235,221,0.06)] flex items-center justify-center gap-2 text-[11px] text-[#98958A]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#7A8B6F]" />
-              <span>Zero telemetry on content • Sovereign database ownership</span>
+              <span>Local drafts are not encrypted • Access is server-authorized</span>
             </div>
           </div>
         </div>
@@ -357,7 +363,7 @@ export default function SignupPage() {
 
       {/* Bottom Footer Note */}
       <footer className="relative z-10 py-4 text-center text-[12px] text-[#98958A]">
-        © 2026 Coherence Inc. Engineered for local speed &amp; collaborative synchrony.
+        Coherence · Independent software project
       </footer>
     </div>
   );

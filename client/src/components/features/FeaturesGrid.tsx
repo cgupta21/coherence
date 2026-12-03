@@ -12,7 +12,7 @@ export const FeaturesGrid: React.FC = () => {
           Local resilience
         </span>
         <h2 className="sora text-[28px] sm:text-[32px] font-semibold text-[#F1EBDD] mt-2 tracking-[-0.02em]">
-          Engineered for focus and instant response
+          Designed for focused collaborative work
         </h2>
       </div>
 

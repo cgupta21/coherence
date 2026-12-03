@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { api, ApiError, warmServer } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { AuthConnection } from "@/components/common/AuthConnection";
+import { warmServer, readinessMessage } from "@/lib/readiness";
+import { authenticationFeedback } from "@/lib/authFeedback";
 import { API_URL } from "@/lib/config";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { NoiseOverlay } from "@/components/common/NoiseOverlay";
-import { Toast } from "@/components/common/Toast";
 import {
   Mail,
   Lock,
@@ -26,92 +28,50 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
+  const submitting = useRef(false);
+  const [feedback, setFeedback] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const router = useRouter();
   const { user, ready, validated, login } = useAuth();
-
-  // warm up the server on cold starts
+  useEffect(() => { if (ready && user && validated) router.replace("/app"); }, [ready, user, validated, router]);
   useEffect(() => {
-    warmServer();
-  }, []);
-
-  // already signed in -> straight to the workspace
-  useEffect(() => {
-    // only a server-validated session skips the form (an offline-restored profile does not)
-    if (ready && user && validated) router.replace("/app");
-  }, [ready, user, validated, router]);
-
-  // check for OAuth callback token, error or session expired
-  useEffect(() => {
-    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const expired = params.get("expired");
-    if (expired) {
-      showToast("Your session expired, please sign in again");
-    }
-    const err = params.get("error");
-    if (err) {
-      showToast(err);
-      return;
-    }
-    const token = params.get("token");
-    if (token) {
-      // Token is delivered via HttpOnly cookie by the server; just load user profile.
-      api
-        .me()
-        .then(({ user: u }) => {
-          showToast(`Welcome back, ${u.name}!`);
-          router.replace("/app");
-        })
-        .catch((e) => {
-          showToast(e instanceof Error ? e.message : "OAuth sign-in failed");
-        });
-    }
+    if (params.has("expired")) setFeedback("Your session expired. Sign in again to synchronize your account’s retained drafts.");
+    if (params.has("error")) setFeedback("The sign-in provider could not complete authentication. Retry or use email sign-in.");
+    if (params.has("token")) void api.me().then(() => router.replace("/app")).catch(() => setFeedback("Sign-in could not be confirmed. Retry or use email sign-in."));
   }, [router]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      showToast("Please fill in all fields.");
-      return;
-    }
-    setLoading(true);
+    if (submitting.current) return;
+    const next: Record<string, string> = {};
+    if (!email.trim()) next.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter a valid email address.";
+    if (!password) next.password = "Enter your password.";
+    setErrors(next); setFeedback("");
+    if (Object.keys(next).length) { setFeedback("Check the highlighted fields."); document.getElementById("login-" + Object.keys(next)[0])?.focus(); return; }
+    submitting.current = true; setLoading(true);
     try {
-      await login(email, password);
-      try {
-        await api.me();
-        showToast("Logged in successfully! Redirecting...");
-        router.replace("/app");
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          showToast("Your browser blocked the sign-in session. Please allow cookies for this site");
-        } else {
-          throw err;
-        }
+      const connection = await warmServer({ force: true });
+      if (connection.state !== "ready") { setFeedback(readinessMessage(connection.state)); return; }
+      await login(email.trim(), password);
+      try { await api.me(); } catch (error) {
+        if (error instanceof ApiError && error.status === 401) { setFeedback("Your browser did not retain the sign-in session. Allow cookies for this site, then retry."); return; }
+        throw error;
       }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not log in.");
-    } finally {
-      setLoading(false);
-    }
+      router.replace("/app");
+    } catch (error) { setFeedback(authenticationFeedback(error)); }
+    finally { submitting.current = false; setLoading(false); }
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#101110] text-[#F1EBDD] flex flex-col justify-between selection:bg-[#B86B3C]/30 overflow-x-hidden">
-      <Toast message={toastMessage} />
+    <div className="auth-page relative min-h-screen w-full bg-[#101110] text-[#F1EBDD] flex flex-col justify-between selection:bg-[#B86B3C]/30">
       <NoiseOverlay />
 
       {/* Top Header */}
       <header className="relative z-20 flex items-center justify-between px-6 py-6 max-w-[1360px] mx-auto w-full">
-        <Link href="/" className="inline-block transition-transform hover:opacity-90">
+        <Link href="/" aria-label="Coherence home" className="inline-block transition-transform hover:opacity-90">
           <CoherenceLogo />
         </Link>
         <Link
@@ -135,25 +95,25 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <h1 className="sora text-[38px] xl:text-[44px] font-bold text-[#F1EBDD] leading-[1.05] tracking-[-0.03em]">
+            <p className="sora text-[38px] xl:text-[44px] font-bold text-[#F1EBDD] leading-[1.05] tracking-[-0.03em]">
               Welcome back to your workspace.
-            </h1>
+            </p>
             <p className="mt-4 text-[15px] leading-[1.65] text-[#98958A]">
-              Unlock encrypted client vaults, resume offline sessions, and synchronize flawlessly across every team member.
+              Open your workspace and recover account-specific drafts retained on this browser. Synchronization requires a valid session and document access.
             </p>
           </div>
 
           <div className="space-y-4 pt-2">
             <div className="flex items-start gap-3.5 rounded-2xl border border-[rgba(241,235,221,0.06)] bg-[rgba(27,28,25,0.6)] p-4 backdrop-blur-sm">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#B86B3C]/15 text-[#B86B3C]">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#B86B3C]/15 text-[#D99B6C]">
                 <KeyRound className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="sora text-[14px] font-semibold text-[#F1EBDD]">
+                <p className="sora text-[14px] font-semibold text-[#F1EBDD]">
                   Secure Authentication
-                </h4>
+                </p>
                 <p className="text-[12.5px] text-[#98958A] mt-0.5 leading-[1.5]">
-                  Passwords are hashed with Argon2id before storage. Session tokens use TLS in transit.
+                  Passwords are hashed before storage. Browser session credentials use HttpOnly cookies.
                 </p>
               </div>
             </div>
@@ -163,11 +123,11 @@ export default function LoginPage() {
                 <HardDriveDownload className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="sora text-[14px] font-semibold text-[#F1EBDD]">
-                  Instant Offline Cache
-                </h4>
+                <p className="sora text-[14px] font-semibold text-[#F1EBDD]">
+                  Retained Offline Drafts
+                </p>
                 <p className="text-[12.5px] text-[#98958A] mt-0.5 leading-[1.5]">
-                  Work continues seamlessly without lag even when completely disconnected.
+                  Previously opened documents may remain available offline to their account. Private media needs the server.
                 </p>
               </div>
             </div>
@@ -175,34 +135,33 @@ export default function LoginPage() {
 
           <div className="flex items-center gap-2 text-[12px] text-[#98958A] pt-1">
             <CheckCircle2 className="h-4 w-4 text-[#7A8B6F]" />
-            <span>End-to-end encrypted • Session tokens stored locally</span>
+            <span>Local drafts are not encrypted • Server authorization required</span>
           </div>
         </div>
 
         {/* Right Side: Login Card */}
         <div className="lg:col-span-7 flex justify-center">
-          <div className="w-full max-w-[480px] rounded-[24px] border border-[rgba(241,235,221,0.09)] bg-[#191A18]/90 p-7 sm:p-9 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl relative overflow-hidden">
+          <div className="w-full max-w-[480px] rounded-[24px] border border-[rgba(241,235,221,0.09)] bg-[#191A18]/90 p-5 sm:p-9 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl relative overflow-hidden">
             {/* Ambient warm corner glow */}
             <div className="pointer-events-none absolute -top-20 -right-20 h-[220px] w-[220px] rounded-full bg-[#B86B3C]/15 blur-[60px]" />
 
             <div className="relative z-10 mb-7">
-              <span className="text-[10.5px] font-semibold tracking-[2px] text-[#B86B3C] sora">
+              <span className="text-[10.5px] font-semibold tracking-[2px] text-[#D99B6C] sora">
                 COHERENCE AUTH
               </span>
-              <h2 className="sora text-[26px] sm:text-[30px] font-bold text-[#F1EBDD] mt-1.5 tracking-[-0.02em]">
-                Sign In
-              </h2>
+              <h1 className="sora text-[26px] sm:text-[30px] font-bold text-[#F1EBDD] mt-1.5 tracking-[-0.02em]">Sign In</h1>
               <p className="mt-1.5 text-[13.5px] text-[#98958A]">
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/signup"
-                  className="font-medium text-[#B86B3C] hover:underline"
+                  className="font-medium text-[#D99B6C] hover:underline"
                 >
                   Create one now
                 </Link>
               </p>
             </div>
 
+            <AuthConnection />
             {/* OAuth Quick Options */}
             <div className="relative z-10 grid grid-cols-2 gap-3 mb-6">
               <a
@@ -250,15 +209,17 @@ export default function LoginPage() {
             </div>
 
             {/* Email Form */}
-            <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
+            <p role="alert" aria-atomic="true" className="relative z-10 mb-3 text-[14px] leading-relaxed text-[#F3C6AA]">{feedback}</p>
+            <p role="status" aria-live="polite" className="sr-only">{loading ? "Signing in…" : ""}</p>
+            <form noValidate aria-busy={loading} onSubmit={handleSubmit} className="relative z-10 space-y-4">
               <div>
-                <label className="block text-[12px] font-medium text-[#D8C7A5] mb-1.5 sora">
-                  Work Email
-                </label>
+                <label htmlFor="login-email" className="block text-[12px] font-medium text-[#D8C7A5] mb-1.5 sora">Work Email (required)</label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type="email"
+                    id="login-email" name="email" autoComplete="username"
+                    aria-invalid={!!errors.email} aria-describedby={errors.email ? "login-email-error" : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@team.com"
@@ -266,17 +227,16 @@ export default function LoginPage() {
                     className="w-full rounded-xl border border-[rgba(241,235,221,0.08)] bg-[#131413] pl-10 pr-4 py-2.5 text-[13.5px] text-[#F1EBDD] placeholder-[#98958A]/50 focus:border-[#B86B3C] focus:outline-none focus:ring-1 focus:ring-[#B86B3C] transition-colors"
                   />
                 </div>
+                  {errors.email && <p id="login-email-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.email}</p>}
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[12px] font-medium text-[#D8C7A5] sora">
-                    Master Password
-                  </label>
+                  <label htmlFor="login-password" className="block text-[12px] font-medium text-[#D8C7A5] sora">Password (required)</label>
                   <button
                     type="button"
-                    onClick={() => showToast("Password reset link sent to your email.")}
-                    className="text-[11.5px] text-[#98958A] hover:text-[#B86B3C] transition-colors"
+                    onClick={() => setFeedback("Password reset is not currently available. Try the sign-in method you originally used. A verified support contact has not yet been published.")}
+                    className="text-[11.5px] text-[#98958A] hover:text-[#D99B6C] transition-colors"
                   >
                     Forgot password?
                   </button>
@@ -285,6 +245,8 @@ export default function LoginPage() {
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#98958A]" />
                   <input
                     type={showPassword ? "text" : "password"}
+                    id="login-password" name="password" autoComplete="current-password"
+                    aria-invalid={!!errors.password} aria-describedby={errors.password ? "login-password-error" : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
@@ -293,8 +255,9 @@ export default function LoginPage() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} aria-controls="login-password"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#98958A] hover:text-[#F1EBDD] transition-colors"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center text-[#98958A] hover:text-[#F1EBDD] transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -303,21 +266,10 @@ export default function LoginPage() {
                     )}
                   </button>
                 </div>
+                  {errors.password && <p id="login-password-error" className="mt-2 text-[13px] text-[#F3C6AA]">{errors.password}</p>}
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[rgba(241,235,221,0.2)] bg-[#131413] text-[#B86B3C] accent-[#B86B3C] focus:ring-0"
-                  />
-                  <span className="text-[12px] text-[#98958A]">
-                    Keep me signed in locally
-                  </span>
-                </label>
-              </div>
+              <p className="text-[12px] leading-relaxed text-[#98958A]">Sign out when using a shared device. Your browser manages the session cookie.</p>
 
               <button
                 type="submit"
@@ -325,7 +277,7 @@ export default function LoginPage() {
                 className="mt-2 w-full flex h-[48px] items-center justify-center gap-2 rounded-full bg-[#B86B3C] text-[14px] font-semibold text-[#F1EBDD] shadow-[0_10px_25px_rgba(184,107,60,0.28)] hover:bg-[#a75f35] transition-all disabled:opacity-60 sora"
               >
                 {loading ? (
-                  <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <><span aria-hidden="true" className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Signing in…</>
                 ) : (
                   <>
                     Sign In to Workspace
@@ -337,7 +289,7 @@ export default function LoginPage() {
 
             <div className="relative z-10 mt-6 pt-5 border-t border-[rgba(241,235,221,0.06)] flex items-center justify-center gap-2 text-[11px] text-[#98958A]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#7A8B6F]" />
-              <span>TLS 1.3 • Argon2id Password Hashing</span>
+              <span>Hashed passwords • HttpOnly session cookies</span>
             </div>
           </div>
         </div>
@@ -345,7 +297,7 @@ export default function LoginPage() {
 
       {/* Bottom Footer Note */}
       <footer className="relative z-10 py-5 text-center text-[12px] text-[#98958A]">
-        © 2026 Coherence Inc. Protected by local biometric &amp; cryptographic seals.
+        Coherence · Independent software project
       </footer>
     </div>
   );

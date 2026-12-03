@@ -8,7 +8,10 @@ export class ApiError extends Error {
   }
 }
 /** Network failure (server unreachable / offline) as opposed to an HTTP error. */
-export class NetworkError extends Error {}
+export class NetworkError extends Error {
+  constructor(message: string, public kind: "network" | "timeout" = "network") { super(message); }
+}
+export { warmServer } from "./readiness";
 
 export const tokenStore = {
   get: () => null, // Tokens are HttpOnly cookies; not accessible from JS
@@ -66,12 +69,6 @@ function uploadResponse(path: string, method: string, file: Blob, signal: AbortS
   });
 }
 
-export function warmServer(): void {
-  try {
-    fetch(`${API_URL}/health`, { method: "GET", credentials: "omit" }).catch(() => {});
-  } catch {}
-}
-
 export async function request<T>(
   path: string,
   method = "GET",
@@ -87,6 +84,7 @@ export async function request<T>(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   let res: Response;
+  let data: Record<string, unknown> | null = null;
   try {
     if (options?.binary) options.onUploadProgress?.({ loaded: 0, total: (body as Blob).size, phase: "uploading" });
     res = options?.binary && typeof XMLHttpRequest !== "undefined"
@@ -101,21 +99,17 @@ export async function request<T>(
       },
       body: body !== undefined ? options?.binary ? body as Blob : JSON.stringify(body) : undefined,
     });
+    try { data = await res.json() as Record<string, unknown>; }
+    catch (error) { if (controller.signal.aborted) throw error; }
   } catch (err: unknown) {
     if ((err as Error)?.name === "AbortError" || controller.signal.aborted) {
-      throw new NetworkError("The server is waking up, please try again");
+      throw new NetworkError("The request timed out. Check your connection, then retry.", "timeout");
     }
     throw new NetworkError("Cannot reach the Coherence server");
   } finally {
     clearTimeout(timer);
   }
 
-  let data: Record<string, unknown> | null = null;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    /* empty body */
-  }
   if (epoch !== accountEpoch && !SESSION_PATHS.has(path)) {
     throw new NetworkError("The active account changed");
   }
@@ -204,7 +198,7 @@ export const api = {
   signup: (b: { name: string; email: string; password: string; workspaceName?: string }) =>
     request<{ user: User }>("/api/auth/signup", "POST", b),
   login: (b: { email: string; password: string }) =>
-    request<{ user: User }>("/api/auth/login", "POST", b),
+    request<{ user: User }>("/api/auth/login", "POST", b, { skipUnauthorizedHandler: true }),
   me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
   getWsTicket: (docId: string) =>
     request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }),

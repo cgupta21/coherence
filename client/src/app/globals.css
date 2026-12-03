@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/* Focus and motion treatment for public/authentication surfaces, without changing editor behavior. */
+:is(.auth-page, .public-page, .landing-page, .profile-page) :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid #B86B3C;
+  outline-offset: 3px;
+}
+.auth-page input { font-size: 16px; }
+.auth-page button[type="submit"] { background-color: #98532F; color: #FFFFFF; }
+.auth-page button[type="submit"]:hover { background-color: #864929; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.auth-page, .public-page, .landing-page, .profile-page) *,
+  :is(.auth-page, .public-page, .landing-page, .profile-page) *::before,
+  :is(.auth-page, .public-page, .landing-page, .profile-page) *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @theme inline {
   --color-background: #101110;
   --color-foreground: #F1EBDD;

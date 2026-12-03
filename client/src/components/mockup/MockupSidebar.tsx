@@ -72,7 +72,7 @@ export const MockupSidebar: React.FC = () => {
         </div>
         <div className="flex-1 leading-none">
           <div className="text-[12px] font-medium text-[#F1EBDD]">You</div>
-          <div className="text-[10px] text-[#98958A]">you@coherence.co</div>
+          <div className="text-[10px] text-[#98958A]">Preview account</div>
         </div>
       </div>
     </div>

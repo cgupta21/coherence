@@ -110,8 +110,8 @@ async function handleRequest(req: Request, srv: Bun.Server<ConnData>) {
     return ok ? undefined : new Response("Upgrade failed", { status: 400, headers: sec });
   }
 
-  if (url.pathname === "/health")
-    return new Response("ok", { headers: { ...corsHeaders(req), ...sec } });
+  if (url.pathname === "/health" || url.pathname === "/api/health")
+    return new Response("ok", { headers: { ...corsHeaders(req), ...sec, "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
 
   if (url.pathname.startsWith("/api/")) return handleApi(req, url, srv.requestIP(req)?.address);
   return new Response("Coherence sync server", { status: 200, headers: sec });

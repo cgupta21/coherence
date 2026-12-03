@@ -2,6 +2,12 @@
 
 Next.js app. See the repository README for how to run the whole project.
 
+See [project status and accurate product behavior](../docs/product-accuracy.md)
+for storage, offline/media, authorization, export and operator-contact limitations.
+The browser readiness check uses `/api/health` with a five-second deadline and
+explicit retry. Sign-in labels support password-manager autocomplete; errors
+remain visible and credential requests terminate after a bounded deadline.
+
 See [the collaboration audit](../docs/collaboration.md) for the Yjs architecture,
 live presence, offline recovery and deployment requirements. `bun run test:browser`
 tests ten isolated browser sessions against the real app and a temporary backend.

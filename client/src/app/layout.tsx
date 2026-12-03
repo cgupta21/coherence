@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Coherence", statusBarStyle: "black-translucent" },
   title: "Coherence — Work Together. Stay in Sync.",
   description:
-    "Coherence is a modern collaborative workspace that keeps your ideas, notes, and projects in sync — anytime, anywhere. Work together in real-time or offline, without losing a single update.",
+    "Coherence is an independent collaborative web workspace with account-specific offline drafts and server-authorized synchronization. Availability and storage limits apply.",
   keywords: [
     "Coherence",
     "Real-time collaboration",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Coherence — Work Together. Stay in Sync.",
     description:
-      "A modern collaborative workspace that keeps your ideas, notes, and projects in sync — anytime, anywhere.",
+      "An independent collaborative web workspace with account-specific local drafts. Synchronization requires a connection, valid session and document access.",
     type: "website",
   },
 };

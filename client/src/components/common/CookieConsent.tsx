@@ -28,10 +28,9 @@ export function CookieConsent() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[1000] max-h-[80dvh] overflow-y-auto bg-[#161715] border border-[rgba(241,235,221,0.08)] p-4 sm:p-8 backdrop-blur-xl"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Cookie consent"
+      className="relative z-50 max-h-[80dvh] overflow-y-auto bg-[#161715] border border-[rgba(241,235,221,0.08)] p-4 sm:p-8 backdrop-blur-xl"
+      role="region"
+      aria-label="Cookie notice"
     >
       <div className="mx-auto max-w-[720px] px-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -45,7 +44,7 @@ export function CookieConsent() {
           <div className="flex items-center gap-3 sm:gap-4 pt-2 sm:pt-0">
             <button
               onClick={accept}
-              className="flex h-10 items-center justify-center rounded-xl bg-[#B86B3C] px-4 text-[13px] font-semibold text-[#F1EBDD] hover:bg-[#a75f35] transition-colors sora"
+              className="flex min-h-11 items-center justify-center rounded-xl bg-[#98532F] px-4 text-[13px] font-semibold text-[#F1EBDD] hover:bg-[#a75f35] transition-colors sora"
             >
               I Accept
             </button>

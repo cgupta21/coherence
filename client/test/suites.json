@@ -5,7 +5,8 @@
     "tsx test/slides.e2e.ts",
     "tsx test/render.e2e.tsx",
     "tsx test/formula.e2e.ts",
-    "tsx test/sheet-model.e2e.ts"
+    "tsx test/sheet-model.e2e.ts",
+    "tsx --test test/auth-readiness.test.ts"
   ],
   "collab": [
     "tsx test/provider.unit.ts",

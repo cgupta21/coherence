@@ -69,13 +69,13 @@ export const FEATURE_CARDS: FeatureItem[] = [
     icon: <Zap className="h-[18px] w-[18px] text-[#B86B3C]" strokeWidth={1.75} />,
     bg: "rgba(241,235,221,0.05)",
     title: "Real-Time Collaboration",
-    desc: "See changes as they happen. Coherence syncs instantly across all devices.",
+    desc: "Exchange edits with authorized collaborators over a live connection; timing depends on the network and workload.",
   },
   {
     icon: <WifiOff className="h-[18px] w-[18px] text-[#B86B3C]" strokeWidth={1.75} />,
     bg: "rgba(241,235,221,0.05)",
     title: "Offline-First Architecture",
-    desc: "Continue working without internet. All changes sync when you're back online.",
+    desc: "Previously opened drafts can remain available to their account. Reconnection requires valid authorization.",
   },
   {
     icon: <ShieldCheck className="h-[18px] w-[18px] text-[#B86B3C]" strokeWidth={1.75} />,
@@ -87,6 +87,6 @@ export const FEATURE_CARDS: FeatureItem[] = [
     icon: <Users className="h-[18px] w-[18px] text-[#B86B3C]" strokeWidth={1.75} />,
     bg: "rgba(241,235,221,0.05)",
     title: "Multi-User Collaboration",
-    desc: "Share documents, view live peer presence, and collaborate without synchronization lockouts.",
+    desc: "Share documents and view live presence within tested resource and synchronization limits.",
   },
 ];

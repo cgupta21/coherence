@@ -66,14 +66,14 @@ export const MockupActivity: React.FC = () => {
         </div>
       </div>
 
-      {/* Offline Status & Encryption Card */}
+      {/* Illustrative persistence status */}
       <div className="mt-auto rounded-[12px] bg-[#1E1F1C] border border-[rgba(241,235,221,0.06)] p-3">
         <div className="flex items-center gap-2 text-[11px] font-medium text-[#F1EBDD]">
           <span className="h-2 w-2 rounded-full bg-[#7A8B6F] animate-pulse" />
-          Synced • E2E Encrypted
+          Synced • Server acknowledged
         </div>
         <div className="mt-1 text-[10px] leading-[1.4] text-[#98958A]">
-          All changes saved locally. Will sync when online.
+          Illustrative preview. Local drafts and server acknowledgements are separate.
         </div>
       </div>
     </div>

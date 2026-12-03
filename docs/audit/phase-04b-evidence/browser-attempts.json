@@ -1,0 +1,135 @@
+[
+  {
+    "attempt": 1,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling",
+      "Backend recovery; same-origin and direct public health return only ok, no-store",
+      "Critical public claims: honest encryption, PostgreSQL, finite limits, exports and pending contacts",
+      "42 public width/route cases: no overflow; one visible h1; named controls, labels/autocomplete",
+      "Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles"
+    ],
+    "completedWidthCases": 42,
+    "failure": "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"incorrect\"\nError: strict mode violation: getByRole('alert') resolved to 2 elements:\n    1) <p role=\"alert\" aria-atomic=\"true\" class=\"relative z-10 mb-3 text-[14px] leading-relaxed text-[#F3C6AA]\"></p> aka getByRole('main').getByRole('alert')\n    2) <div role=\"alert\" aria-live=\"assertive\" id=\"__next-route-announcer__\"></div> aka locator('[id=\"__next-route-announcer__\"]')\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 26
+    },
+    "fullRecord": ".cache/phase04b/final-attempt1/"
+  },
+  {
+    "attempt": 2,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling",
+      "Backend recovery; same-origin and direct public health return only ok, no-store",
+      "Critical public claims: honest encryption, PostgreSQL, finite limits, exports and pending contacts",
+      "42 public width/route cases: no overflow; one visible h1; named controls, labels/autocomplete",
+      "Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles"
+    ],
+    "completedWidthCases": 42,
+    "failure": "Error: expect(locator).toHaveAttribute(expected) failed\n\nLocator:  locator('form')\nExpected: \"true\"\nReceived: \"false\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveAttribute\" locator('form') with timeout 5000ms\n  - waiting for locator('form')\n    14 × locator resolved to <form novalidate=\"\" aria-busy=\"false\" class=\"relative z-10 space-y-4\">…</form>\n       - unexpected value \"false\"\n",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 27
+    },
+    "fullRecord": ".cache/phase04b/final-attempt2/"
+  },
+  {
+    "attempt": 3,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling",
+      "Backend recovery; same-origin and direct public health return only ok, no-store",
+      "Critical public claims: honest encryption, PostgreSQL, finite limits, exports and pending contacts",
+      "42 public width/route cases: no overflow; one visible h1; named controls, labels/autocomplete",
+      "Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles"
+    ],
+    "completedWidthCases": 42,
+    "failure": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 0\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 27
+    },
+    "fullRecord": ".cache/phase04b/final-attempt3/"
+  },
+  {
+    "attempt": 4,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling",
+      "Backend recovery; same-origin and direct public health return only ok, no-store",
+      "Critical public claims: honest encryption, PostgreSQL, finite limits, exports and pending contacts",
+      "42 public width/route cases: no overflow; one visible h1; named controls, labels/autocomplete",
+      "Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles"
+    ],
+    "completedWidthCases": 42,
+    "failure": "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 0\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 27
+    },
+    "fullRecord": ".cache/phase04b/final-attempt4/"
+  },
+  {
+    "attempt": 5,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling",
+      "Backend recovery; same-origin and direct public health return only ok, no-store",
+      "Critical public claims: honest encryption, PostgreSQL, finite limits, exports and pending contacts",
+      "42 public width/route cases: no overflow; one visible h1; named controls, labels/autocomplete",
+      "Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles",
+      "Invalid credentials, HTTP503, network failure, real20s auth timeout: meaningful feedback; loading clears; duplicate guard",
+      "Offline login terminates; account-specific draft notice retained",
+      "Slow health response aborts within5s; submit ends and retry remains possible"
+    ],
+    "completedWidthCases": 42,
+    "failure": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n503 !== 302\n",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 29
+    },
+    "fullRecord": ".cache/phase04b/final-attempt5/"
+  },
+  {
+    "attempt": 6,
+    "exit": 1,
+    "databaseDropped": true,
+    "completedGroups": [
+      "Frontend starts before backend; actionable bounded failure, no polling"
+    ],
+    "completedWidthCases": 0,
+    "failure": "Error: page.evaluate: TypeError: response.status is not a function\n    at eval (eval at evaluate (:370:30), <anonymous>:1:106)\n    at async <anonymous>:381:23",
+    "health": {
+      "/api/health 500": 1,
+      "/api/health 200": 2
+    },
+    "fullRecord": ".cache/phase04b/final-attempt6/"
+  },
+  {
+    "attempt": 7,
+    "exit": 0,
+    "databaseDropped": true,
+    "completedGroups": [],
+    "completedWidthCases": 49,
+    "failure": null,
+    "health": null,
+    "fullRecord": ".cache/phase04b/final-attempt7/"
+  },
+  {
+    "attempt": 8,
+    "exit": 0,
+    "databaseDropped": true,
+    "completedGroups": [],
+    "completedWidthCases": 49,
+    "failure": null,
+    "health": null,
+    "fullRecord": ".cache/phase04b/final-attempt8/"
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "protectedFiles": 255,
+  "changed": [],
+  "ports": [
+    {
+      "port": 4630,
+      "available": true
+    },
+    {
+      "port": 4631,
+      "available": true
+    },
+    {
+      "port": 4649,
+      "available": true
+    },
+    {
+      "port": 4650,
+      "available": true
+    },
+    {
+      "port": 4651,
+      "available": true
+    }
+  ],
+  "clusterStopped": true,
+  "head": "4c48eebadbf9216e67664aac7727fe27e3c2e6e7",
+  "main": "3c55640dd6480206bf866e9242df34bb58b13d87",
+  "originMain": "3c55640dd6480206bf866e9242df34bb58b13d87"
+}

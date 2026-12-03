@@ -1,5 +1,36 @@
 # Local verification and failure evidence
 
+Phase 04B adds `client/test/auth-readiness.test.ts` to the existing logic lane.
+It checks routing, coalescing, passive reuse, explicit recovery, offline state,
+sanitized authentication feedback and native HTTP header/body timeouts. It needs
+permission for its disposable loopback HTTP listener, as do other integration tests.
+
+The additional production browser program is
+`client/test/auth-accessibility-browser.ts`. From `client/`, run
+`bun x --no-install tsx test/auth-accessibility-browser.ts` with explicit
+`AUTH_UX_DATABASE_URL` (a fresh loopback database named `coherence_phase04b_*`),
+`AUTH_UX_OUTPUT` (an ignored evidence directory), and `AUTH_UX_MODE=final`.
+Build first with empty `NEXT_PUBLIC_API_URL`,
+`API_PROXY_TARGET=http://localhost:4651`, and
+`NEXT_PUBLIC_WS_URL=ws://localhost:4651/ws`. The caller owns database creation/drop;
+the program owns and stops its frontend/backend children. Do not overlap it with
+the full workflow, builds or other browser lanes. `baseline` mode preserves the
+pre-change evidence capture; final mode makes behavioral assertions.
+
+The controlled-failure browser context blocks service workers so page-route fixtures
+can intercept requests; the separate real service-worker/offline/security lanes
+remain enabled in the full workflow. Unconfigured OAuth endpoints retain their
+existing explicit503 responses; configured external-provider login needs a separate
+credentialed verification.
+
+This program exercises frontend-before-backend recovery, real authentication,
+controlled failures and deadlines, duplicate submission, labels/errors/keyboard,
+seven viewport widths, mobile navigation, touch, reduced motion, profile dialogs,
+and public links. DOM/live-region inspection is not real screen-reader testing.
+The 200% Chromium CSS zoom check is reflow evidence, not a complete OS/browser
+zoom or assistive-technology matrix. See the Phase 04B report for failed attempts
+and the exact final evidence.
+
 Phase 04A performance commands are separate from the 24-command full regression
 workflow. See [performance](performance.md) for fresh-database micro repetitions,
 real PostgreSQL deadline/stall probes, exploratory protocol clients and a 15-minute

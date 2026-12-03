@@ -42,7 +42,7 @@ export default function Home() {
       if (targetId) {
         const element = document.getElementById(targetId);
         if (element) {
-          element.scrollIntoView({ behavior: "smooth" });
+          element.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
         }
       }
       showToast(`${item} section`);
@@ -51,7 +51,7 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-screen w-full bg-[#101110] text-[#F1EBDD] relative overflow-x-hidden selection:bg-[#B86B3C]/30 flex flex-col justify-between">
+    <div className="landing-page min-h-screen w-full bg-[#101110] text-[#F1EBDD] relative selection:bg-[#B86B3C]/30 flex flex-col justify-between">
       {/* Toast Notification */}
       <Toast message={toastMessage} />
 

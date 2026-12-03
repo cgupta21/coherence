@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { NAV_ITEMS } from "@/constants/landing-data";
@@ -14,10 +14,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavSelect,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   const handleMobileNav = (item: string) => {
     onNavSelect(item);
     setMobileMenuOpen(false);
+    menuButton.current?.focus();
   };
 
   return (
@@ -31,10 +33,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <button
                 key={item}
+                aria-current={isActive ? "location" : undefined}
                 onClick={() => onNavSelect(item)}
                 className={`relative sora text-[13.5px] font-medium transition-colors ${
                   isActive
-                    ? "text-[#F1EBDD] after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:bg-[#B86B3C]"
+                    ? "text-[#F1EBDD] after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:bg-[#98532F]"
                     : "text-[#98958A] hover:text-[#F1EBDD]"
                 }`}
               >
@@ -53,13 +56,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </Link>
           <Link
             href="/signup"
-            className="hidden md:flex h-9 items-center rounded-xl bg-[#B86B3C] px-5 text-[13.5px] font-semibold text-[#F1EBDD] hover:bg-[#a75f35] transition-colors sora shadow-sm"
+            className="hidden md:flex h-11 items-center rounded-xl bg-[#98532F] px-5 text-[13.5px] font-semibold text-[#F1EBDD] hover:bg-[#864929] transition-colors sora shadow-sm"
           >
             Get Started
           </Link>
           <button
+            ref={menuButton} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden h-10 w-10 grid place-items-center rounded-xl border border-[rgba(241,235,221,0.12)] bg-[#191A18] transition-colors hover:bg-[rgba(241,235,221,0.08)] text-[#F1EBDD]"
+            className="md:hidden h-11 w-11 grid place-items-center rounded-xl border border-[rgba(241,235,221,0.12)] bg-[#191A18] transition-colors hover:bg-[rgba(241,235,221,0.08)] text-[#F1EBDD]"
             aria-label="Navigation Menu"
           >
             {mobileMenuOpen ? (
@@ -68,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="space-y-1.5 flex flex-col items-center justify-center">
                 <div className="h-0.5 w-5 rounded-full bg-[#F1EBDD]" />
                 <div className="h-0.5 w-5 rounded-full bg-[#F1EBDD]" />
-                <div className="h-0.5 w-3.5 rounded-full bg-[#B86B3C] ml-auto" />
+                <div className="h-0.5 w-3.5 rounded-full bg-[#98532F] ml-auto" />
               </div>
             )}
           </button>
@@ -77,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-[rgba(241,235,221,0.08)] bg-[#141513]/98 backdrop-blur-2xl px-6 py-6 space-y-6 animate-in slide-in-from-top-4 duration-200">
+        <div id="mobile-navigation" onKeyDown={(event) => { if (event.key === "Escape") { setMobileMenuOpen(false); menuButton.current?.focus(); } }} className="md:hidden border-b border-[rgba(241,235,221,0.08)] bg-[#141513]/98 backdrop-blur-2xl px-6 py-6 space-y-6 animate-in slide-in-from-top-4 duration-200">
           <div className="space-y-2">
             <span className="text-[10px] font-semibold tracking-wider text-[#98958A] uppercase sora">
               Navigation
@@ -91,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handleMobileNav(item)}
                     className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[14px] font-medium transition-colors ${
                       isActive
-                        ? "bg-[#B86B3C]/15 text-[#B86B3C] font-semibold border border-[#B86B3C]/30"
+                        ? "bg-[#98532F]/15 text-[#B86B3C] font-semibold border border-[#B86B3C]/30"
                         : "text-[#98958A] hover:bg-[rgba(241,235,221,0.05)] hover:text-[#F1EBDD]"
                     }`}
                   >
@@ -107,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Link
               href="/app"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 h-10 rounded-xl border border-[rgba(241,235,221,0.12)] bg-[#191A18] text-[#F1EBDD] font-semibold text-[13.5px] hover:bg-[rgba(241,235,221,0.06)] transition-colors sora"
+              className="w-full flex items-center justify-center gap-2 h-11 rounded-xl border border-[rgba(241,235,221,0.12)] bg-[#191A18] text-[#F1EBDD] font-semibold text-[13.5px] hover:bg-[rgba(241,235,221,0.06)] transition-colors sora"
             >
               <LayoutDashboard className="h-4 w-4 text-[#B86B3C]" />
               Open App Workspace
@@ -117,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 h-10 rounded-xl border border-[rgba(241,235,221,0.1)] bg-transparent text-[13px] font-medium text-[#F1EBDD] hover:bg-[rgba(241,235,221,0.05)] transition-colors sora"
+                className="flex items-center justify-center gap-2 h-11 rounded-xl border border-[rgba(241,235,221,0.1)] bg-transparent text-[13px] font-medium text-[#F1EBDD] hover:bg-[rgba(241,235,221,0.05)] transition-colors sora"
               >
                 <LogIn className="h-3.5 w-3.5 text-[#98958A]" />
                 Sign In
@@ -125,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Link
                 href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 h-10 rounded-xl bg-[#B86B3C] text-[13px] font-semibold text-[#F1EBDD] hover:bg-[#a75f35] transition-colors sora shadow-sm"
+                className="flex items-center justify-center gap-2 h-11 rounded-xl bg-[#98532F] text-[13px] font-semibold text-[#F1EBDD] hover:bg-[#864929] transition-colors sora shadow-sm"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Get Started

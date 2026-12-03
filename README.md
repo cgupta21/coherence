@@ -1,8 +1,6 @@
 # Coherence — real-time & offline-first collaborative workspace
 
-Next.js client + Bun/PostgreSQL sync server. Documents are Yjs CRDTs: every edit is written to
-IndexedDB on your device first, streamed over a WebSocket when online, and merged automatically
-after reconnecting.
+Next.js client + Bun/PostgreSQL sync server. Documents are Yjs CRDTs. Edits update local state; an account-scoped IndexedDB binding retains drafts asynchronously when browser storage is available. WebSockets exchange authorized updates with the server. Local retention and server-acknowledged persistence are separate.
 
 Concurrent typing uses character edits, including titles, presentation text and spreadsheet cells.
 Spreadsheet inputs keep a CRDT draft until Enter/blur, so committing an older draft preserves
@@ -27,7 +25,7 @@ diagram: `users`, `documents`, `snapshots`, `activity`, `document_collaborators`
 | **Presentation** | Slides with text boxes, shapes, pictures (incl. GIF/SVG), **video and audio**; fonts, size, bold/italic/underline, colours, alignment, layering; Present mode; **import a .pptx**; export **.pptx** or PDF |
 | **Spreadsheet** | Excel-style grid with ~60 formulas (SUM, IF, VLOOKUP, SUMIF…), multiple sheets, cell formatting, number formats, column resize, insert/delete rows & columns, sort, fill, copy/paste (also to/from Excel), live friends' cells; **import / export .xlsx**, export CSV |
 
-Every kind syncs live, works offline, can be shared (Editor/Viewer), versioned (History) and trashed.
+All five kinds support authorized live sharing (Editor/Viewer), snapshots and Trash. Previously opened documents may be usable offline for their account; unopened documents and private media are not guaranteed offline.
 Documents and quick notes have font size controls for selected text; Word and PDF exports keep those sizes.
 Spreadsheets support cell font sizes with automatic row heights and Excel import/export. Code text size is a personal browser preference, available to viewers too. Slides already include a font size field.
 All five kinds also include **Per-Document Chat** with live delivery, presence-based typing indicators, unread badges, offline send queue with auto-retry, and message editing & soft deletion.
@@ -101,7 +99,7 @@ psql "$DATABASE_URL" -f server/db/schema.sql
 
 ## Manual Acceptance Script (Walkthrough)
 1. **Setup:** Open two browser windows with two accounts (User A = Owner, User B = Collaborator/Viewer) on the same shared document.
-2. **Real-Time Exchange:** User A sends a message in Chat → User B sees it appear instantly in real time.
+2. **Real-Time Exchange:** User A sends a message in Chat → User B receives it over the live connection; latency depends on the network and workload.
 3. **Offline Queue & Reconnect:** User B clicks **Go offline**, types and sends a message → message shows as *Failed to send* with a **Retry** button and offline warning banner. User B clicks **Go online** → message is delivered once, verified by User A.
 4. **Access Revocation:** User A removes User B from **Share** → User B's live sync and chat WebSocket close immediately (4403), and further chat REST requests return 403/404.
 5. **Editing & Deletion:** User A edits an existing message → "(edited)" indicator updates live for everyone. User A deletes a message → soft-deleted indicator ("This message was deleted") is shown.
@@ -128,7 +126,7 @@ documents still open. (Chrome offers "Install app".)
 Coherence supports local password authentication as well as unified **Google OAuth 2.0** and **GitHub OAuth**:
 - **Unified Account Linking:** Users signing in via Google or GitHub with the same verified email automatically link to the same workspace profile.
 - **Secure Sessions:** Uses HttpOnly, SameSite=Lax session cookies with HMAC-signed CSRF state verification on OAuth callbacks.
-- **Fallback Compatibility:** Full support for Authorization Bearer tokens in API clients and offline store.
+- **Fallback Compatibility:** The server supports Authorization Bearer credentials for API clients. The browser uses HttpOnly cookies; its retained offline profile is not a credential.
 
 ### Setting Up Google OAuth 2.0
 1. Open the [Google Cloud Console](https://console.cloud.google.com/).
@@ -242,11 +240,15 @@ cd client && npm run test:dom    # drives every editor's real UI (jsdom): button
 ## Known limits (be upfront about these)
 - Google/GitHub OAuth require valid OAuth client credentials in `server/.env` to complete live sign-in; local email+password sign-in is always available without external credentials.
 - Documents created before the Tiptap switch are converted to plain paragraphs (their Markdown symbols stay as typed).
-- Local data is **not encrypted** (the profile toggles for that are disabled "coming soon").
+- Local data is **not encrypted**. No end-to-end encryption is implemented.
 - Comments/annotations are not implemented.
 - Slides are always 16:9; text formatting applies to a whole box (not per word). Video/audio on slides play in the slideshow but cannot be embedded in an exported .pptx (pictures can).
 - Uploaded files live on the server (limit 25 MB each, 250 MB per document; change with `MAX_MEDIA_MB` / `MAX_DOC_MEDIA_MB` in `server/.env`; invalid values stop the server at startup). Media is loaded with your HttpOnly session cookie — no token appears in any URL. Pictures need a connection to *view* unless the browser cached them.
-- **Offline sign-in is a convenience, not authentication.** After a restart with no server, the app shows your last signed-in profile and the documents cached on this device, marked "Offline". Nothing is sent to the server until it has validated your real session cookie; the stored profile (id, name, email) is never a credential. If the session turned out to be expired, you are sent to the login page; documents and unsynced changes stay on this device under your account and sync after you sign in again. Logging out while offline ends the local session immediately and finishes the server-side logout when the server is reachable.
+- **Offline sign-in is a convenience, not authentication.** After a restart with no server, the app shows your last signed-in profile and the documents cached on this device, marked "Offline". Nothing is sent to the server until it has validated your real session cookie; the stored profile (id, name, email) is never a credential. If the session turned out to be expired, the open editor keeps account-specific drafts pending and requires explicit sign-in before remote synchronization. Logging out while offline ends the local session immediately and finishes the server-side logout when the server is reachable.
 - The automated UI tests run in a simulated browser (jsdom). They cannot judge how things *look* (spacing, colours, overlap) or check real mouse dragging on screen — look through each screen yourself.
 - Spreadsheet: up to 2000 rows × 100 columns; formulas that refer to a sheet from another sheet are not rewritten when you insert rows/columns there; charts, merged cells and frozen panes are not available.
 - Star / workspace / trash / share actions need a connection; edits and new documents work offline.
+
+## Product status and verified limits
+
+Coherence is an independently developed web application. No registered company, dedicated support/privacy contact, downloadable desktop client or compliance certification is asserted. Verified operator identity, contacts, deployment/retention details and professional legal review remain owner actions. See [product accuracy](docs/product-accuracy.md) and [measured performance limits](docs/performance.md). Neither unlimited collaboration/document sizes nor zero data loss is guaranteed. Keep exports and browser drafts through recovery.

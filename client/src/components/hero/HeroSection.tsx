@@ -21,15 +21,13 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
       </h1>
 
       <p className="mt-6 max-w-[440px] text-[15px] sm:text-[16px] leading-[1.6] text-[#98958A]">
-        Coherence is a modern collaborative workspace that keeps your ideas,
-        notes, and projects in sync — anytime, anywhere. Work together in
-        real-time or offline, without losing a single update.
+        Write and collaborate in one workspace. Previously opened documents can be available offline on this browser; synchronization resumes when your session, access and connection allow it.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center gap-4">
         <Link
           href="/signup"
-          className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#B86B3C] px-6 text-[14px] sm:text-[15px] font-semibold text-[#F1EBDD] transition-colors duration-150 hover:bg-[#a75f35] sora shadow-sm"
+          className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#98532F] px-6 text-[14px] sm:text-[15px] font-semibold text-[#F1EBDD] transition-colors duration-150 hover:bg-[#864929] sora shadow-sm"
         >
           Get Started
           <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#F1EBDD]/15">

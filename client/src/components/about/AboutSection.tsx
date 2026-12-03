@@ -6,17 +6,17 @@ export const AboutSection: React.FC = () => {
     {
       icon: <Cpu className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
       title: "Local-First Speed",
-      desc: "Sub-millisecond keystroke execution with local state machines.",
+      desc: "Edit local document state while synchronization and server persistence run separately.",
     },
     {
       icon: <Terminal className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
       title: "Open Format Sync",
-      desc: "Portable, exportable markdown and structured JSON trees anytime.",
+      desc: "Export formats depend on the editor, including Markdown, office files, PDF and code ZIP archives.",
     },
     {
       icon: <Shield className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
       title: "Privacy by Design",
-      desc: "Your data is processed only to provide the Service. We do not sell your data or use it for advertising.",
+      desc: "Account-scoped drafts and server access controls separate accounts. Local copies are not encrypted.",
     },
     {
       icon: <SlidersHorizontal className="h-5 w-5 text-[#B86B3C]" strokeWidth={1.5} />,
@@ -36,10 +36,10 @@ export const AboutSection: React.FC = () => {
             Productivity without connection anxiety.
           </h2>
           <p className="mt-4 text-[15px] leading-[1.7] text-[#98958A]">
-            Cloud-only tools tied creative work to an uninterrupted internet connection. When network signals drop, work stops.
+            Coherence is an independently developed web workspace for documents, notes, code, spreadsheets and slides.
           </p>
           <p className="mt-3 text-[15px] leading-[1.7] text-[#98958A]">
-            Coherence is built around local ownership. Your notes, documents, code workspaces, slides, and spreadsheets live on your device first, synchronizing conflict-free with your team whenever connection is restored.
+            Previously opened documents can retain local drafts on this browser. The backend processes synchronized content; the application does not implement end-to-end encryption. Verified operator contacts and legal review remain pending.
           </p>
         </div>
 
@@ -50,9 +50,9 @@ export const AboutSection: React.FC = () => {
                 {item.icon}
               </div>
               <div>
-                <h4 className="sora text-[14.5px] font-semibold text-[#F1EBDD]">
+                <h3 className="sora text-[14.5px] font-semibold text-[#F1EBDD]">
                   {item.title}
-                </h4>
+                </h3>
                 <p className="mt-1 text-[13px] leading-[1.6] text-[#98958A]">
                   {item.desc}
                 </p>
