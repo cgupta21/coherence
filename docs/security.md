@@ -37,7 +37,9 @@ code HTML preview retains its empty sandbox. Images permit data/blob, API and HT
 sources, and media permit blob, API and HTTPS sources because external media is an
 existing feature. CSP does not make remote media private or trusted. OAuth redirects
 are navigations through the existing API routes and need no third-party script or
-connection wildcard. Public fonts are fetched during builds and served locally.
+connection wildcard. Inter/Sora use committed local build inputs and same-origin
+optimized font assets; no Google Fonts build retrieval is required. See
+[font provenance and verification](fonts.md). Font CSP permissions are unchanged.
 
 The browser resolver explicitly selects JSZip 3.10.2's declared browser distribution.
 Its Node stream path otherwise imports Next's util shim, whose generator-function

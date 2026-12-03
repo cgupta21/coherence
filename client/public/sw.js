@@ -1,5 +1,5 @@
 /* Only public, anonymous application resources belong in these caches. */
-const SHELL = "coherence-shell-v4";
+const SHELL = "coherence-shell-v5";
 const ASSETS = "coherence-assets-v3";
 const SHELL_PATHS = new Set(["/", "/app", "/login", "/signup", "/profile"]);
 const PUBLIC_FILES = new Map([
@@ -10,7 +10,7 @@ const PUBLIC_FILES = new Map([
     "/logos/Coherence_Logo_Horizontal_Dark.svg", "/logos/Coherence_Logo_Horizontal_Dark.png",
     "/logos/Coherence_Logo_AppIcon.png"].map((path) => [path, "image"]),
 ]);
-const LEGACY_CACHE = /^coherence-(?:(?:pages|static)-v[12]|shell-v3)$/;
+const LEGACY_CACHE = /^coherence-(?:(?:pages|static)-v[12]|shell-v[34])$/;
 const staticDestination = {
   js: "script", css: "style", woff: "font", woff2: "font",
   png: "image", jpg: "image", jpeg: "image", webp: "image", svg: "image", ico: "image",

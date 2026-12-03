@@ -1,0 +1,17 @@
+{
+  "package.json": {
+    "baseline": "88ee1d5cc07b3567470c56240fce3e081106e8ee2dbea5db5a379a13c50ec50b",
+    "final-bun": "88ee1d5cc07b3567470c56240fce3e081106e8ee2dbea5db5a379a13c50ec50b",
+    "final-npm": "88ee1d5cc07b3567470c56240fce3e081106e8ee2dbea5db5a379a13c50ec50b"
+  },
+  "bun.lock": {
+    "baseline": "bf16e02bb7af2fe606f7bfda78bc117f34615b0d56216b8d1cec58a3d540f99f",
+    "final-bun": "bf16e02bb7af2fe606f7bfda78bc117f34615b0d56216b8d1cec58a3d540f99f",
+    "final-npm": "bf16e02bb7af2fe606f7bfda78bc117f34615b0d56216b8d1cec58a3d540f99f"
+  },
+  "package-lock.json": {
+    "baseline": "b50fb831f3d7366b34612cc1c9d73592fedb6bc2c57fd5fb29fed6b5948d3085",
+    "final-bun": "b50fb831f3d7366b34612cc1c9d73592fedb6bc2c57fd5fb29fed6b5948d3085",
+    "final-npm": "b50fb831f3d7366b34612cc1c9d73592fedb6bc2c57fd5fb29fed6b5948d3085"
+  }
+}

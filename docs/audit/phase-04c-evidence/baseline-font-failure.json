@@ -1,0 +1,32 @@
+{
+  "exit": 1,
+  "seconds": 31.5882046,
+  "requests": [
+    {
+      "method": "CONNECT",
+      "target": "fonts.googleapis.com:443",
+      "denied": true
+    },
+    {
+      "method": "CONNECT",
+      "target": "fonts.googleapis.com:443",
+      "denied": true
+    },
+    {
+      "method": "CONNECT",
+      "target": "fonts.googleapis.com:443",
+      "denied": true
+    },
+    {
+      "method": "CONNECT",
+      "target": "fonts.googleapis.com:443",
+      "denied": true
+    }
+  ],
+  "errors": [
+    "Failed to fetch Inter from Google Fonts.",
+    "Failed to fetch Sora from Google Fonts."
+  ],
+  "managedBoundaryAttempt": "Interrupted; loopback connect also denied. Not counted as a completed font-specific reproduction.",
+  "rawRecord": ".cache/phase04c/baseline-proxy-denied/"
+}

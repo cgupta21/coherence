@@ -2,6 +2,11 @@
 
 Next.js client + Bun/PostgreSQL sync server. Documents are Yjs CRDTs. Edits update local state; an account-scoped IndexedDB binding retains drafts asynchronously when browser storage is available. WebSockets exchange authorized updates with the server. Local retention and server-acknowledged persistence are separate.
 
+Inter/Sora typography uses committed, licensed local WOFF2 assets. Production builds
+do not need Google Fonts retrieval after locked dependencies are installed. See
+[font provenance, redistribution and build verification](docs/fonts.md); keep the
+public font-license notices in deployment packages.
+
 Concurrent typing uses character edits, including titles, presentation text and spreadsheet cells.
 Spreadsheet inputs keep a CRDT draft until Enter/blur, so committing an older draft preserves
 changes received while it was open. Legacy string fields upgrade automatically, including offline

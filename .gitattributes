@@ -1,0 +1,3 @@
+# Font provenance hashes describe exact distributed bytes across checkout platforms.
+client/src/fonts/*.woff2 binary
+client/public/font-licenses/*.txt -text

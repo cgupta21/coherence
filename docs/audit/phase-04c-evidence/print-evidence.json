@@ -1,0 +1,14 @@
+[
+  {
+    "category": "doc",
+    "text": "Typography doc\n\nTypography Aa ffi – Ελληνικά Кириллица Tiếng Việt café 123",
+    "family": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "fontFaces": 0
+  },
+  {
+    "category": "slides",
+    "text": "Presentation title\nClick to edit this subtitle\nTypography Aa café 123",
+    "family": "\"Times New Roman\"",
+    "fontFaces": 0
+  }
+]

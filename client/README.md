@@ -2,6 +2,11 @@
 
 Next.js app. See the repository README for how to run the whole project.
 
+Inter and Sora are loaded from committed WOFF2 files with `next/font/local`.
+Builds no longer need Google Fonts retrieval after dependencies are installed.
+Preserve the public license notices when packaging the application; see
+[font inputs and verification](../docs/fonts.md).
+
 See [project status and accurate product behavior](../docs/product-accuracy.md)
 for storage, offline/media, authorization, export and operator-contact limitations.
 The browser readiness check uses `/api/health` with a five-second deadline and

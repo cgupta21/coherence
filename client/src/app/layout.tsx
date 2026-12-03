@@ -1,21 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Sora } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { PWARegister } from "@/components/common/PWARegister";
 import { CookieConsent } from "@/components/common/CookieConsent";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../fonts/Inter-variable.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-inter",
   display: "swap",
 });
 
-const sora = Sora({
-  subsets: ["latin"],
+const sora = localFont({
+  src: "../fonts/Sora-variable.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-sora",
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 

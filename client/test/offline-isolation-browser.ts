@@ -162,18 +162,18 @@ async function main() {
     let after: Record<string, string[]> = {};
     await waitFor(async () => {
       after = await cacheInventory(page);
-      return !!after["coherence-shell-v4"];
+      return !!after["coherence-shell-v5"];
     }, "post-upgrade cache inventory");
     assert.equal(after["coherence-pages-v2"], undefined);
     assert.deepEqual(after["unrelated-test-cache"], ["/unrelated-fixture"]);
     assert.equal(after["coherence-shell-v3"], undefined);
-    assert.ok(after["coherence-shell-v4"]?.includes("/app"));
+    assert.ok(after["coherence-shell-v5"]?.includes("/app"));
     let cachedPolicy: { marker?: string | null; csp?: string | null } = {};
     // Controller takeover deliberately reloads this tab. Retry only the read
     // interrupted by that navigation; the policy assertions below stay exact.
     await waitFor(async () => {
       cachedPolicy = await page.evaluate(async () => {
-        const response = await (await caches.open("coherence-shell-v4")).match("/app");
+        const response = await (await caches.open("coherence-shell-v5")).match("/app");
         return { marker: response?.headers.get("X-Coherence-CSP"), csp: response?.headers.get("Content-Security-Policy") };
       });
       return true;
@@ -217,7 +217,7 @@ async function main() {
     const cacheKeys = Object.values(current).flat();
     assert.ok(cacheKeys.every((path) => !path.startsWith("/api/") && !path.includes("offline-policy-probe")));
     pass("public shell and bundles stay cached while authenticated, media, OAuth and noncacheable responses stay out",
-      { shell: current["coherence-shell-v4"], assetCount: current["coherence-assets-v3"].length, protected: checked, cachedPolicy });
+      { shell: current["coherence-shell-v5"], assetCount: current["coherence-assets-v3"].length, protected: checked, cachedPolicy });
 
     await open(page, share.title);
     await synced(page);

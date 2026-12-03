@@ -1,5 +1,31 @@
 # Local verification and failure evidence
 
+Phase 04C adds `font-assets.test.ts` to the existing logic lane. It checks actual
+font bytes/metadata, required characters, license hashes and executable socket
+denial/loopback behavior. Run `bun x --no-install tsx --test test/font-assets.test.ts`
+from `client/`. No new dependency package is needed.
+
+`scripts/check-font-build.mjs` takes an isolated client directory, ignored evidence
+directory and `deny` (or baseline `fonts` control) mode. Install its frozen Bun or
+npm-ci graph first with scripts disabled and network available, then archive any
+owned `.next` so output starts fresh. The helper refuses developer dotenv and
+captures real denying-proxy requests and inherited Node guard failures. Read
+[the enforcement scope](fonts.md) before interpreting it as an OS-wide boundary.
+It never changes the firewall or installs dependencies during a build.
+
+`client/test/font-browser.ts` starts owned production frontend/backend children
+and requires explicit `FONT_DATABASE_URL` (fresh loopback `coherence_phase04c_*`),
+`FONT_OUTPUT`, `FONT_MODE`, and `FONT_CLIENT_DIR`. Final mode also requires an
+explicit `FONT_BASELINE_CLIENT_DIR` containing the prior production build for a
+real v4-to-v5 worker upgrade. The caller creates/drops only its own database.
+Baseline/final runs capture 13 views at four widths, computed and rendered fonts,
+layout/shift diagnostics, font responses and CSP. Final mode verifies served
+hashes, license delivery, current font caching and cold offline draft recovery
+with the backend stopped and browser HTTP cache disabled. Prior-version shell
+and font assets are exercised without deleting account drafts. Keep this program
+sequential with builds and the full browser workflow. Generated snapshots/logs
+belong in ignored directories, with compact audit evidence retained for review.
+
 Phase 04B adds `client/test/auth-readiness.test.ts` to the existing logic lane.
 It checks routing, coalescing, passive reuse, explicit recovery, offline state,
 sanitized authentication feedback and native HTTP header/body timeouts. It needs
@@ -69,7 +95,9 @@ phase-prefixed browser databases and drops only those it created, after subproce
 cleanup. It refuses remote production database URLs. No CI workflow currently exists;
 this local strategy has not been run on hosted CI.
 
-Builds fetch public font resources. A Chromium binary can be selected with
+Builds use committed Inter/Sora assets; see [font/build inputs](fonts.md) for
+licenses, clean denied-transport builds and their enforcement scope. Dependency
+installation/advisory scans are separate networked steps. A Chromium binary can be selected with
 `PLAYWRIGHT_EXECUTABLE_PATH`; otherwise the existing Windows Chrome/Edge discovery
 is used, or Playwright's installed Chromium elsewhere. Provision Bun, Node, browser
 system dependencies and a local PostgreSQL service explicitly in future CI. Do not

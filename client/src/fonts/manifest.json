@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "fonts": [
+    {
+      "family": "Inter",
+      "version": "Version 4.001;git-66647c0bb",
+      "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494",
+      "bytes": 236444,
+      "characters": 2849,
+      "file": "Inter-variable.woff2",
+      "weights": "100 900",
+      "style": "normal",
+      "upstream": {
+        "file": "Inter[opsz,wght].ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/dbfdcd6cf817c18d0ea706577a40d9c490f2d821/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+        "local": ".cache/phase04c/upstream/inter-Inter[opsz,wght].ttf",
+        "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+        "bytes": 876576
+      },
+      "distributionCommit": "dbfdcd6cf817c18d0ea706577a40d9c490f2d821",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/dbfdcd6cf817c18d0ea706577a40d9c490f2d821/ofl/inter/METADATA.pb",
+      "upstreamCommit": "66647c0bbbe41a850d79d9c76fb13add3378940f",
+      "license": {
+        "name": "SIL Open Font License 1.1",
+        "publicPath": "/font-licenses/inter-OFL.txt",
+        "url": "https://raw.githubusercontent.com/google/fonts/dbfdcd6cf817c18d0ea706577a40d9c490f2d821/ofl/inter/OFL.txt",
+        "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+        "copyright": "Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)"
+      },
+      "transformation": "FontTools 4.69.1: pin opsz=14 to match previous Google Fonts CSS, WOFF2 compression, preserve source timestamps and names.",
+      "compression": "Brotli 1.2.1",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "vietnamese"
+      ],
+      "reason": "One full-coverage variable file preserves the existing family and removes build-time retrieval; no runtime CDN."
+    },
+    {
+      "family": "Sora",
+      "version": "Version 2.000",
+      "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7",
+      "bytes": 49240,
+      "characters": 378,
+      "file": "Sora-variable.woff2",
+      "weights": "400 700",
+      "style": "normal",
+      "upstream": {
+        "file": "Sora[wght].ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/a926665019d3f7f25c8b1212cecbfa871e70de82/ofl/sora/Sora%5Bwght%5D.ttf",
+        "local": ".cache/phase04c/upstream/sora-Sora[wght].ttf",
+        "sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
+        "bytes": 111400
+      },
+      "distributionCommit": "a926665019d3f7f25c8b1212cecbfa871e70de82",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/a926665019d3f7f25c8b1212cecbfa871e70de82/ofl/sora/METADATA.pb",
+      "upstreamCommit": "7f9a9c5d0ccd1c099cfac420aa27133df1c5fdc4",
+      "license": {
+        "name": "SIL Open Font License 1.1",
+        "publicPath": "/font-licenses/sora-OFL.txt",
+        "url": "https://raw.githubusercontent.com/google/fonts/a926665019d3f7f25c8b1212cecbfa871e70de82/ofl/sora/OFL.txt",
+        "sha256": "ba0b9729c9428ba79a0459ab8ec575791b51509dbec213e383d0316d37fec299",
+        "copyright": "Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)"
+      },
+      "transformation": "FontTools 4.69.1: WOFF2 compression, preserve source timestamps and names.",
+      "compression": "Brotli 1.2.1",
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "reason": "One full-coverage variable file preserves the existing family and removes build-time retrieval; no runtime CDN."
+    }
+  ]
+}

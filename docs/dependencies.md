@@ -1,5 +1,10 @@
 # Dependency installation and security policy
 
+Inter/Sora WOFF2 assets are committed build inputs, not dependency packages. See
+[font provenance and licenses](fonts.md); building does not retrieve Google Fonts.
+Font preparation tools were isolated from both managed package graphs. Existing
+manifests, lockfiles and installation-script trust decisions remain unchanged.
+
 Bun 1.4.4 and each directory's `bun.lock` are the primary development and test
 workflow. Both manifests declare this Bun version. Use, separately in `client/`
 and `server/`:
