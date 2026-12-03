@@ -60,7 +60,7 @@ async function main(){
    writeFileSync(resolve(out,'print-evidence.json'),JSON.stringify(printEvidence,null,2));checks.push('Rich and slide PDF export invoke real print-frame flow with existing fallback fonts; no app font embedding claimed');
 
    stage="upgrade";
-   // Real v4 -> v5 rollout: stop only our backend to retain a genuinely unsynchronized draft.
+   // Real v4 -> current rollout: stop only our backend to retain a genuinely unsynchronized draft.
    const baselineDir=resolve(process.env.FONT_BASELINE_CLIENT_DIR||'');assert.ok(existsSync(resolve(baselineDir,'.next/BUILD_ID')),'An explicit baseline production build is required for upgrade verification');
    await front.stop();
    async function launch(directory:string){const proc=new TestProcess('Upgrade frontend',process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','4650'],{cwd:directory,env:{...process.env,API_PROXY_TARGET:api,NEXT_TELEMETRY_DISABLED:'1'}},[secret,password]);children.push(proc);await proc.ready(app+'/login','Ready in');return proc;}
@@ -73,7 +73,7 @@ async function main(){
    const beforeNames=await oldPage.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name).filter(Boolean));
    await back.stop();await front.stop();front=await launch(frontendDir);await upgrade.setOffline(false);
    await oldPage.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r!.update();}).catch(e=>{if(!String(e).includes('Execution context was destroyed'))throw e;});
-   await expect.poll(async()=>{try{return await oldPage.evaluate(async()=>await caches.has('coherence-shell-v5')&&!await caches.has('coherence-shell-v4'));}catch(e){if(String(e).includes('Execution context was destroyed'))return false;throw e;}},{timeout:30000}).toBe(true);
+   await expect.poll(async()=>{try{return await oldPage.evaluate(async()=>await caches.has('coherence-shell-v6')&&!await caches.has('coherence-shell-v4'));}catch(e){if(String(e).includes('Execution context was destroyed'))return false;throw e;}},{timeout:30000}).toBe(true);
    await oldPage.getByRole('heading',{name:'Upgrade draft',exact:true}).click();await expect(oldPage.locator('.tiptap')).toContainText('UnsyncedFontUpgradeMarker');await oldPage.evaluate(()=>document.fonts.ready);
    await upgrade.setOffline(true);await oldPage.close();const cold=await upgrade.newPage();observe(cold);const coldClient=await upgrade.newCDPSession(cold);await coldClient.send('Network.enable');await coldClient.send('Network.setCacheDisabled',{cacheDisabled:true});
    await cold.goto(app+'/app');await cold.getByRole('heading',{name:'Upgrade draft',exact:true}).click();await expect(cold.locator('.tiptap')).toContainText('UnsyncedFontUpgradeMarker');await cold.evaluate(()=>document.fonts.ready);

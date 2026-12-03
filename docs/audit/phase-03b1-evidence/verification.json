@@ -1,0 +1,273 @@
+{
+  "date": "2026-12-03",
+  "results": [
+    {
+      "name": "server-embedded",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 55.791,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "server-postgres",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 62.175,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "server-types",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.663,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "client-build",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 39.667,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "client-types",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 8.51,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "client-lint",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 15.79,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "infrastructure",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.836,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "logic",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 3.938,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "collab",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 11.995,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "sync",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 6.968,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "history",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.777,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "mentions",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.593,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "timeline",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 7.559,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "dom",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 63.741,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "code-identity",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.368,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "offline-storage",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.575,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "dependencies",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 2.045,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "csp",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.521,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "stock-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 97.095,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "code-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 21.275,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "offline-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 42.843,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "session-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 45.032,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "dependency-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 25.489,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    },
+    {
+      "name": "security-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 31.287,
+      "timedOut": false,
+      "incomplete": false,
+      "reportedFailure": false
+    }
+  ],
+  "serverEmbedded": {
+    "passed": 288,
+    "skipped": 11,
+    "failed": 0
+  },
+  "serverPostgres": {
+    "passed": 298,
+    "failed": 0
+  },
+  "finalStaticChecks": {
+    "types": 0,
+    "lint": 0
+  },
+  "existingLintWarnings": 5,
+  "followups": [
+    {
+      "name": "startup-guards",
+      "exit": 0
+    },
+    {
+      "name": "final-csp",
+      "exit": 0
+    },
+    {
+      "name": "worker-upgrade",
+      "exit": 0
+    },
+    {
+      "name": "auth",
+      "exit": 0
+    },
+    {
+      "name": "font",
+      "exit": 0
+    },
+    {
+      "name": "typography",
+      "exit": 0
+    },
+    {
+      "name": "transport",
+      "exit": 0
+    },
+    {
+      "name": "final-builds",
+      "exit": 0
+    },
+    {
+      "name": "office-npm",
+      "exit": 0
+    }
+  ]
+}

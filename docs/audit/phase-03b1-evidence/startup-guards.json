@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "name": "missing policy",
+      "exit": 1
+    },
+    {
+      "name": "wrong build identity",
+      "exit": 1
+    },
+    {
+      "name": "failed verification",
+      "exit": 1
+    },
+    {
+      "name": "stale HTML",
+      "exit": 1
+    },
+    {
+      "name": "changed headers",
+      "exit": 1
+    }
+  ],
+  "restoredExactBytes": true,
+  "portReleased": true
+}

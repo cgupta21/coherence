@@ -1,0 +1,34 @@
+{
+  "auth": {
+    "exit": 0,
+    "databaseDropped": true,
+    "scenarioGroups": 15
+  },
+  "font": {
+    "exit": 0,
+    "databaseDropped": true,
+    "captureCases": 52,
+    "checks": [
+      "52 real public/auth/profile/workspace/five-editor width cases, font completion, computed styles, actual rendered font names, layout and CSP",
+      "Served font hashes and public license notices match manifest; approved same-origin worker cache contains fonts",
+      "Rich and slide PDF export invoke real print-frame flow with existing fallback fonts; no app font embedding claimed",
+      "Real prior-version worker upgrade preserves unsynchronized account draft; cold offline reload uses current cached fonts with HTTP cache disabled and no private API cache"
+    ]
+  },
+  "workerDatabase": {
+    "exit": 0,
+    "databaseDropped": true
+  },
+  "npmOfficeDatabase": {
+    "exit": 0,
+    "databaseDropped": true
+  },
+  "transport": {
+    "officeChunks": [
+      "1zxprad5b_5i2.js"
+    ],
+    "chromium": "158.0.8127.89",
+    "browserControl": "pipe",
+    "remoteDebuggingPort": false
+  }
+}

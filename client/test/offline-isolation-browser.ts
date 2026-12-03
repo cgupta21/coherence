@@ -162,25 +162,27 @@ async function main() {
     let after: Record<string, string[]> = {};
     await waitFor(async () => {
       after = await cacheInventory(page);
-      return !!after["coherence-shell-v5"];
+      return !!after["coherence-shell-v6"];
     }, "post-upgrade cache inventory");
     assert.equal(after["coherence-pages-v2"], undefined);
     assert.deepEqual(after["unrelated-test-cache"], ["/unrelated-fixture"]);
     assert.equal(after["coherence-shell-v3"], undefined);
-    assert.ok(after["coherence-shell-v5"]?.includes("/app"));
+    assert.ok(after["coherence-shell-v6"]?.includes("/app"));
     let cachedPolicy: { marker?: string | null; csp?: string | null } = {};
     // Controller takeover deliberately reloads this tab. Retry only the read
     // interrupted by that navigation; the policy assertions below stay exact.
     await waitFor(async () => {
       cachedPolicy = await page.evaluate(async () => {
-        const response = await (await caches.open("coherence-shell-v5")).match("/app");
+        const response = await (await caches.open("coherence-shell-v6")).match("/app");
         return { marker: response?.headers.get("X-Coherence-CSP"), csp: response?.headers.get("Content-Security-Policy") };
       });
       return true;
     }, "cached policy after worker takeover reload");
-    assert.equal(cachedPolicy.marker, "1");
+    assert.equal(cachedPolicy.marker, "2");
     assert.ok(cachedPolicy.csp?.includes("script-src-attr 'none'"));
     assert.ok(!cachedPolicy.csp?.includes("unsafe-eval"));
+    assert.ok(!/script-src [^;]*unsafe-inline/.test(cachedPolicy.csp || ""));
+    assert.ok(cachedPolicy.csp?.includes("'sha256-"));
     pass("legacy worker upgrade purges only obsolete caches and claims both open tabs", Object.keys(after).sort());
 
     const upload = await profile.request.post(app + "/api/docs/" + privateA.id + "/media", {
@@ -217,7 +219,7 @@ async function main() {
     const cacheKeys = Object.values(current).flat();
     assert.ok(cacheKeys.every((path) => !path.startsWith("/api/") && !path.includes("offline-policy-probe")));
     pass("public shell and bundles stay cached while authenticated, media, OAuth and noncacheable responses stay out",
-      { shell: current["coherence-shell-v5"], assetCount: current["coherence-assets-v3"].length, protected: checked, cachedPolicy });
+      { shell: current["coherence-shell-v6"], assetCount: current["coherence-assets-v3"].length, protected: checked, cachedPolicy });
 
     await open(page, share.title);
     await synced(page);
@@ -243,7 +245,7 @@ async function main() {
     ["/api/docs/" + privateA.id, "/api/docs/synthetic-obsolete", privateMedia]);
     assert.deepEqual(offline, ["offline", "offline", "offline"]);
     const offlineResponse = await page.reload({ waitUntil: "domcontentloaded" });
-    assert.equal(offlineResponse?.headers()["x-coherence-csp"], "1");
+    assert.equal(offlineResponse?.headers()["x-coherence-csp"], "2");
     assert.ok(!offlineResponse?.headers()["content-security-policy"]?.includes("unsafe-eval"));
     const offlineHandlerAllowed = await page.evaluate(() => {
       const button = document.createElement("button");

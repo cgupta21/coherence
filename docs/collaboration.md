@@ -265,10 +265,11 @@ persistence acknowledgements are unaffected. Client cursor/file/slide/sheet burs
 coalesce over 50 ms. Away clears cursors, typing and editing. See the complete
 [security contract](security.md) for normalization, bounds and deployment limits.
 
-Production CSP blocks dynamic evaluation, inline event handlers, plugin objects
-and blob workers. Static hydration still requires inline script elements, so
-AUD-005 remains partially resolved. Anonymous offline shells and account-specific
-draft recovery remain supported; no request-specific nonce is cached in them.
-The CSP rollout advances anonymous HTML to `coherence-shell-v4`, requiring current
-enforced headers and successfully cached replacements before activation. Known
-version-3 HTML is retired; IndexedDB and approved hashed assets are preserved.
+Production CSP authorizes static hydration/Flight script text using build-specific
+hashes and blocks other inline scripts, evaluation, handlers, objects and blob
+workers. Required inline styles remain; AUD-005 is partially resolved. The v6
+anonymous shell cache preserves each HTML response with its own CSP, rejects
+diagnostic policies and retires known v3/v4/v5 HTML only after replacement shells
+are cached. Account drafts and approved assets survive; no request nonce is reused.
+Use the [verified two-pass build](csp-deployment.md) and retain all earlier server,
+account-isolation and persistence conditions.

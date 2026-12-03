@@ -1,0 +1,62 @@
+{
+  "initialCacheReproduction": {
+    "diagnosticShellAccepted": true
+  },
+  "setupFailures": [
+    {
+      "name": "PowerShell inline reproduction",
+      "reason": "Quoting error; replaced with file-based helper"
+    },
+    {
+      "name": "baseline browser first attempt",
+      "reason": "Authenticated login redirect prevented public signup-link lookup"
+    },
+    {
+      "name": "baseline browser second attempt",
+      "reason": "Blocked iframe contained a browser error page rather than an empty body"
+    },
+    {
+      "name": "startup guard first attempt",
+      "reason": "Next printed a Ready banner before configuration failure; replaced banner assertion with actual HTTP response monitoring"
+    },
+    {
+      "name": "worker upgrade first attempt",
+      "reason": "Login fields use Work Email (required) and Password (required); corrected selectors"
+    }
+  ],
+  "startupGuardRetest": {
+    "results": [
+      {
+        "name": "missing policy",
+        "exit": 1
+      },
+      {
+        "name": "wrong build identity",
+        "exit": 1
+      },
+      {
+        "name": "failed verification",
+        "exit": 1
+      },
+      {
+        "name": "stale HTML",
+        "exit": 1
+      },
+      {
+        "name": "changed headers",
+        "exit": 1
+      }
+    ],
+    "restoredExactBytes": true,
+    "portReleased": true
+  },
+  "hashExperiment": {
+    "exit": 0,
+    "seconds": 23.5698053,
+    "buildId": "yIOogxdtvyqS0CC9I87Pn",
+    "authorizedHashes": 71,
+    "finalHashes": 71,
+    "uncovered": [],
+    "hashesStillAuthorized": 71
+  }
+}

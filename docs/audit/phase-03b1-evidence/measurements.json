@@ -1,0 +1,85 @@
+{
+  "before": {
+    "buildId": "TwUm_RDUouFPdIFt7GMiX",
+    "frontendReadyMs": 1596.2862000000005,
+    "browserLaunchMs": 223.36070000000018,
+    "rawHeaderCounts": {
+      "enforcing": 1,
+      "reporting": 0
+    },
+    "canonicalHtmlFiles": 12,
+    "inlineElements": 120,
+    "uniqueInventoryHashes": 71,
+    "headerBytes": 466,
+    "textualHeaderBytes": 1392,
+    "publicLoads": [
+      {
+        "route": "/",
+        "responseEnd": 6.3999999994412065,
+        "domInteractive": 69.79999999981374,
+        "loadEventEnd": 176.5,
+        "transferSize": 10320,
+        "decodedBodySize": 48398
+      },
+      {
+        "route": "/login",
+        "responseEnd": 4.3999999994412065,
+        "domInteractive": 35.700000000186265,
+        "loadEventEnd": 62.5,
+        "transferSize": 6718,
+        "decodedBodySize": 23887
+      },
+      {
+        "route": "/signup",
+        "responseEnd": 4.8999999994412065,
+        "domInteractive": 26.200000000186265,
+        "loadEventEnd": 35.59999999962747,
+        "transferSize": 6981,
+        "decodedBodySize": 27119
+      }
+    ],
+    "legitimateViolations": 0
+  },
+  "after": {
+    "buildId": "8577026518d2dd3f3e2b30ad7c5011de",
+    "frontendReadyMs": 845.8597,
+    "browserLaunchMs": 227.35879999999997,
+    "rawHeaderCounts": {
+      "enforcing": 1,
+      "reporting": 0
+    },
+    "canonicalHtmlFiles": 12,
+    "inlineElements": 120,
+    "uniqueInventoryHashes": 71,
+    "headerBytes": 4284,
+    "textualHeaderBytes": 5210,
+    "publicLoads": [
+      {
+        "route": "/",
+        "responseEnd": 7.5,
+        "domInteractive": 160.40000000037253,
+        "loadEventEnd": 210.6000000005588,
+        "transferSize": 10282,
+        "decodedBodySize": 47897
+      },
+      {
+        "route": "/login",
+        "responseEnd": 4.7000000001862645,
+        "domInteractive": 51.60000000055879,
+        "loadEventEnd": 59,
+        "transferSize": 6687,
+        "decodedBodySize": 23386
+      },
+      {
+        "route": "/signup",
+        "responseEnd": 5.099999999627471,
+        "domInteractive": 22.299999999813735,
+        "loadEventEnd": 37.799999999813735,
+        "transferSize": 6950,
+        "decodedBodySize": 26618
+      }
+    ],
+    "legitimateViolations": 0
+  },
+  "scope": "One sequential local capture each; warm caches and runtime variation prevent causal performance claims. HTTP textual header bytes are not compressed wire size."
+}

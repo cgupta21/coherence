@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { resolve } from "node:path";
 import { contentSecurityPolicy } from "./security/csp";
+import { loadBuildPolicy } from "./security/build-policy";
 
 const isProd = process.env.NODE_ENV === "production";
 const apiProxyTarget = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
@@ -11,82 +12,92 @@ const wsOrigin = (
     : apiOrigin.replace(/^http/, "ws")
 ).replace(/\/$/, "");
 
-const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  reactCompiler: true,
-  turbopack: {
-    root: resolve(__dirname, ".."),
-    // Use JSZip's declared browser entry. The Node stream path pulls Next's util
-    // shim, whose generator-function feature probe attempts dynamic evaluation.
-    resolveAlias: { jszip: { browser: "jszip/dist/jszip.min.js" } },
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+export default function configure(phase: string): NextConfig {
+  const buildPolicy = loadBuildPolicy(phase, __dirname);
+  const collecting = buildPolicy?.state === "collecting";
+  const reportHashes = process.env.COHERENCE_CSP_STAGE === "report";
+  if (isProd && process.env.CSP_ROLLOUT_MODE === "report-only") throw new Error("The legacy unsafe-eval rollout mode is retired");
+  const nextConfig: NextConfig = {
+    ...(buildPolicy ? { generateBuildId: async () => buildPolicy.buildId } : {}),
+    outputFileTracingIncludes: { "/*": ["./security/.generated/csp-policy.json", "./security/.generated/csp-verification.json"] },
+    cacheComponents: true,
+    partialPrefetching: true,
+    reactCompiler: true,
+    turbopack: {
+      root: resolve(__dirname, ".."),
+      // Use JSZip's declared browser entry. The Node stream path pulls Next's util
+      // shim, whose generator-function feature probe attempts dynamic evaluation.
+      resolveAlias: { jszip: { browser: "jszip/dist/jszip.min.js" } },
+      rules: {
+        "*.css": {
+          loaders: ["@tailwindcss/turbopack"],
+          as: "*.css",
+        },
       },
     },
-  },
-  experimental: {
-    agentUpgrade: "security",
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${apiProxyTarget}/api/:path*`,
-      },
-    ];
-  },
-  async headers() {
-    return [
-      ...["/", "/app", "/login", "/signup", "/profile"].map((source) => ({
-        source,
-        headers: [{ key: "X-Coherence-Public-Shell", value: "1" }],
-      })),
-      {
-        source: "/sw.js",
-        headers: [{ key: "Cache-Control", value: "no-cache" }],
-      },
-      {
-        source: "/:path*",
-        headers: [
-          ...(isProd && process.env.CSP_ROLLOUT_MODE !== "report-only"
-            ? [{ key: "X-Coherence-CSP", value: "1" }] : []),
-          {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
-          },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-          {
-            key: "X-Frame-Options",
-            value: "DENY",
-          },
-          {
-            key: "Content-Security-Policy",
-            value: contentSecurityPolicy({ production: isProd, apiOrigin, wsOrigin,
-              legacy: isProd && process.env.CSP_ROLLOUT_MODE === "report-only" }),
-          },
-          ...(isProd && (process.env.CSP_ROLLOUT_MODE === "report-only" || process.env.CSP_EVALUATE_INLINE === "1") ? [{
-            key: "Content-Security-Policy-Report-Only",
-            value: contentSecurityPolicy({ production: true, apiOrigin, wsOrigin,
-              inlineScripts: process.env.CSP_EVALUATE_INLINE !== "1" }),
-          }] : []),
-          ...(isProd
-            ? [
-                {
-                  key: "Strict-Transport-Security",
-                  value: "max-age=31536000; includeSubDomains",
-                },
-              ]
-            : []),
-        ],
-      },
-    ];
-  },
-};
+    experimental: {
+      agentUpgrade: "security",
+    },
+    async rewrites() {
+      return [
+        {
+          source: "/api/:path*",
+          destination: `${apiProxyTarget}/api/:path*`,
+        },
+      ];
+    },
+    async headers() {
+      return [
+        ...["/", "/app", "/login", "/signup", "/profile"].map((source) => ({
+          source,
+          headers: [{ key: "X-Coherence-Public-Shell", value: "1" }],
+        })),
+        {
+          source: "/sw.js",
+          headers: [{ key: "Cache-Control", value: "no-cache" }],
+        },
+        {
+          source: "/:path*",
+          headers: [
+            ...(isProd && !collecting && !reportHashes
+              ? [{ key: "X-Coherence-CSP", value: "2" }] : []),
+            {
+              key: "X-Content-Type-Options",
+              value: "nosniff",
+            },
+            {
+              key: "Referrer-Policy",
+              value: "strict-origin-when-cross-origin",
+            },
+            {
+              key: "X-Frame-Options",
+              value: "DENY",
+            },
+            {
+              key: "Content-Security-Policy",
+              value: contentSecurityPolicy({ production: isProd, apiOrigin, wsOrigin,
+                scriptHashes: !collecting && !reportHashes ? buildPolicy?.scriptHashes : undefined }),
+            },
+            ...(isProd && (reportHashes || process.env.CSP_EVALUATE_INLINE === "1" || process.env.CSP_EVALUATE_STYLES === "1") ? [{
+              key: "Content-Security-Policy-Report-Only",
+              value: contentSecurityPolicy({ production: true, apiOrigin, wsOrigin,
+                scriptHashes: reportHashes ? buildPolicy?.scriptHashes : undefined,
+                inlineScripts: process.env.CSP_EVALUATE_INLINE !== "1",
+                inlineStyles: process.env.CSP_EVALUATE_STYLES !== "1" }),
+            }] : []),
+            ...(isProd
+              ? [
+                  {
+                    key: "Strict-Transport-Security",
+                    value: "max-age=31536000; includeSubDomains",
+                  },
+                ]
+              : []),
+          ],
+        },
+      ];
+    },
+  };
 
-export default nextConfig;
+  return nextConfig;
+}

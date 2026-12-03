@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-03",
+  "remainingDatabasesBeforeShutdown": [
+    "postgres",
+    "template0",
+    "template1"
+  ],
+  "taskClusterPid": 10296,
+  "shutdown": "pg_ctl stop -m fast -w: server stopped",
+  "statusAfter": "pg_ctl: no server running",
+  "portsChecked": [
+    4630,
+    4631,
+    4650,
+    4651,
+    4689,
+    4691
+  ],
+  "remainingTaskListeners": [],
+  "matchingTestOrAutomationProcesses": [],
+  "unrelatedClustersModified": false
+}

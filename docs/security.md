@@ -1,34 +1,42 @@
 # CSP and ephemeral collaboration security
 
-The production Next.js policy removes `unsafe-eval`, blocks inline JavaScript event
-attributes and plugin objects, and permits only same-origin workers. Development
-retains evaluation and blob workers for framework debugging. The normal production
-build enforces its policy; `CSP_ROLLOUT_MODE=report-only` is an explicit build-time
-diagnostic option that retains legacy enforcement while monitoring the candidate.
-Do not carry that diagnostic option into a release. `CSP_EVALUATE_INLINE=1` separately
-monitors removal of inline script elements. Neither option creates a reporting
-endpoint or transmits document contents; local tests collect violation events.
+Production authorizes exact Next hydration/Flight inline script text with SHA-256
+hashes and same-origin external scripts. It has no script `unsafe-inline` or
+`unsafe-eval`, blocks inline event handlers and plugin objects, and permits only
+same-origin workers. Development retains inline scripts, evaluation and blob workers
+for framework debugging. Inline styles remain permitted through `style-src` for
+editor geometry, CodeMirror/TipTap styles, spreadsheet formatting, slide positioning
+and print frames. The style element and attribute directives inherit that policy.
+AUD-005 remains partially resolved; CSP does not establish universal injection
+protection or trust every same-origin script. No security exception is approved.
+Inline CSS can still alter or conceal UI and use otherwise permitted resources;
+this residual needs review by 16 December 2026.
 
-Script elements still allow `unsafe-inline` for Next.js's statically generated
-hydration/Flight instructions. Inline styles remain necessary for editor positioning,
-selections, slide layouts, spreadsheet sizing and print frames. CSP therefore does
-not fully prevent script injection. Request nonces require dynamic rendering and
-cannot safely be reused in the cached anonymous offline shell. Experimental SRI for
-external chunks does not itself authorize inline Flight instructions. A maintained
-per-route inline-hash/header pipeline remains a possible separate follow-up, with
-deployment, streaming/navigation and service-worker compatibility verification.
-AUD-005 remains partially resolved; no release exception is approved. Review this
-residual by 16 December 2026.
+Use `bun run build` or `npm run build` from `client/`. The package script runs
+`scripts/build-csp.mjs`: a collection build and an enforcement build share one
+fresh build identity. Exact parsed script text is hashed without trimming. The
+second build supplies the sorted allowlist through supported Next `headers()`.
+Final HTML coverage, static routes, build identity and serialized headers are
+verified before success. A new dynamic HTML route requires an architecture review.
+The CSP has a local 8 KiB budget. No generated Next HTML or route manifest is patched.
+Missing, failed or mismatched artifacts, changed serialized headers and stale
+canonical HTML prevent ordinary production startup. See [deployment integration](csp-deployment.md).
 
-The anonymous HTML cache is now `coherence-shell-v4`. Installation requires all
-five current shell responses to carry `X-Coherence-CSP: 1`, an enforced policy
-without `unsafe-eval`, blocked inline handlers and blocked objects, and to be
-successfully cached before activation. Failed fetch/policy/quota checks keep the
-previous worker active. Activation removes version-3 HTML and the older known
-unsafe caches and refreshes open shell tabs. It retains IndexedDB and the approved
-content-addressed `coherence-assets-v3` cache. An already offline device keeps its
-old document policy until it can fetch the update; cache invalidation cannot
-retroactively change an open HTML response's CSP.
+The explicit local diagnostic command is `node ../scripts/build-csp.mjs --report-only`
+from an isolated client directory. It retains the hardened pre-hash enforcing policy
+and reports the hash candidate. `CSP_EVALUATE_STYLES=1` evaluates separate style
+element/attribute restrictions; `CSP_EVALUATE_INLINE=1` evaluates denying inline
+scripts without hashes. These are test builds, with no public reporting endpoint.
+The legacy `CSP_ROLLOUT_MODE=report-only` mode that allowed evaluation is retired.
+
+The anonymous HTML cache is `coherence-shell-v6`. Installation requires all five
+shell responses to carry `X-Coherence-CSP: 2`, script hashes, no script inline/eval
+permissions, blocked handlers/objects and no report-only header. Responses retain
+their own HTML and CSP headers together. Failed fetch/policy/quota checks keep the
+previous worker active. Activation retires known v3/v4/v5 HTML and older unsafe
+caches, claims open shell tabs and reloads them. IndexedDB and the approved
+content-addressed `coherence-assets-v3` survive. An offline device keeps its old
+document policy until it reconnects; an update cannot retroactively tighten it.
 
 Connections are limited to the same origin and configured API/WebSocket origins.
 Forms, base URLs, fonts and manifests are same-origin; framing ancestors are denied.

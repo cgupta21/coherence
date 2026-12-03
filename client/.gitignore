@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/security/.generated/
 /out/
 
 # production

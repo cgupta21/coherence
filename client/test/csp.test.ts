@@ -1,12 +1,56 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { resolve, dirname, basename } from "node:path";
 import vm from "node:vm";
 import { contentSecurityPolicy } from "../security/csp";
+import { loadBuildPolicy, validateBuildPolicy } from "../security/build-policy";
 const base = { apiOrigin: "https://api.example.test", wsOrigin: "wss://api.example.test" };
 test("production removes evaluation, handlers, objects and blob workers while retaining static hydration", () => {
-  const csp = contentSecurityPolicy({ ...base, production: true });
-  assert.ok(!csp.includes("unsafe-eval")); assert.ok(csp.includes("script-src-attr 'none'")); assert.ok(csp.includes("object-src 'none'")); assert.match(csp, /worker-src 'self';/); assert.match(csp, /script-src 'self' 'unsafe-inline';/);
+  const csp = contentSecurityPolicy({ ...base, production: true, scriptHashes: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] });
+  assert.ok(!csp.includes("unsafe-eval")); assert.ok(csp.includes("script-src-attr 'none'")); assert.ok(csp.includes("object-src 'none'")); assert.match(csp, /worker-src 'self';/); assert.match(csp, /script-src 'self' 'sha256-/); assert.ok(!/script-src [^;]*unsafe-inline/.test(csp));
+});
+
+test("build policy rejects incomplete, malformed, duplicate or empty hash inventories", () => {
+  const valid = { format: 1, state: "ready", buildId: "a".repeat(32), scriptHashes: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] };
+  assert.deepEqual(validateBuildPolicy(valid), valid);
+  for (const patch of [{ state: "collecting" }, { buildId: "wrong" }, { scriptHashes: [] }, { scriptHashes: ["bad hash"] }, { scriptHashes: [...valid.scriptHashes, ...valid.scriptHashes] }]) assert.throws(() => validateBuildPolicy({ ...valid, ...patch }));
+});
+
+test("startup refuses missing policy, failed verification, a different build, stale HTML and changed serialized headers", () => {
+  const parent = resolve("../.cache"); mkdirSync(parent, { recursive: true });
+  const directory = mkdtempSync(resolve(parent, "csp-policy-test-"));
+  try {
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+    mkdirSync(resolve(directory, "security/.generated"), { recursive: true });
+    mkdirSync(resolve(directory, ".next/server/app"), { recursive: true });
+    const html = "<script>window.harmless=true</script>", buildId = "a".repeat(32);
+    const policy = { format: 1, state: "ready", buildId, scriptHashes: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] };
+    const csp = contentSecurityPolicy({ ...base, production: true, scriptHashes: policy.scriptHashes });
+    const verification = { state: "verified", buildId, scriptHashes: policy.scriptHashes, headers: { csp }, pages: [{ file: "server/app/index.html", sha256: createHash("sha256").update(html).digest("hex") }] };
+    const write = (file: string, value: unknown) => writeFileSync(resolve(directory, file), JSON.stringify(value));
+    write("security/.generated/csp-policy.json", policy);
+    write("security/.generated/csp-verification.json", verification);
+    writeFileSync(resolve(directory, ".next/BUILD_ID"), buildId);
+    writeFileSync(resolve(directory, ".next/server/app/index.html"), html);
+    write(".next/routes-manifest.json", { headers: [{ headers: [{ key: "Content-Security-Policy", value: csp }] }] });
+    assert.deepEqual(loadBuildPolicy("phase-production-server", directory), policy);
+    write("security/.generated/csp-verification.json", { ...verification, state: "failed" });
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+    write("security/.generated/csp-verification.json", verification);
+    writeFileSync(resolve(directory, ".next/BUILD_ID"), "b".repeat(32));
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+    writeFileSync(resolve(directory, ".next/BUILD_ID"), buildId);
+    writeFileSync(resolve(directory, ".next/server/app/index.html"), "<script>window.changed=true</script>");
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+    writeFileSync(resolve(directory, ".next/server/app/index.html"), html);
+    write(".next/routes-manifest.json", { headers: [{ headers: [{ key: "Content-Security-Policy", value: "script-src 'unsafe-inline'" }] }] });
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+  } finally {
+    if (dirname(directory) !== parent || !basename(directory).startsWith("csp-policy-test-")) throw new Error("Unexpected disposable test path");
+    rmSync(directory, { recursive: true });
+  }
 });
 test("development keeps debugging evaluation and policies retain API, WS, local worker and media access", () => {
   const csp = contentSecurityPolicy({ ...base, production: false });
@@ -15,6 +59,9 @@ test("development keeps debugging evaluation and policies retain API, WS, local 
 test("report-only experiments distinguish the legacy enforcing policy and stricter inline candidate", () => {
   assert.ok(contentSecurityPolicy({ ...base, production: true, legacy: true }).includes("unsafe-eval"));
   const strict = contentSecurityPolicy({ ...base, production: true, inlineScripts: false }); assert.ok(!strict.includes("unsafe-eval")); assert.ok(!strict.split(";")[1].includes("unsafe-inline"));
+  const styles = contentSecurityPolicy({ ...base, production: true, inlineStyles: false });
+  assert.ok(styles.includes("style-src-elem 'self'"));
+  assert.ok(styles.includes("style-src-attr 'none'"));
 });
 test("offline shell eligibility refuses old permissive CSP headers and private responses", () => {
   const scope = { self: { addEventListener() {} }, URL, Response };
@@ -23,9 +70,12 @@ test("offline shell eligibility refuses old permissive CSP headers and private r
   const check = (sandbox as unknown as { checkPublic: (response: Response, url: string, kind: string) => boolean }).checkPublic;
   const url = "https://app.example.test/app";
   function response(extra: Record<string, string>) { const r = new Response("public shell", { headers: { "Content-Type": "text/html", "X-Coherence-Public-Shell": "1", ...extra } }); Object.defineProperty(r, "url", { value: url }); return r; }
-  const csp = contentSecurityPolicy({ ...base, production: true });
+  const csp = contentSecurityPolicy({ ...base, production: true, scriptHashes: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] });
   assert.equal(check(response({ "Content-Security-Policy": csp }), url, "document"), false);
-  assert.equal(check(response({ "X-Coherence-CSP": "1", "Content-Security-Policy": csp }), url, "document"), true);
-  assert.equal(check(response({ "X-Coherence-CSP": "1", "Content-Security-Policy": csp + "; script-src 'unsafe-eval'" }), url, "document"), false);
-  assert.equal(check(response({ "X-Coherence-CSP": "1", "Content-Security-Policy": csp, "Cache-Control": "private, no-store" }), url, "document"), false);
+  assert.equal(check(response({ "X-Coherence-CSP": "2", "Content-Security-Policy": csp }), url, "document"), true);
+  assert.equal(check(response({ "X-Coherence-CSP": "1", "Content-Security-Policy": csp }), url, "document"), false);
+  assert.equal(check(response({ "X-Coherence-CSP": "2", "Content-Security-Policy": csp + "; script-src 'unsafe-eval'" }), url, "document"), false);
+  assert.equal(check(response({ "X-Coherence-CSP": "2", "Content-Security-Policy": csp, "Cache-Control": "private, no-store" }), url, "document"), false);
+  assert.equal(check(response({ "X-Coherence-CSP": "2", "Content-Security-Policy": csp, "Content-Security-Policy-Report-Only": "script-src 'self'" }), url, "document"), false);
+  assert.equal(check(response({ "X-Coherence-CSP": "2", "Content-Security-Policy": contentSecurityPolicy({ ...base, production: true }) }), url, "document"), false);
 });

@@ -1,5 +1,27 @@
 # Local verification and failure evidence
 
+Phase 03B.1 uses the package build command for two-pass static script-hash CSP.
+The existing CSP lane now also checks malformed/missing build policy, stale HTML,
+changed headers and failed verification. The full security browser requires an
+unauthorized inline script to stay blocked and independently attempts evaluation
+from an authorized same-origin fixture. Offline checks require shell v6 and marker 2.
+These strengthen the earlier assertions; editor, persistence and account checks remain.
+
+Additional local programs are `test/csp-residual-browser.ts` and
+`test/csp-worker-upgrade-browser.ts`, run with the installed `tsx` from `client/`.
+They require explicit `CSP_TEST_DATABASE_URL` (fresh loopback
+`coherence_phase03b1_*`), `CSP_TEST_OUTPUT`, and `CSP_TEST_CLIENT_DIR`.
+The inventory program accepts `CSP_TEST_MODE=baseline|candidate|hash-report|final`:
+baseline/final capture actual development and production headers; candidate tests
+the no-inline script/style diagnostic; hash-report verifies the actual hash
+report-only header, zero legitimate violations and an intentional reported script.
+The worker program additionally requires `CSP_BASELINE_CLIENT_DIR`, containing
+the Phase 03A.1 v5 production build. It exercises a genuine two-tab v5-to-v6 update,
+stopped backend, unsynchronized edits, cold offline reload with HTTP cache disabled,
+same-account reconnect and independently decoded PostgreSQL markers. The caller
+creates/drops the database; each program stops its own children. Keep all browser
+programs and builds sequential. See [CSP deployment](csp-deployment.md) for artifacts.
+
 Phase 04C adds `font-assets.test.ts` to the existing logic lane. It checks actual
 font bytes/metadata, required characters, license hashes and executable socket
 denial/loopback behavior. Run `bun x --no-install tsx --test test/font-assets.test.ts`

@@ -1,5 +1,5 @@
 /* Only public, anonymous application resources belong in these caches. */
-const SHELL = "coherence-shell-v5";
+const SHELL = "coherence-shell-v6";
 const ASSETS = "coherence-assets-v3";
 const SHELL_PATHS = new Set(["/", "/app", "/login", "/signup", "/profile"]);
 const PUBLIC_FILES = new Map([
@@ -10,7 +10,7 @@ const PUBLIC_FILES = new Map([
     "/logos/Coherence_Logo_Horizontal_Dark.svg", "/logos/Coherence_Logo_Horizontal_Dark.png",
     "/logos/Coherence_Logo_AppIcon.png"].map((path) => [path, "image"]),
 ]);
-const LEGACY_CACHE = /^coherence-(?:(?:pages|static)-v[12]|shell-v[34])$/;
+const LEGACY_CACHE = /^coherence-(?:(?:pages|static)-v[12]|shell-v[345])$/;
 const staticDestination = {
   js: "script", css: "style", woff: "font", woff2: "font",
   png: "image", jpg: "image", jpeg: "image", webp: "image", svg: "image", ico: "image",
@@ -24,9 +24,12 @@ function publicResponse(response, url, kind) {
       /(?:^|,)\s*(?:\*|cookie|authorization)(?:\s*,|\s*$)/i.test(vary)) return false;
   const mime = (response.headers.get("Content-Type") || "").split(";")[0].toLowerCase().trim();
   if (kind === "document") {
+    // Diagnostic policies must not outlive their local evaluation in offline HTML.
+    if (response.headers.has("Content-Security-Policy-Report-Only")) return false;
     const csp = response.headers.get("Content-Security-Policy") || "";
     return mime === "text/html" && response.headers.get("X-Coherence-Public-Shell") === "1" &&
-      response.headers.get("X-Coherence-CSP") === "1" && !csp.includes("'unsafe-eval'") &&
+      response.headers.get("X-Coherence-CSP") === "2" && !csp.includes("'unsafe-eval'") &&
+      !/script-src\s+[^;]*'unsafe-inline'/.test(csp) && /script-src\s+[^;]*'sha256-/.test(csp) &&
       csp.includes("script-src-attr 'none'") && csp.includes("object-src 'none'");
   }
   if (kind === "manifest") return mime === "application/manifest+json" || mime === "application/json";
