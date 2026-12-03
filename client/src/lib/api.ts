@@ -200,8 +200,8 @@ export const api = {
   login: (b: { email: string; password: string }) =>
     request<{ user: User }>("/api/auth/login", "POST", b, { skipUnauthorizedHandler: true }),
   me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
-  getWsTicket: (docId: string) =>
-    request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }),
+  getWsTicket: (docId: string, options?: RequestOptions) =>
+    request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }, options),
   updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>
     request<{ user: User }>("/api/me", "PATCH", b),
   uploadAvatar: (file: Blob, onUploadProgress?: (progress: MediaProgress) => void) =>
@@ -220,7 +220,7 @@ export const api = {
     request<{ doc: ApiDoc }>("/api/docs", "POST", b),
   patchDoc: (id: string, b: { starred?: boolean; workspace?: string; category?: string }) =>
     request<{ doc: ApiDoc }>(`/api/docs/${id}`, "PATCH", b),
-  getDoc: (id: string) => request<{ doc: ApiDoc }>(`/api/docs/${id}`),
+  getDoc: (id: string, options?: RequestOptions) => request<{ doc: ApiDoc }>(`/api/docs/${id}`, "GET", undefined, options),
   trashDoc: (id: string) => request<{ ok: true }>(`/api/docs/${id}`, "DELETE"),
   restoreDoc: (id: string) => request<{ doc: ApiDoc }>(`/api/docs/${id}/restore`, "POST", {}),
   purgeDoc: (id: string) => request<{ ok: true }>(`/api/docs/${id}/permanent`, "DELETE"),

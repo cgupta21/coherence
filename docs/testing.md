@@ -1,5 +1,17 @@
 # Local verification and failure evidence
 
+Phase 04D stock collaboration diagnostics record the backend epoch and downtime
+state at both request start and failure observation. A late response from the
+restart window can therefore be distinguished from a request started after
+readiness. The evidence does not infer a cause from timing alone. Run browser
+campaigns sequentially and count failed first attempts in the run sequence.
+
+`client/test/font-preload-browser.ts` compares both preloads with Inter alone in
+five alternating Chromium pairs. It serves the same verified production build,
+uses fresh browser contexts, applies a fixed mobile network profile and records
+font bytes, font completion, paint and layout shift. The route fixture varies only
+Sora preload hints. Existing font and worker scenarios cover cold offline loading.
+
 Phase 03B.1 uses the package build command for two-pass static script-hash CSP.
 The existing CSP lane now also checks malformed/missing build policy, stale HTML,
 changed headers and failed verification. The full security browser requires an

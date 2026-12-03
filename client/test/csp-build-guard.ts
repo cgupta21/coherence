@@ -6,8 +6,9 @@ import { TestProcess, portAvailable } from "./process-support";
 /** Corrupt only disposable build fixtures, and restore their exact bytes after every probe. */
 async function main() {
   const directory = resolve(process.env.CSP_TEST_CLIENT_DIR || ""), output = resolve(process.env.CSP_TEST_OUTPUT || "");
-  assert.ok(directory.startsWith(resolve("../.cache/phase03b1") + sep), "Use an owned isolated phase checkout");
-  assert.ok(output.startsWith(resolve("../.cache/phase03b1") + sep));
+  const owned = ["phase03b1", "phase04d"].map(phase => resolve("../.cache", phase) + sep);
+  assert.ok(owned.some(root => directory.startsWith(root)), "Use an owned isolated phase checkout");
+  assert.ok(owned.some(root => output.startsWith(root)));
   await portAvailable(4691); mkdirSync(output, { recursive: true });
   const paths = { policy: resolve(directory, "security/.generated/csp-policy.json"), verification: resolve(directory, "security/.generated/csp-verification.json"), html: resolve(directory, ".next/server/app/login.html"), routes: resolve(directory, ".next/routes-manifest.json") };
   const saved = Object.fromEntries(Object.entries(paths).map(([name, file]) => [name, readFileSync(file)]));

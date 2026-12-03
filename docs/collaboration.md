@@ -246,6 +246,11 @@ unrelated work, commits descriptively and pushes the current branch without forc
 
 ## Session expiry and authentication recovery
 
+Ticket and access-probe responses are handled by their owning collaboration
+session. A retired session ignores late authentication errors. IndexedDB
+hydration listeners are removed on retirement. Closing a document releases its
+live provider resources while preserving its account-scoped draft.
+
 See [authentication lifecycle](authentication.md) for verified session deadlines,
 ticket generation binding, asynchronous admission, revocation bounds, retained
 account-scoped drafts and reauthentication. Socket 4401 stops credential retries;

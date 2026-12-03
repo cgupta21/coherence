@@ -1,0 +1,257 @@
+{
+  "browser": "158.0.8127.89",
+  "latencyMs": 150,
+  "downloadBytesPerSecond": 200000,
+  "uploadBytesPerSecond": 93750,
+  "viewport": [
+    390,
+    844
+  ],
+  "samples": [
+    {
+      "run": 1,
+      "mode": "both",
+      "removed": 0,
+      "cold": {
+        "fontsReadyMs": 5836.300000000745,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4125.10000000149
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 1655.199999999255
+          }
+        ],
+        "fcpMs": 1164,
+        "lcp": 1164,
+        "cls": 0
+      }
+    },
+    {
+      "run": 1,
+      "mode": "inter-only",
+      "removed": 1,
+      "cold": {
+        "fontsReadyMs": 5780.10000000149,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 3914.300000000745
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 2496.900000002235
+          }
+        ],
+        "fcpMs": 956,
+        "lcp": 956,
+        "cls": 0
+      }
+    },
+    {
+      "run": 2,
+      "mode": "inter-only",
+      "removed": 1,
+      "cold": {
+        "fontsReadyMs": 5806.60000000149,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4059.800000000745
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 2502.300000000745
+          }
+        ],
+        "fcpMs": 940,
+        "lcp": 940,
+        "cls": 0
+      }
+    },
+    {
+      "run": 2,
+      "mode": "both",
+      "removed": 0,
+      "cold": {
+        "fontsReadyMs": 5781.800000000745,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4080.300000000745
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 1623.199999999255
+          }
+        ],
+        "fcpMs": 964,
+        "lcp": 964,
+        "cls": 0
+      }
+    },
+    {
+      "run": 3,
+      "mode": "both",
+      "removed": 0,
+      "cold": {
+        "fontsReadyMs": 5744.39999999851,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4029.60000000149
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 1660.1000000014901
+          }
+        ],
+        "fcpMs": 992,
+        "lcp": 992,
+        "cls": 0
+      }
+    },
+    {
+      "run": 3,
+      "mode": "inter-only",
+      "removed": 1,
+      "cold": {
+        "fontsReadyMs": 5767.699999999255,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4102.10000000149
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 2505.5
+          }
+        ],
+        "fcpMs": 940,
+        "lcp": 940,
+        "cls": 0
+      }
+    },
+    {
+      "run": 4,
+      "mode": "inter-only",
+      "removed": 1,
+      "cold": {
+        "fontsReadyMs": 5737.89999999851,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4037.39999999851
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 2475.199999999255
+          }
+        ],
+        "fcpMs": 916,
+        "lcp": 916,
+        "cls": 0
+      }
+    },
+    {
+      "run": 4,
+      "mode": "both",
+      "removed": 0,
+      "cold": {
+        "fontsReadyMs": 5739.800000000745,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4017.300000000745
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 1641.5
+          }
+        ],
+        "fcpMs": 952,
+        "lcp": 952,
+        "cls": 0
+      }
+    },
+    {
+      "run": 5,
+      "mode": "both",
+      "removed": 0,
+      "cold": {
+        "fontsReadyMs": 5776.199999999255,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 4053.10000000149
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 1595.800000000745
+          }
+        ],
+        "fcpMs": 952,
+        "lcp": 952,
+        "cls": 0
+      }
+    },
+    {
+      "run": 5,
+      "mode": "inter-only",
+      "removed": 1,
+      "cold": {
+        "fontsReadyMs": 5764.5,
+        "fontTransferBytes": 286284,
+        "fontResponses": [
+          {
+            "transferBytes": 236744,
+            "encodedBytes": 236444,
+            "endMs": 3908.300000000745
+          },
+          {
+            "transferBytes": 49540,
+            "encodedBytes": 49240,
+            "endMs": 2496.800000000745
+          }
+        ],
+        "fcpMs": 940,
+        "lcp": 940,
+        "cls": 0
+      }
+    }
+  ],
+  "warm": {
+    "fontsReadyMs": 72.80000000074506,
+    "fontTransferBytes": 0,
+    "fontRequests": 2
+  }
+}

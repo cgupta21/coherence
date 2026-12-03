@@ -1,0 +1,3874 @@
+[
+  {
+    "run": 1,
+    "complete": true,
+    "seconds": 938.169,
+    "browser": "158.0.8127.89",
+    "contexts": 10,
+    "cycles": 163,
+    "markers": 1669,
+    "encodedBytes": 145217,
+    "checks": [
+      "ten isolated authenticated browsers and presence",
+      "churn/switch/snapshot 0",
+      "three stable-identity file renames and snapshot 0",
+      "churn/switch/snapshot 12",
+      "churn/switch/snapshot 24",
+      "three stable-identity file renames and snapshot 24",
+      "logout/login during sustained editing",
+      "churn/switch/snapshot 36",
+      "expiry rejects edits then IndexedDB draft recovers after explicit login",
+      "churn/switch/snapshot 48",
+      "three stable-identity file renames and snapshot 48",
+      "churn/switch/snapshot 60",
+      "acknowledged state and ten downtime drafts survive backend restart",
+      "churn/switch/snapshot 72",
+      "three stable-identity file renames and snapshot 72",
+      "churn/switch/snapshot 84",
+      "churn/switch/snapshot 96",
+      "three stable-identity file renames and snapshot 96",
+      "churn/switch/snapshot 108",
+      "churn/switch/snapshot 120",
+      "three stable-identity file renames and snapshot 120",
+      "churn/switch/snapshot 132",
+      "churn/switch/snapshot 144",
+      "three stable-identity file renames and snapshot 144",
+      "churn/switch/snapshot 156",
+      "all final browser models and independently decoded PostgreSQL state equal; all expected markers retained",
+      "zero live rooms, document sockets and save fences after disposal grace"
+    ],
+    "latencies": [
+      {
+        "cycle": 0,
+        "recipientMs": 1918,
+        "durableAckMs": 2164,
+        "postgresVerifiedByMs": 2183
+      },
+      {
+        "cycle": 1,
+        "recipientMs": 1799,
+        "durableAckMs": 1928,
+        "postgresVerifiedByMs": 1932
+      },
+      {
+        "cycle": 2,
+        "recipientMs": 1680,
+        "durableAckMs": 2003,
+        "postgresVerifiedByMs": 2009
+      },
+      {
+        "cycle": 3,
+        "recipientMs": 1882,
+        "durableAckMs": 2268,
+        "postgresVerifiedByMs": 2274
+      },
+      {
+        "cycle": 4,
+        "recipientMs": 1128,
+        "durableAckMs": 1326,
+        "postgresVerifiedByMs": 1332
+      },
+      {
+        "cycle": 5,
+        "recipientMs": 1303,
+        "durableAckMs": 1370,
+        "postgresVerifiedByMs": 1377
+      },
+      {
+        "cycle": 6,
+        "recipientMs": 1222,
+        "durableAckMs": 1874,
+        "postgresVerifiedByMs": 1878
+      },
+      {
+        "cycle": 7,
+        "recipientMs": 1096,
+        "durableAckMs": 1143,
+        "postgresVerifiedByMs": 1148
+      },
+      {
+        "cycle": 8,
+        "recipientMs": 1247,
+        "durableAckMs": 1299,
+        "postgresVerifiedByMs": 1302
+      },
+      {
+        "cycle": 9,
+        "recipientMs": 1185,
+        "durableAckMs": 1335,
+        "postgresVerifiedByMs": 1341
+      },
+      {
+        "cycle": 10,
+        "recipientMs": 814,
+        "durableAckMs": 1031,
+        "postgresVerifiedByMs": 1036
+      },
+      {
+        "cycle": 11,
+        "recipientMs": 1538,
+        "durableAckMs": 1579,
+        "postgresVerifiedByMs": 1583
+      },
+      {
+        "cycle": 12,
+        "recipientMs": 831,
+        "durableAckMs": 1146,
+        "postgresVerifiedByMs": 1151
+      },
+      {
+        "cycle": 13,
+        "recipientMs": 1542,
+        "durableAckMs": 1934,
+        "postgresVerifiedByMs": 1940
+      },
+      {
+        "cycle": 14,
+        "recipientMs": 1392,
+        "durableAckMs": 1449,
+        "postgresVerifiedByMs": 1454
+      },
+      {
+        "cycle": 15,
+        "recipientMs": 905,
+        "durableAckMs": 1088,
+        "postgresVerifiedByMs": 1092
+      },
+      {
+        "cycle": 16,
+        "recipientMs": 889,
+        "durableAckMs": 1095,
+        "postgresVerifiedByMs": 1099
+      },
+      {
+        "cycle": 17,
+        "recipientMs": 1734,
+        "durableAckMs": 2103,
+        "postgresVerifiedByMs": 2107
+      },
+      {
+        "cycle": 18,
+        "recipientMs": 881,
+        "durableAckMs": 965,
+        "postgresVerifiedByMs": 971
+      },
+      {
+        "cycle": 19,
+        "recipientMs": 980,
+        "durableAckMs": 1145,
+        "postgresVerifiedByMs": 1149
+      },
+      {
+        "cycle": 20,
+        "recipientMs": 726,
+        "durableAckMs": 1079,
+        "postgresVerifiedByMs": 1083
+      },
+      {
+        "cycle": 21,
+        "recipientMs": 767,
+        "durableAckMs": 1163,
+        "postgresVerifiedByMs": 1170
+      },
+      {
+        "cycle": 22,
+        "recipientMs": 995,
+        "durableAckMs": 1321,
+        "postgresVerifiedByMs": 1326
+      },
+      {
+        "cycle": 23,
+        "recipientMs": 1041,
+        "durableAckMs": 1159,
+        "postgresVerifiedByMs": 1167
+      },
+      {
+        "cycle": 24,
+        "recipientMs": 910,
+        "durableAckMs": 1024,
+        "postgresVerifiedByMs": 1038
+      },
+      {
+        "cycle": 25,
+        "recipientMs": 1015,
+        "durableAckMs": 1316,
+        "postgresVerifiedByMs": 1323
+      },
+      {
+        "cycle": 26,
+        "recipientMs": 1024,
+        "durableAckMs": 1098,
+        "postgresVerifiedByMs": 1102
+      },
+      {
+        "cycle": 27,
+        "recipientMs": 811,
+        "durableAckMs": 1197,
+        "postgresVerifiedByMs": 1203
+      },
+      {
+        "cycle": 28,
+        "recipientMs": 1142,
+        "durableAckMs": 1173,
+        "postgresVerifiedByMs": 1178
+      },
+      {
+        "cycle": 29,
+        "recipientMs": 1549,
+        "durableAckMs": 1596,
+        "postgresVerifiedByMs": 1603
+      },
+      {
+        "cycle": 30,
+        "recipientMs": 1532,
+        "durableAckMs": 1574,
+        "postgresVerifiedByMs": 1582
+      },
+      {
+        "cycle": 31,
+        "recipientMs": 1360,
+        "durableAckMs": 1543,
+        "postgresVerifiedByMs": 1553
+      },
+      {
+        "cycle": 32,
+        "recipientMs": 1161,
+        "durableAckMs": 1493,
+        "postgresVerifiedByMs": 1502
+      },
+      {
+        "cycle": 33,
+        "recipientMs": 958,
+        "durableAckMs": 1121,
+        "postgresVerifiedByMs": 1126
+      },
+      {
+        "cycle": 34,
+        "recipientMs": 1207,
+        "durableAckMs": 1235,
+        "postgresVerifiedByMs": 1242
+      },
+      {
+        "cycle": 35,
+        "recipientMs": 975,
+        "durableAckMs": 1058,
+        "postgresVerifiedByMs": 1066
+      },
+      {
+        "cycle": 36,
+        "recipientMs": 933,
+        "durableAckMs": 1291,
+        "postgresVerifiedByMs": 1300
+      },
+      {
+        "cycle": 37,
+        "recipientMs": 1222,
+        "durableAckMs": 1258,
+        "postgresVerifiedByMs": 1265
+      },
+      {
+        "cycle": 38,
+        "recipientMs": 1366,
+        "durableAckMs": 1410,
+        "postgresVerifiedByMs": 1416
+      },
+      {
+        "cycle": 39,
+        "recipientMs": 1533,
+        "durableAckMs": 1585,
+        "postgresVerifiedByMs": 1598
+      },
+      {
+        "cycle": 40,
+        "recipientMs": 6624,
+        "durableAckMs": 6832,
+        "postgresVerifiedByMs": 6841
+      },
+      {
+        "cycle": 41,
+        "recipientMs": 888,
+        "durableAckMs": 1590,
+        "postgresVerifiedByMs": 1600
+      },
+      {
+        "cycle": 42,
+        "recipientMs": 1377,
+        "durableAckMs": 1406,
+        "postgresVerifiedByMs": 1412
+      },
+      {
+        "cycle": 43,
+        "recipientMs": 1263,
+        "durableAckMs": 1365,
+        "postgresVerifiedByMs": 1375
+      },
+      {
+        "cycle": 44,
+        "recipientMs": 1160,
+        "durableAckMs": 1511,
+        "postgresVerifiedByMs": 1519
+      },
+      {
+        "cycle": 45,
+        "recipientMs": 981,
+        "durableAckMs": 1029,
+        "postgresVerifiedByMs": 1035
+      },
+      {
+        "cycle": 46,
+        "recipientMs": 1083,
+        "durableAckMs": 1112,
+        "postgresVerifiedByMs": 1119
+      },
+      {
+        "cycle": 47,
+        "recipientMs": 1042,
+        "durableAckMs": 1124,
+        "postgresVerifiedByMs": 1135
+      },
+      {
+        "cycle": 48,
+        "recipientMs": 956,
+        "durableAckMs": 1092,
+        "postgresVerifiedByMs": 1098
+      },
+      {
+        "cycle": 49,
+        "recipientMs": 979,
+        "durableAckMs": 1231,
+        "postgresVerifiedByMs": 1238
+      },
+      {
+        "cycle": 50,
+        "recipientMs": 1193,
+        "durableAckMs": 1216,
+        "postgresVerifiedByMs": 1221
+      },
+      {
+        "cycle": 51,
+        "recipientMs": 893,
+        "durableAckMs": 1034,
+        "postgresVerifiedByMs": 1041
+      },
+      {
+        "cycle": 52,
+        "recipientMs": 1376,
+        "durableAckMs": 1463,
+        "postgresVerifiedByMs": 1476
+      },
+      {
+        "cycle": 53,
+        "recipientMs": 1057,
+        "durableAckMs": 1196,
+        "postgresVerifiedByMs": 1206
+      },
+      {
+        "cycle": 54,
+        "recipientMs": 1164,
+        "durableAckMs": 1251,
+        "postgresVerifiedByMs": 1261
+      },
+      {
+        "cycle": 55,
+        "recipientMs": 1145,
+        "durableAckMs": 1423,
+        "postgresVerifiedByMs": 1436
+      },
+      {
+        "cycle": 56,
+        "recipientMs": 1167,
+        "durableAckMs": 1243,
+        "postgresVerifiedByMs": 1253
+      },
+      {
+        "cycle": 57,
+        "recipientMs": 1178,
+        "durableAckMs": 1245,
+        "postgresVerifiedByMs": 1255
+      },
+      {
+        "cycle": 58,
+        "recipientMs": 1215,
+        "durableAckMs": 1262,
+        "postgresVerifiedByMs": 1271
+      },
+      {
+        "cycle": 59,
+        "recipientMs": 890,
+        "durableAckMs": 1211,
+        "postgresVerifiedByMs": 1219
+      },
+      {
+        "cycle": 60,
+        "recipientMs": 872,
+        "durableAckMs": 1049,
+        "postgresVerifiedByMs": 1060
+      },
+      {
+        "cycle": 61,
+        "recipientMs": 1677,
+        "durableAckMs": 12007,
+        "postgresVerifiedByMs": 12018
+      },
+      {
+        "cycle": 62,
+        "recipientMs": 1342,
+        "durableAckMs": 1442,
+        "postgresVerifiedByMs": 1454
+      },
+      {
+        "cycle": 63,
+        "recipientMs": 1142,
+        "durableAckMs": 1301,
+        "postgresVerifiedByMs": 1310
+      },
+      {
+        "cycle": 64,
+        "recipientMs": 1389,
+        "durableAckMs": 1423,
+        "postgresVerifiedByMs": 1433
+      },
+      {
+        "cycle": 65,
+        "recipientMs": 1089,
+        "durableAckMs": 1329,
+        "postgresVerifiedByMs": 1339
+      },
+      {
+        "cycle": 66,
+        "recipientMs": 823,
+        "durableAckMs": 1216,
+        "postgresVerifiedByMs": 1227
+      },
+      {
+        "cycle": 67,
+        "recipientMs": 1302,
+        "durableAckMs": 1331,
+        "postgresVerifiedByMs": 1341
+      },
+      {
+        "cycle": 68,
+        "recipientMs": 1197,
+        "durableAckMs": 1241,
+        "postgresVerifiedByMs": 1255
+      },
+      {
+        "cycle": 69,
+        "recipientMs": 1290,
+        "durableAckMs": 1435,
+        "postgresVerifiedByMs": 1445
+      },
+      {
+        "cycle": 70,
+        "recipientMs": 10635,
+        "durableAckMs": 10842,
+        "postgresVerifiedByMs": 10853
+      },
+      {
+        "cycle": 71,
+        "recipientMs": 941,
+        "durableAckMs": 1512,
+        "postgresVerifiedByMs": 1529
+      },
+      {
+        "cycle": 72,
+        "recipientMs": 1507,
+        "durableAckMs": 1581,
+        "postgresVerifiedByMs": 1602
+      },
+      {
+        "cycle": 73,
+        "recipientMs": 1092,
+        "durableAckMs": 1186,
+        "postgresVerifiedByMs": 1196
+      },
+      {
+        "cycle": 74,
+        "recipientMs": 823,
+        "durableAckMs": 1013,
+        "postgresVerifiedByMs": 1031
+      },
+      {
+        "cycle": 75,
+        "recipientMs": 1159,
+        "durableAckMs": 1184,
+        "postgresVerifiedByMs": 1194
+      },
+      {
+        "cycle": 76,
+        "recipientMs": 1022,
+        "durableAckMs": 1045,
+        "postgresVerifiedByMs": 1056
+      },
+      {
+        "cycle": 77,
+        "recipientMs": 1197,
+        "durableAckMs": 1218,
+        "postgresVerifiedByMs": 1229
+      },
+      {
+        "cycle": 78,
+        "recipientMs": 910,
+        "durableAckMs": 958,
+        "postgresVerifiedByMs": 970
+      },
+      {
+        "cycle": 79,
+        "recipientMs": 1036,
+        "durableAckMs": 1232,
+        "postgresVerifiedByMs": 1247
+      },
+      {
+        "cycle": 80,
+        "recipientMs": 859,
+        "durableAckMs": 1157,
+        "postgresVerifiedByMs": 1176
+      },
+      {
+        "cycle": 81,
+        "recipientMs": 1092,
+        "durableAckMs": 1189,
+        "postgresVerifiedByMs": 1207
+      },
+      {
+        "cycle": 82,
+        "recipientMs": 948,
+        "durableAckMs": 1204,
+        "postgresVerifiedByMs": 1217
+      },
+      {
+        "cycle": 83,
+        "recipientMs": 1300,
+        "durableAckMs": 1446,
+        "postgresVerifiedByMs": 1465
+      },
+      {
+        "cycle": 84,
+        "recipientMs": 1131,
+        "durableAckMs": 1225,
+        "postgresVerifiedByMs": 1241
+      },
+      {
+        "cycle": 85,
+        "recipientMs": 987,
+        "durableAckMs": 1125,
+        "postgresVerifiedByMs": 1138
+      },
+      {
+        "cycle": 86,
+        "recipientMs": 1060,
+        "durableAckMs": 1144,
+        "postgresVerifiedByMs": 1164
+      },
+      {
+        "cycle": 87,
+        "recipientMs": 869,
+        "durableAckMs": 976,
+        "postgresVerifiedByMs": 992
+      },
+      {
+        "cycle": 88,
+        "recipientMs": 932,
+        "durableAckMs": 1169,
+        "postgresVerifiedByMs": 1181
+      },
+      {
+        "cycle": 89,
+        "recipientMs": 1131,
+        "durableAckMs": 1150,
+        "postgresVerifiedByMs": 1162
+      },
+      {
+        "cycle": 90,
+        "recipientMs": 1234,
+        "durableAckMs": 1306,
+        "postgresVerifiedByMs": 1318
+      },
+      {
+        "cycle": 91,
+        "recipientMs": 1908,
+        "durableAckMs": 2008,
+        "postgresVerifiedByMs": 2041
+      },
+      {
+        "cycle": 92,
+        "recipientMs": 1568,
+        "durableAckMs": 1853,
+        "postgresVerifiedByMs": 1887
+      },
+      {
+        "cycle": 93,
+        "recipientMs": 1229,
+        "durableAckMs": 1392,
+        "postgresVerifiedByMs": 1411
+      },
+      {
+        "cycle": 94,
+        "recipientMs": 1360,
+        "durableAckMs": 1563,
+        "postgresVerifiedByMs": 1584
+      },
+      {
+        "cycle": 95,
+        "recipientMs": 1518,
+        "durableAckMs": 1594,
+        "postgresVerifiedByMs": 1616
+      },
+      {
+        "cycle": 96,
+        "recipientMs": 1011,
+        "durableAckMs": 1394,
+        "postgresVerifiedByMs": 1416
+      },
+      {
+        "cycle": 97,
+        "recipientMs": 1401,
+        "durableAckMs": 1490,
+        "postgresVerifiedByMs": 1512
+      },
+      {
+        "cycle": 98,
+        "recipientMs": 903,
+        "durableAckMs": 1138,
+        "postgresVerifiedByMs": 1152
+      },
+      {
+        "cycle": 99,
+        "recipientMs": 1336,
+        "durableAckMs": 1545,
+        "postgresVerifiedByMs": 1570
+      },
+      {
+        "cycle": 100,
+        "recipientMs": 1503,
+        "durableAckMs": 1879,
+        "postgresVerifiedByMs": 1897
+      },
+      {
+        "cycle": 101,
+        "recipientMs": 1605,
+        "durableAckMs": 1633,
+        "postgresVerifiedByMs": 1653
+      },
+      {
+        "cycle": 102,
+        "recipientMs": 1194,
+        "durableAckMs": 1240,
+        "postgresVerifiedByMs": 1265
+      },
+      {
+        "cycle": 103,
+        "recipientMs": 929,
+        "durableAckMs": 1230,
+        "postgresVerifiedByMs": 1245
+      },
+      {
+        "cycle": 104,
+        "recipientMs": 854,
+        "durableAckMs": 1146,
+        "postgresVerifiedByMs": 1162
+      },
+      {
+        "cycle": 105,
+        "recipientMs": 1245,
+        "durableAckMs": 1717,
+        "postgresVerifiedByMs": 1733
+      },
+      {
+        "cycle": 106,
+        "recipientMs": 1118,
+        "durableAckMs": 1179,
+        "postgresVerifiedByMs": 1202
+      },
+      {
+        "cycle": 107,
+        "recipientMs": 709,
+        "durableAckMs": 1086,
+        "postgresVerifiedByMs": 1101
+      },
+      {
+        "cycle": 108,
+        "recipientMs": 1021,
+        "durableAckMs": 1061,
+        "postgresVerifiedByMs": 1075
+      },
+      {
+        "cycle": 109,
+        "recipientMs": 1215,
+        "durableAckMs": 1241,
+        "postgresVerifiedByMs": 1263
+      },
+      {
+        "cycle": 110,
+        "recipientMs": 1253,
+        "durableAckMs": 1340,
+        "postgresVerifiedByMs": 1363
+      },
+      {
+        "cycle": 111,
+        "recipientMs": 869,
+        "durableAckMs": 1042,
+        "postgresVerifiedByMs": 1057
+      },
+      {
+        "cycle": 112,
+        "recipientMs": 743,
+        "durableAckMs": 1019,
+        "postgresVerifiedByMs": 1034
+      },
+      {
+        "cycle": 113,
+        "recipientMs": 1150,
+        "durableAckMs": 1363,
+        "postgresVerifiedByMs": 1380
+      },
+      {
+        "cycle": 114,
+        "recipientMs": 1046,
+        "durableAckMs": 1117,
+        "postgresVerifiedByMs": 1139
+      },
+      {
+        "cycle": 115,
+        "recipientMs": 1093,
+        "durableAckMs": 1273,
+        "postgresVerifiedByMs": 1288
+      },
+      {
+        "cycle": 116,
+        "recipientMs": 1038,
+        "durableAckMs": 1133,
+        "postgresVerifiedByMs": 1150
+      },
+      {
+        "cycle": 117,
+        "recipientMs": 1281,
+        "durableAckMs": 1580,
+        "postgresVerifiedByMs": 1604
+      },
+      {
+        "cycle": 118,
+        "recipientMs": 1201,
+        "durableAckMs": 1417,
+        "postgresVerifiedByMs": 1438
+      },
+      {
+        "cycle": 119,
+        "recipientMs": 1155,
+        "durableAckMs": 1390,
+        "postgresVerifiedByMs": 1410
+      },
+      {
+        "cycle": 120,
+        "recipientMs": 1237,
+        "durableAckMs": 1433,
+        "postgresVerifiedByMs": 1461
+      },
+      {
+        "cycle": 121,
+        "recipientMs": 1459,
+        "durableAckMs": 1700,
+        "postgresVerifiedByMs": 1726
+      },
+      {
+        "cycle": 122,
+        "recipientMs": 2226,
+        "durableAckMs": 2528,
+        "postgresVerifiedByMs": 2544
+      },
+      {
+        "cycle": 123,
+        "recipientMs": 976,
+        "durableAckMs": 1149,
+        "postgresVerifiedByMs": 1168
+      },
+      {
+        "cycle": 124,
+        "recipientMs": 1092,
+        "durableAckMs": 1245,
+        "postgresVerifiedByMs": 1260
+      },
+      {
+        "cycle": 125,
+        "recipientMs": 1190,
+        "durableAckMs": 1359,
+        "postgresVerifiedByMs": 1379
+      },
+      {
+        "cycle": 126,
+        "recipientMs": 1055,
+        "durableAckMs": 1093,
+        "postgresVerifiedByMs": 1111
+      },
+      {
+        "cycle": 127,
+        "recipientMs": 926,
+        "durableAckMs": 1326,
+        "postgresVerifiedByMs": 1342
+      },
+      {
+        "cycle": 128,
+        "recipientMs": 1071,
+        "durableAckMs": 1298,
+        "postgresVerifiedByMs": 1315
+      },
+      {
+        "cycle": 129,
+        "recipientMs": 1329,
+        "durableAckMs": 1369,
+        "postgresVerifiedByMs": 1393
+      },
+      {
+        "cycle": 130,
+        "recipientMs": 971,
+        "durableAckMs": 1147,
+        "postgresVerifiedByMs": 1169
+      },
+      {
+        "cycle": 131,
+        "recipientMs": 1055,
+        "durableAckMs": 1214,
+        "postgresVerifiedByMs": 1237
+      },
+      {
+        "cycle": 132,
+        "recipientMs": 997,
+        "durableAckMs": 1173,
+        "postgresVerifiedByMs": 1192
+      },
+      {
+        "cycle": 133,
+        "recipientMs": 1028,
+        "durableAckMs": 1114,
+        "postgresVerifiedByMs": 1140
+      },
+      {
+        "cycle": 134,
+        "recipientMs": 952,
+        "durableAckMs": 1193,
+        "postgresVerifiedByMs": 1212
+      },
+      {
+        "cycle": 135,
+        "recipientMs": 1003,
+        "durableAckMs": 1117,
+        "postgresVerifiedByMs": 1132
+      },
+      {
+        "cycle": 136,
+        "recipientMs": 1177,
+        "durableAckMs": 1205,
+        "postgresVerifiedByMs": 1223
+      },
+      {
+        "cycle": 137,
+        "recipientMs": 968,
+        "durableAckMs": 1349,
+        "postgresVerifiedByMs": 1381
+      },
+      {
+        "cycle": 138,
+        "recipientMs": 1141,
+        "durableAckMs": 1238,
+        "postgresVerifiedByMs": 1255
+      },
+      {
+        "cycle": 139,
+        "recipientMs": 1257,
+        "durableAckMs": 1279,
+        "postgresVerifiedByMs": 1300
+      },
+      {
+        "cycle": 140,
+        "recipientMs": 1111,
+        "durableAckMs": 1145,
+        "postgresVerifiedByMs": 1195
+      },
+      {
+        "cycle": 141,
+        "recipientMs": 1097,
+        "durableAckMs": 1407,
+        "postgresVerifiedByMs": 1434
+      },
+      {
+        "cycle": 142,
+        "recipientMs": 920,
+        "durableAckMs": 1233,
+        "postgresVerifiedByMs": 1253
+      },
+      {
+        "cycle": 143,
+        "recipientMs": 1212,
+        "durableAckMs": 1306,
+        "postgresVerifiedByMs": 1331
+      },
+      {
+        "cycle": 144,
+        "recipientMs": 1149,
+        "durableAckMs": 1205,
+        "postgresVerifiedByMs": 1224
+      },
+      {
+        "cycle": 145,
+        "recipientMs": 1136,
+        "durableAckMs": 1279,
+        "postgresVerifiedByMs": 1301
+      },
+      {
+        "cycle": 146,
+        "recipientMs": 1234,
+        "durableAckMs": 1288,
+        "postgresVerifiedByMs": 1317
+      },
+      {
+        "cycle": 147,
+        "recipientMs": 1178,
+        "durableAckMs": 1581,
+        "postgresVerifiedByMs": 1616
+      },
+      {
+        "cycle": 148,
+        "recipientMs": 1443,
+        "durableAckMs": 2177,
+        "postgresVerifiedByMs": 2205
+      },
+      {
+        "cycle": 149,
+        "recipientMs": 1273,
+        "durableAckMs": 1446,
+        "postgresVerifiedByMs": 1493
+      },
+      {
+        "cycle": 150,
+        "recipientMs": 1130,
+        "durableAckMs": 1220,
+        "postgresVerifiedByMs": 1257
+      },
+      {
+        "cycle": 151,
+        "recipientMs": 1238,
+        "durableAckMs": 1354,
+        "postgresVerifiedByMs": 1392
+      },
+      {
+        "cycle": 152,
+        "recipientMs": 1298,
+        "durableAckMs": 1571,
+        "postgresVerifiedByMs": 1608
+      },
+      {
+        "cycle": 153,
+        "recipientMs": 1658,
+        "durableAckMs": 1763,
+        "postgresVerifiedByMs": 1814
+      },
+      {
+        "cycle": 154,
+        "recipientMs": 1477,
+        "durableAckMs": 1678,
+        "postgresVerifiedByMs": 1714
+      },
+      {
+        "cycle": 155,
+        "recipientMs": 1788,
+        "durableAckMs": 1842,
+        "postgresVerifiedByMs": 1879
+      },
+      {
+        "cycle": 156,
+        "recipientMs": 1259,
+        "durableAckMs": 1514,
+        "postgresVerifiedByMs": 1548
+      },
+      {
+        "cycle": 157,
+        "recipientMs": 1333,
+        "durableAckMs": 1568,
+        "postgresVerifiedByMs": 1599
+      },
+      {
+        "cycle": 158,
+        "recipientMs": 1527,
+        "durableAckMs": 1588,
+        "postgresVerifiedByMs": 1624
+      },
+      {
+        "cycle": 159,
+        "recipientMs": 1335,
+        "durableAckMs": 1717,
+        "postgresVerifiedByMs": 1751
+      },
+      {
+        "cycle": 160,
+        "recipientMs": 1175,
+        "durableAckMs": 1451,
+        "postgresVerifiedByMs": 1488
+      },
+      {
+        "cycle": 161,
+        "recipientMs": 1278,
+        "durableAckMs": 1616,
+        "postgresVerifiedByMs": 1655
+      },
+      {
+        "cycle": 162,
+        "recipientMs": 1276,
+        "durableAckMs": 1589,
+        "postgresVerifiedByMs": 1624
+      }
+    ],
+    "recipientMs": {
+      "n": 163,
+      "p50": 1155,
+      "p95": 1734
+    },
+    "durableAckMs": {
+      "n": 163,
+      "p50": 1291,
+      "p95": 2008
+    },
+    "postgresVerifiedMs": {
+      "n": 163,
+      "p50": 1302,
+      "p95": 2041
+    },
+    "samples": [
+      {
+        "elapsedMs": 14872,
+        "epoch": 1,
+        "browserHeapUsedBytes": 160930196,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 1,
+            "coalesced": 0,
+            "queries": 1,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 8.986799999998766,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65441792,
+          "heapTotal": 5148672,
+          "heapUsed": 8590858,
+          "external": 5654387,
+          "arrayBuffers": 243897
+        }
+      },
+      {
+        "elapsedMs": 42929,
+        "epoch": 1,
+        "browserHeapUsedBytes": 185575672,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 2,
+            "coalesced": 0,
+            "queries": 2,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 4.567299999995157,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69640192,
+          "heapTotal": 5115904,
+          "heapUsed": 9229099,
+          "external": 7158493,
+          "arrayBuffers": 937248
+        }
+      },
+      {
+        "elapsedMs": 77482,
+        "epoch": 1,
+        "browserHeapUsedBytes": 234777244,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 3,
+            "coalesced": 0,
+            "queries": 3,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.1855999999970663,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 70098944,
+          "heapTotal": 5591040,
+          "heapUsed": 6721394,
+          "external": 4422249,
+          "arrayBuffers": 482400
+        }
+      },
+      {
+        "elapsedMs": 104995,
+        "epoch": 1,
+        "browserHeapUsedBytes": 164398692,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 4,
+            "coalesced": 0,
+            "queries": 4,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.914099999994505,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65970176,
+          "heapTotal": 5050368,
+          "heapUsed": 6424995,
+          "external": 3822627,
+          "arrayBuffers": 32354
+        }
+      },
+      {
+        "elapsedMs": 143538,
+        "epoch": 1,
+        "browserHeapUsedBytes": 217439912,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 5,
+            "coalesced": 0,
+            "queries": 5,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.41559999997844,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 71012352,
+          "heapTotal": 5279744,
+          "heapUsed": 9784899,
+          "external": 7457044,
+          "arrayBuffers": 837468
+        }
+      },
+      {
+        "elapsedMs": 171618,
+        "epoch": 1,
+        "browserHeapUsedBytes": 197769368,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 6,
+            "coalesced": 0,
+            "queries": 6,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 8.9037000000244,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 74399744,
+          "heapTotal": 5410816,
+          "heapUsed": 9442439,
+          "external": 7024590,
+          "arrayBuffers": 824243
+        }
+      },
+      {
+        "elapsedMs": 214258,
+        "epoch": 1,
+        "browserHeapUsedBytes": 137068308,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 7,
+            "coalesced": 0,
+            "queries": 7,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.595000000001164,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 67076096,
+          "heapTotal": 5345280,
+          "heapUsed": 13956449,
+          "external": 10883665,
+          "arrayBuffers": 1230413
+        }
+      },
+      {
+        "elapsedMs": 243667,
+        "epoch": 1,
+        "browserHeapUsedBytes": 186271520,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 8,
+            "coalesced": 0,
+            "queries": 8,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 5.787299999996321,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 47689728,
+          "heapTotal": 6253568,
+          "heapUsed": 11383765,
+          "external": 9610011,
+          "arrayBuffers": 2807604
+        }
+      },
+      {
+        "elapsedMs": 281792,
+        "epoch": 1,
+        "browserHeapUsedBytes": 210578680,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 9,
+            "coalesced": 0,
+            "queries": 9,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 35.65460000000894,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 45973504,
+          "heapTotal": 6204416,
+          "heapUsed": 9273979,
+          "external": 6321094,
+          "arrayBuffers": 606828
+        }
+      },
+      {
+        "elapsedMs": 309149,
+        "epoch": 1,
+        "browserHeapUsedBytes": 198643228,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 10,
+            "coalesced": 0,
+            "queries": 10,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.0210999999544583,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 46727168,
+          "heapTotal": 5893120,
+          "heapUsed": 9221446,
+          "external": 6850726,
+          "arrayBuffers": 988270
+        }
+      },
+      {
+        "elapsedMs": 346791,
+        "epoch": 2,
+        "browserHeapUsedBytes": 209874632,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 0,
+            "coalesced": 0,
+            "queries": 0,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 0,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65482752,
+          "heapTotal": 5694464,
+          "heapUsed": 9740047,
+          "external": 6877350,
+          "arrayBuffers": 1443932
+        }
+      },
+      {
+        "elapsedMs": 381155,
+        "epoch": 2,
+        "browserHeapUsedBytes": 162183396,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 1,
+            "coalesced": 0,
+            "queries": 1,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 232.15179999999964,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 63995904,
+          "heapTotal": 5324800,
+          "heapUsed": 5744648,
+          "external": 3076376,
+          "arrayBuffers": 32354
+        }
+      },
+      {
+        "elapsedMs": 425953,
+        "epoch": 2,
+        "browserHeapUsedBytes": 210827400,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 2,
+            "coalesced": 0,
+            "queries": 1,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 0.03749999999854481,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 66260992,
+          "heapTotal": 5297152,
+          "heapUsed": 6367560,
+          "external": 3585783,
+          "arrayBuffers": 34945
+        }
+      },
+      {
+        "elapsedMs": 452974,
+        "epoch": 2,
+        "browserHeapUsedBytes": 187847268,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 3,
+            "coalesced": 0,
+            "queries": 2,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.8478999999933876,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 66826240,
+          "heapTotal": 5477376,
+          "heapUsed": 7034957,
+          "external": 4213071,
+          "arrayBuffers": 303248
+        }
+      },
+      {
+        "elapsedMs": 487376,
+        "epoch": 2,
+        "browserHeapUsedBytes": 235232020,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 9,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 4,
+            "coalesced": 0,
+            "queries": 3,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.5,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69500928,
+          "heapTotal": 5460992,
+          "heapUsed": 8898818,
+          "external": 6023531,
+          "arrayBuffers": 291949
+        }
+      },
+      {
+        "elapsedMs": 515780,
+        "epoch": 2,
+        "browserHeapUsedBytes": 210238568,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 5,
+            "coalesced": 0,
+            "queries": 4,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.82929999998305,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 70721536,
+          "heapTotal": 5673984,
+          "heapUsed": 10336680,
+          "external": 7403506,
+          "arrayBuffers": 453495
+        }
+      },
+      {
+        "elapsedMs": 554239,
+        "epoch": 2,
+        "browserHeapUsedBytes": 256485960,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 6,
+            "coalesced": 0,
+            "queries": 5,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 4.36789999998291,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69971968,
+          "heapTotal": 5575680,
+          "heapUsed": 8880129,
+          "external": 6023605,
+          "arrayBuffers": 543488
+        }
+      },
+      {
+        "elapsedMs": 581704,
+        "epoch": 2,
+        "browserHeapUsedBytes": 166756528,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 7,
+            "coalesced": 0,
+            "queries": 6,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.3196999999927357,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 67407872,
+          "heapTotal": 5428224,
+          "heapUsed": 7016856,
+          "external": 4092344,
+          "arrayBuffers": 58026
+        }
+      },
+      {
+        "elapsedMs": 615317,
+        "epoch": 2,
+        "browserHeapUsedBytes": 229386568,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 9,
+            "coalesced": 0,
+            "queries": 8,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.1603999999933876,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 71495680,
+          "heapTotal": 5837824,
+          "heapUsed": 8329963,
+          "external": 5360036,
+          "arrayBuffers": 299069
+        }
+      },
+      {
+        "elapsedMs": 642531,
+        "epoch": 2,
+        "browserHeapUsedBytes": 190605652,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 9,
+            "coalesced": 0,
+            "queries": 8,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.1603999999933876,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 68165632,
+          "heapTotal": 5411840,
+          "heapUsed": 7080567,
+          "external": 4108263,
+          "arrayBuffers": 33354
+        }
+      },
+      {
+        "elapsedMs": 682632,
+        "epoch": 2,
+        "browserHeapUsedBytes": 214543960,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 11,
+            "coalesced": 0,
+            "queries": 10,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.153099999995902,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 71073792,
+          "heapTotal": 5641216,
+          "heapUsed": 10221026,
+          "external": 7024370,
+          "arrayBuffers": 849012
+        }
+      },
+      {
+        "elapsedMs": 709809,
+        "epoch": 2,
+        "browserHeapUsedBytes": 167222220,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 12,
+            "coalesced": 0,
+            "queries": 11,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.0119000000413507,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 72966144,
+          "heapTotal": 5723136,
+          "heapUsed": 11315002,
+          "external": 8790257,
+          "arrayBuffers": 2161326
+        }
+      },
+      {
+        "elapsedMs": 743986,
+        "epoch": 2,
+        "browserHeapUsedBytes": 258301012,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 13,
+            "coalesced": 0,
+            "queries": 12,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.988100000016857,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 77127680,
+          "heapTotal": 6050816,
+          "heapUsed": 12728401,
+          "external": 9835593,
+          "arrayBuffers": 1481152
+        }
+      },
+      {
+        "elapsedMs": 771339,
+        "epoch": 2,
+        "browserHeapUsedBytes": 226146396,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 14,
+            "coalesced": 0,
+            "queries": 13,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 16.850199999986216,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69341184,
+          "heapTotal": 5346304,
+          "heapUsed": 7728267,
+          "external": 4707099,
+          "arrayBuffers": 33058
+        }
+      },
+      {
+        "elapsedMs": 809983,
+        "epoch": 2,
+        "browserHeapUsedBytes": 221156156,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 15,
+            "coalesced": 0,
+            "queries": 14,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.138700000010431,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69636096,
+          "heapTotal": 5526528,
+          "heapUsed": 7454304,
+          "external": 4389310,
+          "arrayBuffers": 32665
+        }
+      },
+      {
+        "elapsedMs": 837830,
+        "epoch": 2,
+        "browserHeapUsedBytes": 213946512,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 16,
+            "coalesced": 0,
+            "queries": 15,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 4.735699999961071,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 33751040,
+          "heapTotal": 6280192,
+          "heapUsed": 9523727,
+          "external": 7996558,
+          "arrayBuffers": 2456527
+        }
+      },
+      {
+        "elapsedMs": 872160,
+        "epoch": 2,
+        "browserHeapUsedBytes": 234657480,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 9,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 17,
+            "coalesced": 0,
+            "queries": 16,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.4979000000166707,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 45129728,
+          "heapTotal": 6067200,
+          "heapUsed": 12096278,
+          "external": 9058408,
+          "arrayBuffers": 766442
+        }
+      },
+      {
+        "elapsedMs": 899881,
+        "epoch": 2,
+        "browserHeapUsedBytes": 295453232,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 18,
+            "coalesced": 0,
+            "queries": 17,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.7272000000812113,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 43741184,
+          "heapTotal": 5805056,
+          "heapUsed": 9415956,
+          "external": 6309552,
+          "arrayBuffers": 672628
+        }
+      },
+      {
+        "elapsedMs": 902492,
+        "epoch": 2,
+        "browserHeapUsedBytes": 301044508,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 18,
+            "coalesced": 0,
+            "queries": 17,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 3.7272000000812113,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 44371968,
+          "heapTotal": 5821440,
+          "heapUsed": 9994317,
+          "external": 6864497,
+          "arrayBuffers": 807021
+        }
+      }
+    ],
+    "cleanup": {
+      "at": 1796324632744,
+      "pid": 36532,
+      "memory": {
+        "rss": 37822464,
+        "heapTotal": 5428224,
+        "heapUsed": 7112483,
+        "external": 4130983,
+        "arrayBuffers": 32502
+      },
+      "database": {
+        "engine": "postgres",
+        "pool": {
+          "total": 0,
+          "idle": 0,
+          "waiting": 0
+        },
+        "deadlines": {
+          "operations": 17,
+          "statements": 68
+        }
+      },
+      "sync": {
+        "rooms": 0,
+        "loadingRooms": 0,
+        "connections": 0,
+        "pendingFences": 0,
+        "dirtyRooms": 0,
+        "revalidation": {
+          "sweeps": 19,
+          "coalesced": 0,
+          "queries": 17,
+          "failures": 0,
+          "overruns": 0,
+          "lastMs": 0.034499999950639904,
+          "running": false,
+          "unavailable": false
+        }
+      },
+      "counts": {
+        "queries": 10548,
+        "writes": 157,
+        "writeBytes": 16355580,
+        "queryMs": 55540.881999997466,
+        "activeQueries": 0,
+        "maxActiveQueries": 46,
+        "eventLoopLagMaxMs": 1076.4355000000214
+      }
+    },
+    "errors": []
+  },
+  {
+    "run": 2,
+    "complete": true,
+    "seconds": 937.215,
+    "browser": "158.0.8127.89",
+    "contexts": 10,
+    "cycles": 166,
+    "markers": 1699,
+    "encodedBytes": 143215,
+    "checks": [
+      "ten isolated authenticated browsers and presence",
+      "churn/switch/snapshot 0",
+      "three stable-identity file renames and snapshot 0",
+      "churn/switch/snapshot 12",
+      "churn/switch/snapshot 24",
+      "three stable-identity file renames and snapshot 24",
+      "logout/login during sustained editing",
+      "churn/switch/snapshot 36",
+      "expiry rejects edits then IndexedDB draft recovers after explicit login",
+      "churn/switch/snapshot 48",
+      "three stable-identity file renames and snapshot 48",
+      "churn/switch/snapshot 60",
+      "acknowledged state and ten downtime drafts survive backend restart",
+      "churn/switch/snapshot 72",
+      "three stable-identity file renames and snapshot 72",
+      "churn/switch/snapshot 84",
+      "churn/switch/snapshot 96",
+      "three stable-identity file renames and snapshot 96",
+      "churn/switch/snapshot 108",
+      "churn/switch/snapshot 120",
+      "three stable-identity file renames and snapshot 120",
+      "churn/switch/snapshot 132",
+      "churn/switch/snapshot 144",
+      "three stable-identity file renames and snapshot 144",
+      "churn/switch/snapshot 156",
+      "all final browser models and independently decoded PostgreSQL state equal; all expected markers retained",
+      "zero live rooms, document sockets and save fences after disposal grace"
+    ],
+    "latencies": [
+      {
+        "cycle": 0,
+        "recipientMs": 1024,
+        "durableAckMs": 1204,
+        "postgresVerifiedByMs": 1222
+      },
+      {
+        "cycle": 1,
+        "recipientMs": 950,
+        "durableAckMs": 1074,
+        "postgresVerifiedByMs": 1078
+      },
+      {
+        "cycle": 2,
+        "recipientMs": 938,
+        "durableAckMs": 992,
+        "postgresVerifiedByMs": 994
+      },
+      {
+        "cycle": 3,
+        "recipientMs": 930,
+        "durableAckMs": 1008,
+        "postgresVerifiedByMs": 1010
+      },
+      {
+        "cycle": 4,
+        "recipientMs": 928,
+        "durableAckMs": 983,
+        "postgresVerifiedByMs": 987
+      },
+      {
+        "cycle": 5,
+        "recipientMs": 785,
+        "durableAckMs": 944,
+        "postgresVerifiedByMs": 947
+      },
+      {
+        "cycle": 6,
+        "recipientMs": 951,
+        "durableAckMs": 1016,
+        "postgresVerifiedByMs": 1019
+      },
+      {
+        "cycle": 7,
+        "recipientMs": 977,
+        "durableAckMs": 1009,
+        "postgresVerifiedByMs": 1012
+      },
+      {
+        "cycle": 8,
+        "recipientMs": 780,
+        "durableAckMs": 1058,
+        "postgresVerifiedByMs": 1062
+      },
+      {
+        "cycle": 9,
+        "recipientMs": 895,
+        "durableAckMs": 1040,
+        "postgresVerifiedByMs": 1045
+      },
+      {
+        "cycle": 10,
+        "recipientMs": 995,
+        "durableAckMs": 1031,
+        "postgresVerifiedByMs": 1035
+      },
+      {
+        "cycle": 11,
+        "recipientMs": 835,
+        "durableAckMs": 963,
+        "postgresVerifiedByMs": 968
+      },
+      {
+        "cycle": 12,
+        "recipientMs": 901,
+        "durableAckMs": 928,
+        "postgresVerifiedByMs": 932
+      },
+      {
+        "cycle": 13,
+        "recipientMs": 900,
+        "durableAckMs": 971,
+        "postgresVerifiedByMs": 976
+      },
+      {
+        "cycle": 14,
+        "recipientMs": 783,
+        "durableAckMs": 950,
+        "postgresVerifiedByMs": 955
+      },
+      {
+        "cycle": 15,
+        "recipientMs": 979,
+        "durableAckMs": 1002,
+        "postgresVerifiedByMs": 1005
+      },
+      {
+        "cycle": 16,
+        "recipientMs": 972,
+        "durableAckMs": 1017,
+        "postgresVerifiedByMs": 1020
+      },
+      {
+        "cycle": 17,
+        "recipientMs": 972,
+        "durableAckMs": 996,
+        "postgresVerifiedByMs": 1002
+      },
+      {
+        "cycle": 18,
+        "recipientMs": 922,
+        "durableAckMs": 971,
+        "postgresVerifiedByMs": 975
+      },
+      {
+        "cycle": 19,
+        "recipientMs": 989,
+        "durableAckMs": 1010,
+        "postgresVerifiedByMs": 1013
+      },
+      {
+        "cycle": 20,
+        "recipientMs": 792,
+        "durableAckMs": 975,
+        "postgresVerifiedByMs": 978
+      },
+      {
+        "cycle": 21,
+        "recipientMs": 875,
+        "durableAckMs": 982,
+        "postgresVerifiedByMs": 987
+      },
+      {
+        "cycle": 22,
+        "recipientMs": 911,
+        "durableAckMs": 983,
+        "postgresVerifiedByMs": 988
+      },
+      {
+        "cycle": 23,
+        "recipientMs": 973,
+        "durableAckMs": 1033,
+        "postgresVerifiedByMs": 1040
+      },
+      {
+        "cycle": 24,
+        "recipientMs": 890,
+        "durableAckMs": 1006,
+        "postgresVerifiedByMs": 1012
+      },
+      {
+        "cycle": 25,
+        "recipientMs": 993,
+        "durableAckMs": 1035,
+        "postgresVerifiedByMs": 1039
+      },
+      {
+        "cycle": 26,
+        "recipientMs": 1050,
+        "durableAckMs": 1110,
+        "postgresVerifiedByMs": 1116
+      },
+      {
+        "cycle": 27,
+        "recipientMs": 972,
+        "durableAckMs": 1106,
+        "postgresVerifiedByMs": 1112
+      },
+      {
+        "cycle": 28,
+        "recipientMs": 1116,
+        "durableAckMs": 1278,
+        "postgresVerifiedByMs": 1283
+      },
+      {
+        "cycle": 29,
+        "recipientMs": 1155,
+        "durableAckMs": 1392,
+        "postgresVerifiedByMs": 1399
+      },
+      {
+        "cycle": 30,
+        "recipientMs": 1143,
+        "durableAckMs": 1698,
+        "postgresVerifiedByMs": 1706
+      },
+      {
+        "cycle": 31,
+        "recipientMs": 1076,
+        "durableAckMs": 1114,
+        "postgresVerifiedByMs": 1120
+      },
+      {
+        "cycle": 32,
+        "recipientMs": 1133,
+        "durableAckMs": 1269,
+        "postgresVerifiedByMs": 1277
+      },
+      {
+        "cycle": 33,
+        "recipientMs": 1147,
+        "durableAckMs": 1356,
+        "postgresVerifiedByMs": 1366
+      },
+      {
+        "cycle": 34,
+        "recipientMs": 887,
+        "durableAckMs": 1015,
+        "postgresVerifiedByMs": 1023
+      },
+      {
+        "cycle": 35,
+        "recipientMs": 1173,
+        "durableAckMs": 1204,
+        "postgresVerifiedByMs": 1212
+      },
+      {
+        "cycle": 36,
+        "recipientMs": 983,
+        "durableAckMs": 1174,
+        "postgresVerifiedByMs": 1180
+      },
+      {
+        "cycle": 37,
+        "recipientMs": 1493,
+        "durableAckMs": 1521,
+        "postgresVerifiedByMs": 1529
+      },
+      {
+        "cycle": 38,
+        "recipientMs": 1390,
+        "durableAckMs": 1607,
+        "postgresVerifiedByMs": 1619
+      },
+      {
+        "cycle": 39,
+        "recipientMs": 1260,
+        "durableAckMs": 1441,
+        "postgresVerifiedByMs": 1451
+      },
+      {
+        "cycle": 40,
+        "recipientMs": 1240,
+        "durableAckMs": 1357,
+        "postgresVerifiedByMs": 1366
+      },
+      {
+        "cycle": 41,
+        "recipientMs": 864,
+        "durableAckMs": 1104,
+        "postgresVerifiedByMs": 1111
+      },
+      {
+        "cycle": 42,
+        "recipientMs": 945,
+        "durableAckMs": 1018,
+        "postgresVerifiedByMs": 1026
+      },
+      {
+        "cycle": 43,
+        "recipientMs": 898,
+        "durableAckMs": 1256,
+        "postgresVerifiedByMs": 1264
+      },
+      {
+        "cycle": 44,
+        "recipientMs": 1073,
+        "durableAckMs": 1105,
+        "postgresVerifiedByMs": 1114
+      },
+      {
+        "cycle": 45,
+        "recipientMs": 1017,
+        "durableAckMs": 1051,
+        "postgresVerifiedByMs": 1062
+      },
+      {
+        "cycle": 46,
+        "recipientMs": 1010,
+        "durableAckMs": 1080,
+        "postgresVerifiedByMs": 1089
+      },
+      {
+        "cycle": 47,
+        "recipientMs": 1149,
+        "durableAckMs": 1181,
+        "postgresVerifiedByMs": 1193
+      },
+      {
+        "cycle": 48,
+        "recipientMs": 1087,
+        "durableAckMs": 1185,
+        "postgresVerifiedByMs": 1196
+      },
+      {
+        "cycle": 49,
+        "recipientMs": 827,
+        "durableAckMs": 1065,
+        "postgresVerifiedByMs": 1074
+      },
+      {
+        "cycle": 50,
+        "recipientMs": 969,
+        "durableAckMs": 1014,
+        "postgresVerifiedByMs": 1022
+      },
+      {
+        "cycle": 51,
+        "recipientMs": 941,
+        "durableAckMs": 970,
+        "postgresVerifiedByMs": 980
+      },
+      {
+        "cycle": 52,
+        "recipientMs": 808,
+        "durableAckMs": 1048,
+        "postgresVerifiedByMs": 1053
+      },
+      {
+        "cycle": 53,
+        "recipientMs": 785,
+        "durableAckMs": 1001,
+        "postgresVerifiedByMs": 1012
+      },
+      {
+        "cycle": 54,
+        "recipientMs": 867,
+        "durableAckMs": 1042,
+        "postgresVerifiedByMs": 1054
+      },
+      {
+        "cycle": 55,
+        "recipientMs": 669,
+        "durableAckMs": 1020,
+        "postgresVerifiedByMs": 1030
+      },
+      {
+        "cycle": 56,
+        "recipientMs": 994,
+        "durableAckMs": 1014,
+        "postgresVerifiedByMs": 1020
+      },
+      {
+        "cycle": 57,
+        "recipientMs": 1035,
+        "durableAckMs": 1054,
+        "postgresVerifiedByMs": 1059
+      },
+      {
+        "cycle": 58,
+        "recipientMs": 973,
+        "durableAckMs": 1028,
+        "postgresVerifiedByMs": 1035
+      },
+      {
+        "cycle": 59,
+        "recipientMs": 918,
+        "durableAckMs": 939,
+        "postgresVerifiedByMs": 948
+      },
+      {
+        "cycle": 60,
+        "recipientMs": 709,
+        "durableAckMs": 969,
+        "postgresVerifiedByMs": 978
+      },
+      {
+        "cycle": 61,
+        "recipientMs": 743,
+        "durableAckMs": 896,
+        "postgresVerifiedByMs": 903
+      },
+      {
+        "cycle": 62,
+        "recipientMs": 975,
+        "durableAckMs": 992,
+        "postgresVerifiedByMs": 1000
+      },
+      {
+        "cycle": 63,
+        "recipientMs": 903,
+        "durableAckMs": 985,
+        "postgresVerifiedByMs": 993
+      },
+      {
+        "cycle": 64,
+        "recipientMs": 842,
+        "durableAckMs": 1006,
+        "postgresVerifiedByMs": 1013
+      },
+      {
+        "cycle": 65,
+        "recipientMs": 951,
+        "durableAckMs": 974,
+        "postgresVerifiedByMs": 983
+      },
+      {
+        "cycle": 66,
+        "recipientMs": 766,
+        "durableAckMs": 1026,
+        "postgresVerifiedByMs": 1037
+      },
+      {
+        "cycle": 67,
+        "recipientMs": 753,
+        "durableAckMs": 1073,
+        "postgresVerifiedByMs": 1083
+      },
+      {
+        "cycle": 68,
+        "recipientMs": 898,
+        "durableAckMs": 979,
+        "postgresVerifiedByMs": 990
+      },
+      {
+        "cycle": 69,
+        "recipientMs": 971,
+        "durableAckMs": 1018,
+        "postgresVerifiedByMs": 1029
+      },
+      {
+        "cycle": 70,
+        "recipientMs": 769,
+        "durableAckMs": 981,
+        "postgresVerifiedByMs": 992
+      },
+      {
+        "cycle": 71,
+        "recipientMs": 903,
+        "durableAckMs": 1144,
+        "postgresVerifiedByMs": 1152
+      },
+      {
+        "cycle": 72,
+        "recipientMs": 905,
+        "durableAckMs": 985,
+        "postgresVerifiedByMs": 996
+      },
+      {
+        "cycle": 73,
+        "recipientMs": 964,
+        "durableAckMs": 1068,
+        "postgresVerifiedByMs": 1079
+      },
+      {
+        "cycle": 74,
+        "recipientMs": 995,
+        "durableAckMs": 1080,
+        "postgresVerifiedByMs": 1092
+      },
+      {
+        "cycle": 75,
+        "recipientMs": 959,
+        "durableAckMs": 1012,
+        "postgresVerifiedByMs": 1028
+      },
+      {
+        "cycle": 76,
+        "recipientMs": 1012,
+        "durableAckMs": 1081,
+        "postgresVerifiedByMs": 1093
+      },
+      {
+        "cycle": 77,
+        "recipientMs": 798,
+        "durableAckMs": 998,
+        "postgresVerifiedByMs": 1016
+      },
+      {
+        "cycle": 78,
+        "recipientMs": 989,
+        "durableAckMs": 1081,
+        "postgresVerifiedByMs": 1094
+      },
+      {
+        "cycle": 79,
+        "recipientMs": 714,
+        "durableAckMs": 1037,
+        "postgresVerifiedByMs": 1053
+      },
+      {
+        "cycle": 80,
+        "recipientMs": 820,
+        "durableAckMs": 1041,
+        "postgresVerifiedByMs": 1057
+      },
+      {
+        "cycle": 81,
+        "recipientMs": 936,
+        "durableAckMs": 1023,
+        "postgresVerifiedByMs": 1036
+      },
+      {
+        "cycle": 82,
+        "recipientMs": 913,
+        "durableAckMs": 957,
+        "postgresVerifiedByMs": 974
+      },
+      {
+        "cycle": 83,
+        "recipientMs": 849,
+        "durableAckMs": 967,
+        "postgresVerifiedByMs": 978
+      },
+      {
+        "cycle": 84,
+        "recipientMs": 1004,
+        "durableAckMs": 1089,
+        "postgresVerifiedByMs": 1101
+      },
+      {
+        "cycle": 85,
+        "recipientMs": 899,
+        "durableAckMs": 1038,
+        "postgresVerifiedByMs": 1047
+      },
+      {
+        "cycle": 86,
+        "recipientMs": 954,
+        "durableAckMs": 975,
+        "postgresVerifiedByMs": 994
+      },
+      {
+        "cycle": 87,
+        "recipientMs": 742,
+        "durableAckMs": 1018,
+        "postgresVerifiedByMs": 1031
+      },
+      {
+        "cycle": 88,
+        "recipientMs": 941,
+        "durableAckMs": 1010,
+        "postgresVerifiedByMs": 1021
+      },
+      {
+        "cycle": 89,
+        "recipientMs": 965,
+        "durableAckMs": 1061,
+        "postgresVerifiedByMs": 1089
+      },
+      {
+        "cycle": 90,
+        "recipientMs": 1015,
+        "durableAckMs": 1041,
+        "postgresVerifiedByMs": 1057
+      },
+      {
+        "cycle": 91,
+        "recipientMs": 915,
+        "durableAckMs": 1017,
+        "postgresVerifiedByMs": 1032
+      },
+      {
+        "cycle": 92,
+        "recipientMs": 1044,
+        "durableAckMs": 1108,
+        "postgresVerifiedByMs": 1121
+      },
+      {
+        "cycle": 93,
+        "recipientMs": 979,
+        "durableAckMs": 1065,
+        "postgresVerifiedByMs": 1081
+      },
+      {
+        "cycle": 94,
+        "recipientMs": 960,
+        "durableAckMs": 1075,
+        "postgresVerifiedByMs": 1091
+      },
+      {
+        "cycle": 95,
+        "recipientMs": 903,
+        "durableAckMs": 1004,
+        "postgresVerifiedByMs": 1023
+      },
+      {
+        "cycle": 96,
+        "recipientMs": 880,
+        "durableAckMs": 1041,
+        "postgresVerifiedByMs": 1060
+      },
+      {
+        "cycle": 97,
+        "recipientMs": 1157,
+        "durableAckMs": 1216,
+        "postgresVerifiedByMs": 1233
+      },
+      {
+        "cycle": 98,
+        "recipientMs": 760,
+        "durableAckMs": 1056,
+        "postgresVerifiedByMs": 1073
+      },
+      {
+        "cycle": 99,
+        "recipientMs": 1023,
+        "durableAckMs": 1148,
+        "postgresVerifiedByMs": 1162
+      },
+      {
+        "cycle": 100,
+        "recipientMs": 945,
+        "durableAckMs": 1057,
+        "postgresVerifiedByMs": 1081
+      },
+      {
+        "cycle": 101,
+        "recipientMs": 934,
+        "durableAckMs": 1086,
+        "postgresVerifiedByMs": 1100
+      },
+      {
+        "cycle": 102,
+        "recipientMs": 867,
+        "durableAckMs": 978,
+        "postgresVerifiedByMs": 994
+      },
+      {
+        "cycle": 103,
+        "recipientMs": 905,
+        "durableAckMs": 988,
+        "postgresVerifiedByMs": 1002
+      },
+      {
+        "cycle": 104,
+        "recipientMs": 945,
+        "durableAckMs": 964,
+        "postgresVerifiedByMs": 977
+      },
+      {
+        "cycle": 105,
+        "recipientMs": 981,
+        "durableAckMs": 1090,
+        "postgresVerifiedByMs": 1108
+      },
+      {
+        "cycle": 106,
+        "recipientMs": 955,
+        "durableAckMs": 981,
+        "postgresVerifiedByMs": 996
+      },
+      {
+        "cycle": 107,
+        "recipientMs": 969,
+        "durableAckMs": 1090,
+        "postgresVerifiedByMs": 1110
+      },
+      {
+        "cycle": 108,
+        "recipientMs": 1400,
+        "durableAckMs": 1661,
+        "postgresVerifiedByMs": 1697
+      },
+      {
+        "cycle": 109,
+        "recipientMs": 1047,
+        "durableAckMs": 1063,
+        "postgresVerifiedByMs": 1078
+      },
+      {
+        "cycle": 110,
+        "recipientMs": 1342,
+        "durableAckMs": 1366,
+        "postgresVerifiedByMs": 1382
+      },
+      {
+        "cycle": 111,
+        "recipientMs": 1203,
+        "durableAckMs": 1269,
+        "postgresVerifiedByMs": 1289
+      },
+      {
+        "cycle": 112,
+        "recipientMs": 1250,
+        "durableAckMs": 1725,
+        "postgresVerifiedByMs": 1740
+      },
+      {
+        "cycle": 113,
+        "recipientMs": 1038,
+        "durableAckMs": 1463,
+        "postgresVerifiedByMs": 1482
+      },
+      {
+        "cycle": 114,
+        "recipientMs": 1210,
+        "durableAckMs": 1327,
+        "postgresVerifiedByMs": 1348
+      },
+      {
+        "cycle": 115,
+        "recipientMs": 1006,
+        "durableAckMs": 1165,
+        "postgresVerifiedByMs": 1199
+      },
+      {
+        "cycle": 116,
+        "recipientMs": 947,
+        "durableAckMs": 1302,
+        "postgresVerifiedByMs": 1320
+      },
+      {
+        "cycle": 117,
+        "recipientMs": 1190,
+        "durableAckMs": 1215,
+        "postgresVerifiedByMs": 1237
+      },
+      {
+        "cycle": 118,
+        "recipientMs": 1238,
+        "durableAckMs": 1271,
+        "postgresVerifiedByMs": 1304
+      },
+      {
+        "cycle": 119,
+        "recipientMs": 1009,
+        "durableAckMs": 1158,
+        "postgresVerifiedByMs": 1176
+      },
+      {
+        "cycle": 120,
+        "recipientMs": 1146,
+        "durableAckMs": 1255,
+        "postgresVerifiedByMs": 1275
+      },
+      {
+        "cycle": 121,
+        "recipientMs": 986,
+        "durableAckMs": 1068,
+        "postgresVerifiedByMs": 1087
+      },
+      {
+        "cycle": 122,
+        "recipientMs": 1228,
+        "durableAckMs": 1252,
+        "postgresVerifiedByMs": 1276
+      },
+      {
+        "cycle": 123,
+        "recipientMs": 946,
+        "durableAckMs": 1223,
+        "postgresVerifiedByMs": 1246
+      },
+      {
+        "cycle": 124,
+        "recipientMs": 1204,
+        "durableAckMs": 1240,
+        "postgresVerifiedByMs": 1269
+      },
+      {
+        "cycle": 125,
+        "recipientMs": 1097,
+        "durableAckMs": 1202,
+        "postgresVerifiedByMs": 1228
+      },
+      {
+        "cycle": 126,
+        "recipientMs": 1115,
+        "durableAckMs": 1252,
+        "postgresVerifiedByMs": 1273
+      },
+      {
+        "cycle": 127,
+        "recipientMs": 1172,
+        "durableAckMs": 1258,
+        "postgresVerifiedByMs": 1284
+      },
+      {
+        "cycle": 128,
+        "recipientMs": 1339,
+        "durableAckMs": 1383,
+        "postgresVerifiedByMs": 1417
+      },
+      {
+        "cycle": 129,
+        "recipientMs": 1074,
+        "durableAckMs": 1162,
+        "postgresVerifiedByMs": 1202
+      },
+      {
+        "cycle": 130,
+        "recipientMs": 1114,
+        "durableAckMs": 1181,
+        "postgresVerifiedByMs": 1212
+      },
+      {
+        "cycle": 131,
+        "recipientMs": 809,
+        "durableAckMs": 1128,
+        "postgresVerifiedByMs": 1163
+      },
+      {
+        "cycle": 132,
+        "recipientMs": 972,
+        "durableAckMs": 1207,
+        "postgresVerifiedByMs": 1242
+      },
+      {
+        "cycle": 133,
+        "recipientMs": 2114,
+        "durableAckMs": 2378,
+        "postgresVerifiedByMs": 2441
+      },
+      {
+        "cycle": 134,
+        "recipientMs": 540,
+        "durableAckMs": 897,
+        "postgresVerifiedByMs": 932
+      },
+      {
+        "cycle": 135,
+        "recipientMs": 2002,
+        "durableAckMs": 2225,
+        "postgresVerifiedByMs": 2283
+      },
+      {
+        "cycle": 136,
+        "recipientMs": 1254,
+        "durableAckMs": 1418,
+        "postgresVerifiedByMs": 1452
+      },
+      {
+        "cycle": 137,
+        "recipientMs": 1735,
+        "durableAckMs": 11340,
+        "postgresVerifiedByMs": 11388
+      },
+      {
+        "cycle": 138,
+        "recipientMs": 1745,
+        "durableAckMs": 1850,
+        "postgresVerifiedByMs": 1904
+      },
+      {
+        "cycle": 139,
+        "recipientMs": 1392,
+        "durableAckMs": 1786,
+        "postgresVerifiedByMs": 1833
+      },
+      {
+        "cycle": 140,
+        "recipientMs": 1364,
+        "durableAckMs": 1400,
+        "postgresVerifiedByMs": 1422
+      },
+      {
+        "cycle": 141,
+        "recipientMs": 1511,
+        "durableAckMs": 1702,
+        "postgresVerifiedByMs": 1756
+      },
+      {
+        "cycle": 142,
+        "recipientMs": 1492,
+        "durableAckMs": 1912,
+        "postgresVerifiedByMs": 1986
+      },
+      {
+        "cycle": 143,
+        "recipientMs": 958,
+        "durableAckMs": 1320,
+        "postgresVerifiedByMs": 1362
+      },
+      {
+        "cycle": 144,
+        "recipientMs": 1209,
+        "durableAckMs": 1378,
+        "postgresVerifiedByMs": 1426
+      },
+      {
+        "cycle": 145,
+        "recipientMs": 1797,
+        "durableAckMs": 1827,
+        "postgresVerifiedByMs": 1872
+      },
+      {
+        "cycle": 146,
+        "recipientMs": 1745,
+        "durableAckMs": 2118,
+        "postgresVerifiedByMs": 2166
+      },
+      {
+        "cycle": 147,
+        "recipientMs": 1549,
+        "durableAckMs": 1829,
+        "postgresVerifiedByMs": 1884
+      },
+      {
+        "cycle": 148,
+        "recipientMs": 2124,
+        "durableAckMs": 2434,
+        "postgresVerifiedByMs": 2516
+      },
+      {
+        "cycle": 149,
+        "recipientMs": 1837,
+        "durableAckMs": 1900,
+        "postgresVerifiedByMs": 1958
+      },
+      {
+        "cycle": 150,
+        "recipientMs": 1522,
+        "durableAckMs": 1732,
+        "postgresVerifiedByMs": 1779
+      },
+      {
+        "cycle": 151,
+        "recipientMs": 1220,
+        "durableAckMs": 1618,
+        "postgresVerifiedByMs": 1668
+      },
+      {
+        "cycle": 152,
+        "recipientMs": 2751,
+        "durableAckMs": 2897,
+        "postgresVerifiedByMs": 2984
+      },
+      {
+        "cycle": 153,
+        "recipientMs": 1632,
+        "durableAckMs": 1816,
+        "postgresVerifiedByMs": 1869
+      },
+      {
+        "cycle": 154,
+        "recipientMs": 1453,
+        "durableAckMs": 1684,
+        "postgresVerifiedByMs": 1735
+      },
+      {
+        "cycle": 155,
+        "recipientMs": 972,
+        "durableAckMs": 1143,
+        "postgresVerifiedByMs": 1177
+      },
+      {
+        "cycle": 156,
+        "recipientMs": 937,
+        "durableAckMs": 1098,
+        "postgresVerifiedByMs": 1133
+      },
+      {
+        "cycle": 157,
+        "recipientMs": 1029,
+        "durableAckMs": 1207,
+        "postgresVerifiedByMs": 1255
+      },
+      {
+        "cycle": 158,
+        "recipientMs": 1011,
+        "durableAckMs": 1135,
+        "postgresVerifiedByMs": 1167
+      },
+      {
+        "cycle": 159,
+        "recipientMs": 926,
+        "durableAckMs": 1050,
+        "postgresVerifiedByMs": 1096
+      },
+      {
+        "cycle": 160,
+        "recipientMs": 857,
+        "durableAckMs": 1166,
+        "postgresVerifiedByMs": 1206
+      },
+      {
+        "cycle": 161,
+        "recipientMs": 820,
+        "durableAckMs": 1021,
+        "postgresVerifiedByMs": 1066
+      },
+      {
+        "cycle": 162,
+        "recipientMs": 998,
+        "durableAckMs": 1097,
+        "postgresVerifiedByMs": 1137
+      },
+      {
+        "cycle": 163,
+        "recipientMs": 1298,
+        "durableAckMs": 1380,
+        "postgresVerifiedByMs": 1429
+      },
+      {
+        "cycle": 164,
+        "recipientMs": 855,
+        "durableAckMs": 1091,
+        "postgresVerifiedByMs": 1131
+      },
+      {
+        "cycle": 165,
+        "recipientMs": 950,
+        "durableAckMs": 1086,
+        "postgresVerifiedByMs": 1127
+      }
+    ],
+    "recipientMs": {
+      "n": 166,
+      "p50": 973,
+      "p95": 1735
+    },
+    "durableAckMs": {
+      "n": 166,
+      "p50": 1080,
+      "p95": 1850
+    },
+    "postgresVerifiedMs": {
+      "n": 166,
+      "p50": 1093,
+      "p95": 1904
+    },
+    "samples": [
+      {
+        "elapsedMs": 10790,
+        "epoch": 1,
+        "browserHeapUsedBytes": 155739716,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 0,
+            "coalesced": 0,
+            "queries": 0,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 0,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65671168,
+          "heapTotal": 5277696,
+          "heapUsed": 8079064,
+          "external": 5326032,
+          "arrayBuffers": 244848
+        }
+      },
+      {
+        "elapsedMs": 37922,
+        "epoch": 1,
+        "browserHeapUsedBytes": 161053792,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 1,
+            "coalesced": 0,
+            "queries": 1,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.491699999998673,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69849088,
+          "heapTotal": 5163008,
+          "heapUsed": 7751917,
+          "external": 5992769,
+          "arrayBuffers": 1250890
+        }
+      },
+      {
+        "elapsedMs": 71438,
+        "epoch": 1,
+        "browserHeapUsedBytes": 215697780,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 9,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 2,
+            "coalesced": 0,
+            "queries": 2,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.374499999998079,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 74715136,
+          "heapTotal": 5556224,
+          "heapUsed": 7460364,
+          "external": 4976090,
+          "arrayBuffers": 136112
+        }
+      },
+      {
+        "elapsedMs": 98504,
+        "epoch": 1,
+        "browserHeapUsedBytes": 191435720,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 3,
+            "coalesced": 0,
+            "queries": 3,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.3008000000118045,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 68820992,
+          "heapTotal": 5097472,
+          "heapUsed": 7473725,
+          "external": 4937442,
+          "arrayBuffers": 460404
+        }
+      },
+      {
+        "elapsedMs": 137468,
+        "epoch": 1,
+        "browserHeapUsedBytes": 164604896,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 9,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 4,
+            "coalesced": 0,
+            "queries": 4,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.5848000000114553,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 70406144,
+          "heapTotal": 5523456,
+          "heapUsed": 9259512,
+          "external": 6679384,
+          "arrayBuffers": 837205
+        }
+      },
+      {
+        "elapsedMs": 165234,
+        "epoch": 1,
+        "browserHeapUsedBytes": 195143040,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 5,
+            "coalesced": 0,
+            "queries": 5,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 4.223599999997532,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 70467584,
+          "heapTotal": 5195776,
+          "heapUsed": 9257892,
+          "external": 7236643,
+          "arrayBuffers": 1387143
+        }
+      },
+      {
+        "elapsedMs": 207575,
+        "epoch": 1,
+        "browserHeapUsedBytes": 155473660,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 7,
+            "coalesced": 0,
+            "queries": 7,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.5890999999828637,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 74870784,
+          "heapTotal": 5343232,
+          "heapUsed": 10817189,
+          "external": 7928464,
+          "arrayBuffers": 705410
+        }
+      },
+      {
+        "elapsedMs": 234673,
+        "epoch": 1,
+        "browserHeapUsedBytes": 177273628,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 8,
+            "coalesced": 0,
+            "queries": 8,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 9.475199999986216,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 77111296,
+          "heapTotal": 5392384,
+          "heapUsed": 11942355,
+          "external": 9175268,
+          "arrayBuffers": 1035385
+        }
+      },
+      {
+        "elapsedMs": 273546,
+        "epoch": 1,
+        "browserHeapUsedBytes": 224767416,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 9,
+            "coalesced": 0,
+            "queries": 9,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 236.61570000002393,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 71245824,
+          "heapTotal": 5687296,
+          "heapUsed": 10886802,
+          "external": 7875993,
+          "arrayBuffers": 717729
+        }
+      },
+      {
+        "elapsedMs": 300669,
+        "epoch": 1,
+        "browserHeapUsedBytes": 186535068,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 10,
+            "coalesced": 0,
+            "queries": 10,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.5346000000135973,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 72552448,
+          "heapTotal": 5556224,
+          "heapUsed": 9566885,
+          "external": 6933298,
+          "arrayBuffers": 767791
+        }
+      },
+      {
+        "elapsedMs": 335764,
+        "epoch": 2,
+        "browserHeapUsedBytes": 205441960,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 0,
+            "coalesced": 0,
+            "queries": 0,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 0,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65585152,
+          "heapTotal": 6070272,
+          "heapUsed": 7737789,
+          "external": 4877432,
+          "arrayBuffers": 496589
+        }
+      },
+      {
+        "elapsedMs": 362860,
+        "epoch": 2,
+        "browserHeapUsedBytes": 195430520,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 0,
+            "coalesced": 0,
+            "queries": 0,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 0,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 65851392,
+          "heapTotal": 5448704,
+          "heapUsed": 5623913,
+          "external": 3519115,
+          "arrayBuffers": 601012
+        }
+      },
+      {
+        "elapsedMs": 400631,
+        "epoch": 2,
+        "browserHeapUsedBytes": 236424996,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 2,
+            "coalesced": 0,
+            "queries": 2,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.173799999996845,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69345280,
+          "heapTotal": 5736448,
+          "heapUsed": 9330641,
+          "external": 6596308,
+          "arrayBuffers": 887905
+        }
+      },
+      {
+        "elapsedMs": 427800,
+        "epoch": 2,
+        "browserHeapUsedBytes": 180099788,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 3,
+            "coalesced": 0,
+            "queries": 3,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.4354000000021188,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 70602752,
+          "heapTotal": 5588992,
+          "heapUsed": 10921967,
+          "external": 7850319,
+          "arrayBuffers": 399327
+        }
+      },
+      {
+        "elapsedMs": 461416,
+        "epoch": 2,
+        "browserHeapUsedBytes": 236587592,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 4,
+            "coalesced": 0,
+            "queries": 4,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.2648000000044703,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 69967872,
+          "heapTotal": 5769216,
+          "heapUsed": 8586077,
+          "external": 5780329,
+          "arrayBuffers": 301171
+        }
+      },
+      {
+        "elapsedMs": 488551,
+        "epoch": 2,
+        "browserHeapUsedBytes": 177939408,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 5,
+            "coalesced": 0,
+            "queries": 5,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.2194000000017695,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 32559104,
+          "heapTotal": 5752832,
+          "heapUsed": 8547586,
+          "external": 5734198,
+          "arrayBuffers": 282603
+        }
+      },
+      {
+        "elapsedMs": 526699,
+        "epoch": 2,
+        "browserHeapUsedBytes": 261934740,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 6,
+            "coalesced": 0,
+            "queries": 6,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.732400000008056,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 46149632,
+          "heapTotal": 5851136,
+          "heapUsed": 13524060,
+          "external": 10319772,
+          "arrayBuffers": 1162708
+        }
+      },
+      {
+        "elapsedMs": 553751,
+        "epoch": 2,
+        "browserHeapUsedBytes": 182931648,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 7,
+            "coalesced": 0,
+            "queries": 7,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.2602000000188127,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 45297664,
+          "heapTotal": 5572608,
+          "heapUsed": 8890152,
+          "external": 6632876,
+          "arrayBuffers": 1010602
+        }
+      },
+      {
+        "elapsedMs": 588343,
+        "epoch": 2,
+        "browserHeapUsedBytes": 218144260,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 8,
+            "coalesced": 0,
+            "queries": 8,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.9272000000055414,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 45813760,
+          "heapTotal": 5752832,
+          "heapUsed": 9951695,
+          "external": 7046020,
+          "arrayBuffers": 750752
+        }
+      },
+      {
+        "elapsedMs": 615779,
+        "epoch": 2,
+        "browserHeapUsedBytes": 187128020,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 9,
+            "coalesced": 0,
+            "queries": 9,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 4.168699999980163,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 49475584,
+          "heapTotal": 5490688,
+          "heapUsed": 9504369,
+          "external": 6457969,
+          "arrayBuffers": 556193
+        }
+      },
+      {
+        "elapsedMs": 653836,
+        "epoch": 2,
+        "browserHeapUsedBytes": 216010904,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 10,
+            "coalesced": 0,
+            "queries": 10,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.379099999961909,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 50204672,
+          "heapTotal": 5803008,
+          "heapUsed": 11389435,
+          "external": 8712584,
+          "arrayBuffers": 1367337
+        }
+      },
+      {
+        "elapsedMs": 681216,
+        "epoch": 2,
+        "browserHeapUsedBytes": 194147424,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 11,
+            "coalesced": 0,
+            "queries": 11,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 52.875400000019,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 48103424,
+          "heapTotal": 5737472,
+          "heapUsed": 8564326,
+          "external": 6957124,
+          "arrayBuffers": 1746039
+        }
+      },
+      {
+        "elapsedMs": 715993,
+        "epoch": 2,
+        "browserHeapUsedBytes": 257247448,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 9,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 12,
+            "coalesced": 0,
+            "queries": 12,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 137.44630000001052,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 50442240,
+          "heapTotal": 5573632,
+          "heapUsed": 8739147,
+          "external": 6278169,
+          "arrayBuffers": 581520
+        }
+      },
+      {
+        "elapsedMs": 750496,
+        "epoch": 2,
+        "browserHeapUsedBytes": 182787600,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 13,
+            "coalesced": 0,
+            "queries": 13,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.2959999999729916,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 48144384,
+          "heapTotal": 6105088,
+          "heapUsed": 9986043,
+          "external": 6941172,
+          "arrayBuffers": 890467
+        }
+      },
+      {
+        "elapsedMs": 795249,
+        "epoch": 2,
+        "browserHeapUsedBytes": 177208640,
+        "sync": {
+          "rooms": 3,
+          "loadingRooms": 0,
+          "connections": 11,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 15,
+            "coalesced": 0,
+            "queries": 15,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.775900000007823,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 47681536,
+          "heapTotal": 5761024,
+          "heapUsed": 9690781,
+          "external": 6508148,
+          "arrayBuffers": 464929
+        }
+      },
+      {
+        "elapsedMs": 823195,
+        "epoch": 2,
+        "browserHeapUsedBytes": 232732068,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 1,
+          "dirtyRooms": 1,
+          "revalidation": {
+            "sweeps": 16,
+            "coalesced": 0,
+            "queries": 16,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.7341000000014901,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 54099968,
+          "heapTotal": 5793792,
+          "heapUsed": 14353553,
+          "external": 11007697,
+          "arrayBuffers": 1573204
+        }
+      },
+      {
+        "elapsedMs": 856382,
+        "epoch": 2,
+        "browserHeapUsedBytes": 276231356,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 17,
+            "coalesced": 0,
+            "queries": 17,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 1.9552999999723397,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 53825536,
+          "heapTotal": 6187008,
+          "heapUsed": 9590003,
+          "external": 7111717,
+          "arrayBuffers": 775941
+        }
+      },
+      {
+        "elapsedMs": 883582,
+        "epoch": 2,
+        "browserHeapUsedBytes": 265837176,
+        "sync": {
+          "rooms": 2,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 18,
+            "coalesced": 0,
+            "queries": 18,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.6088000000454485,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 53604352,
+          "heapTotal": 5957632,
+          "heapUsed": 8922225,
+          "external": 7178109,
+          "arrayBuffers": 1389598
+        }
+      },
+      {
+        "elapsedMs": 901670,
+        "epoch": 2,
+        "browserHeapUsedBytes": 291383868,
+        "sync": {
+          "rooms": 1,
+          "loadingRooms": 0,
+          "connections": 10,
+          "pendingFences": 0,
+          "dirtyRooms": 0,
+          "revalidation": {
+            "sweeps": 18,
+            "coalesced": 0,
+            "queries": 18,
+            "failures": 0,
+            "overruns": 0,
+            "lastMs": 2.6088000000454485,
+            "running": false,
+            "unavailable": false
+          }
+        },
+        "serverMemory": {
+          "rss": 51130368,
+          "heapTotal": 5974016,
+          "heapUsed": 11512985,
+          "external": 8418538,
+          "arrayBuffers": 929351
+        }
+      }
+    ],
+    "cleanup": {
+      "at": 1796325584116,
+      "pid": 10500,
+      "memory": {
+        "rss": 42070016,
+        "heapTotal": 5317632,
+        "heapUsed": 7106118,
+        "external": 4126774,
+        "arrayBuffers": 32354
+      },
+      "database": {
+        "engine": "postgres",
+        "pool": {
+          "total": 0,
+          "idle": 0,
+          "waiting": 0
+        },
+        "deadlines": {
+          "operations": 18,
+          "statements": 72
+        }
+      },
+      "sync": {
+        "rooms": 0,
+        "loadingRooms": 0,
+        "connections": 0,
+        "pendingFences": 0,
+        "dirtyRooms": 0,
+        "revalidation": {
+          "sweeps": 20,
+          "coalesced": 0,
+          "queries": 18,
+          "failures": 0,
+          "overruns": 0,
+          "lastMs": 0.050100000109523535,
+          "running": false,
+          "unavailable": false
+        }
+      },
+      "counts": {
+        "queries": 10749,
+        "writes": 158,
+        "writeBytes": 16314611,
+        "queryMs": 57587.879700001424,
+        "activeQueries": 0,
+        "maxActiveQueries": 59,
+        "eventLoopLagMaxMs": 972.7309999999707
+      }
+    },
+    "errors": []
+  }
+]

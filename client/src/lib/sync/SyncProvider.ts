@@ -192,6 +192,7 @@ export class SyncProvider {
   }
 
   destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
     this.wantConnection = false;
     this.doc.off("update", this.onDocUpdate);
@@ -205,6 +206,8 @@ export class SyncProvider {
     this.closeSocket();
     this.awareness.off("update", this.onAwarenessUpdate);
     this.awareness.destroy();
+    this.lastLocalState = null;
+    this.snapshot = this.readSnapshot();
     this.listeners.clear();
     this.chatListeners.clear();
     this.beforeRemote.clear();

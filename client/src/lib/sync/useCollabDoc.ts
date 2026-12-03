@@ -2,14 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
-import { IndexeddbPersistence } from "y-indexeddb";
 import type { SyncProvider, SyncSnapshot, SyncStatus } from "./SyncProvider";
 import { bindCollaborationSession, type Core } from "./collaborationSession";
-import { CODE_FORMAT } from "../../../../server/src/codeWorkspace";
-import { WS_URL } from "@/lib/config";
 import type { User } from "@/lib/api";
 import { trackDocumentPresence } from "./presence";
-import { documentDatabaseName, migrateOwnedDraft } from "@/lib/offlineDrafts";
 import { accountStoragePaused } from "@/lib/offlineStore";
 
 export interface Peer {
@@ -174,6 +170,8 @@ export function useCollabDoc(opts: {
   useEffect(() => () => {
     if (editTimer.current) clearTimeout(editTimer.current);
     if (typingTimer.current) clearTimeout(typingTimer.current);
+    editTimer.current = null;
+    typingTimer.current = null;
   }, [provider]);
   // Derive peers from the notified snapshot, not from mutable awareness state.
   // React Compiler can safely reuse this list only while the snapshot is unchanged.

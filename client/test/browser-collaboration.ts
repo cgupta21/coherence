@@ -30,15 +30,22 @@ const events: unknown[] = [];
 const pages: Page[] = [];
 const secrets = [secret, "Password123!"];
 let expectedDowntime = false;
+let backendEpoch = 0;
 let testDocId: string | undefined;
 let finalShared: string | undefined;
 let activeBrowser: Browser | undefined;
 const pass = (name: string) => { assert.ok(!checkpoints.some(check => check.name === name), "checkpoint executes once"); checkpoints.push({ name, seconds: (Date.now() - started) / 1000 }); console.log(`PASS: ${name}`); };
 function watch(page: Page) {
+  const requestStarts = new WeakMap<object, { requestStartedMs: number; requestStartedDuringDowntime: boolean; requestBackendEpoch: number }>();
+  page.on("request", request => requestStarts.set(request, {
+    requestStartedMs: Date.now() - started,
+    requestStartedDuringDowntime: expectedDowntime,
+    requestBackendEpoch: backendEpoch,
+  }));
   page.on("console", message => { if (message.type() === "error" || message.type() === "warning") events.push({ type: "console", kind: message.type(), text: redact(message.text(), secrets), expectedDowntime }); });
   page.on("pageerror", error => events.push({ type: "pageerror", text: redact(error.message, secrets) }));
-  page.on("requestfailed", request => events.push({ type: "requestfailed", url: redact(request.url(), secrets), error: request.failure()?.errorText, expectedDowntime }));
-  page.on("response", response => { if (response.status() >= 400) events.push({ type: "http", url: redact(response.url(), secrets), status: response.status(), expectedDowntime }); });
+  page.on("requestfailed", request => events.push({ type: "requestfailed", url: redact(request.url(), secrets), error: request.failure()?.errorText, expectedDowntime, backendEpoch, observedMs: Date.now() - started, ...requestStarts.get(request) }));
+  page.on("response", response => { if (response.status() >= 400) events.push({ type: "http", url: redact(response.url(), secrets), status: response.status(), expectedDowntime, backendEpoch, observedMs: Date.now() - started, ...requestStarts.get(response.request()) }); });
   page.on("websocket", socket => { const url = redact(socket.url(), secrets); events.push({ type: "websocket-open", url }); socket.on("close", () => events.push({ type: "websocket-close", url, expectedDowntime })); socket.on("socketerror", error => events.push({ type: "websocket-error", url, error: redact(error, secrets), expectedDowntime })); });
 }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -51,6 +58,7 @@ async function until(fn: () => Promise<boolean>, label: string, timeout = 30_000
   }
 }
 function backend() {
+  backendEpoch++;
   const child = new TestProcess("Bun backend", "bun", ["--no-env-file", "src/index.ts"], { cwd: serverDir, env: {
     ...process.env, NODE_ENV: "test", DATABASE_URL: "", TEST_DATABASE_URL: "", PGLITE_DATA_DIR: dataDir,
     JWT_SECRET: secret, PORT: "4631", CLIENT_ORIGIN: APP, AUTH_RATE_LIMIT_MAX: "1000",

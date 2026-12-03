@@ -31,6 +31,21 @@ const acks = (socket: Socket) => socket.sent.flatMap((data) => {
 });
 
 async function main() {
+  const retiredDoc = new Y.Doc();
+  let rejectTicket!: (error: Error) => void;
+  let expiredEvents = 0;
+  const retired = new SyncProvider(retiredDoc, {
+    getUrl: () => new Promise((_, reject) => { rejectTicket = reject; }),
+    onAuthenticationRequired: () => { expiredEvents++; },
+  });
+  retired.connect();
+  retired.destroy();
+  retired.destroy();
+  rejectTicket(new AuthenticationRequired());
+  await tick();
+  assert.equal(expiredEvents, 0, "retired ticket responses cannot expire the active session");
+  assert.deepEqual(retired.getSnapshot().awarenessStates, []);
+  retiredDoc.destroy();
   const doc = new Y.Doc();
   const urls: ((url: string) => void)[] = [];
   const sockets: Socket[] = [];

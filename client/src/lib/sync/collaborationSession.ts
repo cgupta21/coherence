@@ -17,7 +17,8 @@ export interface Core {
 
 async function collaborationUrl(docId: string, codeWorkspace?: boolean) {
   let response: Awaited<ReturnType<typeof api.getWsTicket>>;
-  try { response = await api.getWsTicket(docId); }
+  // The provider checks the connection generation before handling a ticket 401.
+  try { response = await api.getWsTicket(docId, { skipUnauthorizedHandler: true }); }
   catch (error) {
     if (error instanceof ApiError && error.status === 401) throw new AuthenticationRequired();
     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw new CollaborationAccessDenied();
@@ -48,11 +49,11 @@ export const bindCollaborationSession = Object.freeze(function bindCollaboration
     onAccessProblem: async () => {
       if (!navigator.onLine) return;
       try {
-        await api.getDoc(docId);
+        await api.getDoc(docId, { skipUnauthorizedHandler: true });
       } catch (e) {
+        if (migration.signal.aborted) return;
         if (e instanceof ApiError && e.status === 401) { reportSessionExpired(); return; }
         if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
-          if (migration.signal.aborted) return;
           setDenied(true);
           onDeniedRef.current?.();
         }
@@ -77,13 +78,8 @@ export const bindCollaborationSession = Object.freeze(function bindCollaboration
   // Read the seed now: by the time IndexedDB has loaded, the server may already have confirmed the new document
   // (and the page stops passing a seed), but this device still needs its starting title/tags.
   const s = seed;
-  const initialize = async () => {
-    // No content from an unscoped database enters this Y.Doc without trusted provenance.
-    await migrateOwnedDraft(userId, docId, migration.signal).catch((error) => console.warn("Local draft recovery did not complete", error));
-    if (cancelled || accountStoragePaused(userId)) return;
-    persistence = new IndexeddbPersistence(documentDatabaseName(userId, docId), ydoc);
-    setCore({ docId, userId, ydoc, provider, persistence });
-    await persistence.whenSynced;
+  const onLocalSynced = () => {
+    persistence?.off("synced", onLocalSynced);
     if (cancelled) return;
     if (s && !meta.has("title")) {
       ydoc.transact(() => {
@@ -92,6 +88,14 @@ export const bindCollaborationSession = Object.freeze(function bindCollaboration
       });
     }
     setLocalLoaded(true);
+  };
+  const initialize = async () => {
+    // No content from an unscoped database enters this Y.Doc without trusted provenance.
+    await migrateOwnedDraft(userId, docId, migration.signal).catch((error) => console.warn("Local draft recovery did not complete", error));
+    if (cancelled || accountStoragePaused(userId)) return;
+    persistence = new IndexeddbPersistence(documentDatabaseName(userId, docId), ydoc);
+    setCore({ docId, userId, ydoc, provider, persistence });
+    persistence.on("synced", onLocalSynced);
   };
   void initialize();
   setDenied(false);
@@ -102,7 +106,11 @@ export const bindCollaborationSession = Object.freeze(function bindCollaboration
     migration.abort();
     meta.unobserve(onMeta);
     provider.destroy();
-    if (persistence) void persistence.destroy().catch(() => {});
+    if (persistence) {
+      persistence.off("synced", onLocalSynced);
+      void persistence.destroy().catch(() => {});
+      persistence = undefined;
+    }
     ydoc.destroy();
     setCore(null);
     setLocalLoaded(false);

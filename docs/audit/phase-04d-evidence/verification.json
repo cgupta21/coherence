@@ -1,0 +1,1140 @@
+{
+  "full": [
+    {
+      "name": "server-embedded",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 94.099,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "server-postgres",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 74.044,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "server-types",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.683,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "client-build",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 19.218,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "client-types",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 6.232,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "client-lint",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 19.18,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "infrastructure",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.105,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "logic",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 4.138,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "collab",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 13.119,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "sync",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 6.716,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "history",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.735,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "mentions",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.384,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "timeline",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 6.625,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "dom",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 87.6,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "code-identity",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.41,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "offline-storage",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.487,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "dependencies",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 1.841,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "csp",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 0.383,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "stock-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 100.216,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "code-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 19.448,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "offline-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 58.258,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "session-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 42.174,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "dependency-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 23.742,
+      "timedOut": false,
+      "incomplete": false
+    },
+    {
+      "name": "security-browser",
+      "exit": 0,
+      "status": "passed",
+      "seconds": 37.573,
+      "timedOut": false,
+      "incomplete": false
+    }
+  ],
+  "campaign": [
+    {
+      "name": "full",
+      "exit": 0,
+      "seconds": 627.518
+    },
+    {
+      "name": "memory",
+      "exit": 0,
+      "seconds": 77.311
+    },
+    {
+      "name": "micro",
+      "exit": 0,
+      "seconds": 85.137
+    },
+    {
+      "name": "wire",
+      "exit": 0,
+      "seconds": 57.475
+    },
+    {
+      "name": "stock-2",
+      "exit": 0,
+      "seconds": 112.979
+    },
+    {
+      "name": "stock-3",
+      "exit": 0,
+      "seconds": 158.077
+    },
+    {
+      "name": "stock-4",
+      "exit": 0,
+      "seconds": 125.86
+    },
+    {
+      "name": "stock-5",
+      "exit": 0,
+      "seconds": 121.072
+    },
+    {
+      "name": "soak-1",
+      "exit": 0,
+      "seconds": 958.41
+    },
+    {
+      "name": "soak-2",
+      "exit": 0,
+      "seconds": 951.755
+    }
+  ],
+  "stock": [
+    {
+      "run": 1,
+      "passed": true,
+      "available": true,
+      "checkpoints": 12,
+      "elapsedSeconds": 97.444,
+      "binaryEqual": true,
+      "persistedModelEqual": true,
+      "cleanup": {
+        "temporaryDatabaseRemoved": true,
+        "processCleanupFailures": 0
+      },
+      "browserEventResetEntries": 0,
+      "proxy": {
+        "resetLines": 4,
+        "refusedLines": 110,
+        "scope": "Retained Next stderr line counts. Stack/cause repetitions can describe the same request."
+      },
+      "transportFailure": false,
+      "http5xx": [
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/activity",
+          "requestStartedMs": 71832,
+          "requestStartedDuringDowntime": false,
+          "requestBackendEpoch": 1,
+          "observedMs": 75431,
+          "expectedDowntime": false,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93652,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93664,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93652,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93671,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93790,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93797,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93790,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93802,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/presence",
+          "requestStartedMs": 93906,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93906,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93907,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93950,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93907,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 93958,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93917,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 94047,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93921,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 94051,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93939,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 94057,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 93940,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 94062,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "passed": true,
+      "available": true,
+      "checkpoints": 12,
+      "elapsedSeconds": 107.876,
+      "binaryEqual": true,
+      "persistedModelEqual": true,
+      "cleanup": {
+        "temporaryDatabaseRemoved": true,
+        "processCleanupFailures": 0
+      },
+      "browserEventResetEntries": 0,
+      "proxy": {
+        "resetLines": 24,
+        "refusedLines": 190,
+        "scope": "Retained Next stderr line counts. Stack/cause repetitions can describe the same request."
+      },
+      "transportFailure": false,
+      "http5xx": [
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 97135,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98295,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 97135,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98295,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 97135,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98318,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 97127,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98319,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/presence",
+          "requestStartedMs": 96891,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98319,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/presence",
+          "requestStartedMs": 96841,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98319,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98392,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98409,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98392,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 98463,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98661,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 98668,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98741,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 98747,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98808,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 98850,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 98825,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 98865,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/presence",
+          "requestStartedMs": 99051,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100238,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99399,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100238,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99399,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100438,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99399,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100438,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99408,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100440,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99399,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100440,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99515,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100441,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/activity",
+          "requestStartedMs": 99406,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100441,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99677,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100545,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/collaborators",
+          "requestStartedMs": 99406,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100616,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99856,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100641,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99868,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100641,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 99758,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 100641,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "passed": true,
+      "available": true,
+      "checkpoints": 12,
+      "elapsedSeconds": 144.773,
+      "binaryEqual": true,
+      "persistedModelEqual": true,
+      "cleanup": {
+        "temporaryDatabaseRemoved": true,
+        "processCleanupFailures": 0
+      },
+      "browserEventResetEntries": 0,
+      "proxy": {
+        "resetLines": 4,
+        "refusedLines": 90,
+        "scope": "Retained Next stderr line counts. Stack/cause repetitions can describe the same request."
+      },
+      "transportFailure": false,
+      "http5xx": [
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 134446,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 134935,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135241,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 135504,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135263,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 136702,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135263,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 136715,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135503,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137021,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135551,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137246,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135555,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137247,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135942,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137262,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135554,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137296,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 135556,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 137296,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        }
+      ]
+    },
+    {
+      "run": 4,
+      "passed": true,
+      "available": true,
+      "checkpoints": 12,
+      "elapsedSeconds": 122.23,
+      "binaryEqual": true,
+      "persistedModelEqual": true,
+      "cleanup": {
+        "temporaryDatabaseRemoved": true,
+        "processCleanupFailures": 0
+      },
+      "browserEventResetEntries": 0,
+      "proxy": {
+        "resetLines": 12,
+        "refusedLines": 120,
+        "scope": "Retained Next stderr line counts. Stack/cause repetitions can describe the same request."
+      },
+      "transportFailure": false,
+      "http5xx": [
+        {
+          "status": 500,
+          "route": "/api/docs",
+          "requestStartedMs": 49945,
+          "requestStartedDuringDowntime": false,
+          "requestBackendEpoch": 1,
+          "observedMs": 51456,
+          "expectedDowntime": false,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/workspaces",
+          "requestStartedMs": 49945,
+          "requestStartedDuringDowntime": false,
+          "requestBackendEpoch": 1,
+          "observedMs": 51947,
+          "expectedDowntime": false,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/collaborators",
+          "requestStartedMs": 111544,
+          "requestStartedDuringDowntime": false,
+          "requestBackendEpoch": 1,
+          "observedMs": 112520,
+          "expectedDowntime": false,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118052,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118056,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118053,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118121,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118053,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118126,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118055,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118131,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/activity",
+          "requestStartedMs": 118055,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118135,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/docs/[fixture]/collaborators",
+          "requestStartedMs": 118055,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118139,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118243,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118344,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118291,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118350,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118294,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118356,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118295,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118361,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118300,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118365,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 118300,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 118369,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        }
+      ]
+    },
+    {
+      "run": 5,
+      "passed": true,
+      "available": true,
+      "checkpoints": 12,
+      "elapsedSeconds": 118.083,
+      "binaryEqual": true,
+      "persistedModelEqual": true,
+      "cleanup": {
+        "temporaryDatabaseRemoved": true,
+        "processCleanupFailures": 0
+      },
+      "browserEventResetEntries": 0,
+      "proxy": {
+        "resetLines": 0,
+        "refusedLines": 90,
+        "scope": "Retained Next stderr line counts. Stack/cause repetitions can describe the same request."
+      },
+      "transportFailure": false,
+      "http5xx": [
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113045,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 113200,
+          "expectedDowntime": true,
+          "backendEpoch": 1
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113045,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 113241,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113046,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 1,
+          "observedMs": 113248,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113255,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113266,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113397,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113438,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113397,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113442,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113397,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113447,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113397,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113453,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        },
+        {
+          "status": 500,
+          "route": "/api/ws-ticket",
+          "requestStartedMs": 113413,
+          "requestStartedDuringDowntime": true,
+          "requestBackendEpoch": 2,
+          "observedMs": 113483,
+          "expectedDowntime": true,
+          "backendEpoch": 2
+        }
+      ]
+    }
+  ],
+  "supplements": [
+    {
+      "name": "smoke-1",
+      "exit": 0
+    },
+    {
+      "name": "smoke-2",
+      "exit": 0
+    },
+    {
+      "name": "smoke-3",
+      "exit": 0
+    },
+    {
+      "name": "auth",
+      "exit": 0
+    },
+    {
+      "name": "font",
+      "exit": 0
+    },
+    {
+      "name": "typography",
+      "exit": 0
+    },
+    {
+      "name": "worker",
+      "exit": 0
+    },
+    {
+      "name": "transport",
+      "exit": 0
+    },
+    {
+      "name": "prepare-bun",
+      "exit": 0
+    },
+    {
+      "name": "prepare-npm",
+      "exit": 0
+    },
+    {
+      "name": "deny-npm",
+      "exit": 0
+    },
+    {
+      "name": "startup-guard",
+      "exit": 0
+    },
+    {
+      "name": "office-npm",
+      "exit": 0
+    },
+    {
+      "name": "font-preload",
+      "exit": 0
+    },
+    {
+      "name": "final-types",
+      "exit": 0
+    },
+    {
+      "name": "final-lint",
+      "exit": 0
+    },
+    {
+      "name": "deny-bun",
+      "exit": 0
+    }
+  ]
+}
