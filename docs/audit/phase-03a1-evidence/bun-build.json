@@ -1,0 +1,40 @@
+{
+  "mode": "deny",
+  "packageManager": "bun",
+  "scope": "HTTP(S) proxy rejects all external CONNECT/HTTP; Node socket/DNS guard inherited by child processes. Native non-proxy transports are not OS-filtered.",
+  "seconds": 113.2750476,
+  "exit": 0,
+  "timedOut": false,
+  "requests": [],
+  "fonts": [
+    {
+      "path": ".next/static/media/Inter_variable-s.p.09m7xj1uhpz8r.woff2",
+      "bytes": 236444,
+      "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494"
+    },
+    {
+      "path": ".next/static/media/Sora_variable-s.p.1dqu7j4y26z7u.woff2",
+      "bytes": 49240,
+      "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7"
+    }
+  ],
+  "fontBytes": 285684,
+  "jsBytes": 4762827,
+  "cssBytes": 138223,
+  "routes": [
+    "/",
+    "/_global-error",
+    "/_not-found",
+    "/app",
+    "/cookie-policy",
+    "/favicon.ico",
+    "/login",
+    "/privacy-policy",
+    "/profile",
+    "/signup",
+    "/terms-of-service"
+  ],
+  "refusedNodeHosts": [
+    "registry.npmjs.org"
+  ]
+}

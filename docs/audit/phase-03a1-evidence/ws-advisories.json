@@ -1,0 +1,346 @@
+[
+  {
+    "ghsa_id": "GHSA-37g9-w4hg-h9qr",
+    "cve_id": "CVE-2026-140009",
+    "severity": "high",
+    "summary": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": "< 5.2.8",
+        "first_patched_version": "5.2.8",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 6.0.0, < 6.2.7",
+        "first_patched_version": "6.2.7",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 7.0.0, < 7.5.14",
+        "first_patched_version": "7.5.14",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 8.0.0, < 8.23.0",
+        "first_patched_version": "8.23.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/security/advisories/GHSA-37g9-w4hg-h9qr",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-140009",
+      "https://github.com/websockets/ws/commit/560e071478550f1227271b09993caff97753f1a1",
+      "https://github.com/websockets/ws/commit/718c33c8e1ca09a01403eaddea9119b02a63ccfe",
+      "https://github.com/websockets/ws/commit/8a10a6ad25b04b6a02c56d7237792b7e4ade12b7",
+      "https://github.com/websockets/ws/commit/ace7248f685b10a87eff882e66c5b37fbee03d63",
+      "https://github.com/websockets/ws/releases/tag/5.2.8",
+      "https://github.com/websockets/ws/releases/tag/6.2.7",
+      "https://github.com/websockets/ws/releases/tag/7.5.14",
+      "https://github.com/websockets/ws/releases/tag/8.23.0",
+      "https://github.com/advisories/GHSA-37g9-w4hg-h9qr"
+    ],
+    "updated_at": "2026-12-01T18:12:49Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-96hv-2xvq-fx4p",
+    "cve_id": "CVE-2026-48779",
+    "severity": "high",
+    "summary": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 1.1.0, < 5.2.5",
+        "first_patched_version": "5.2.5",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 6.0.0, < 6.2.4",
+        "first_patched_version": "6.2.4",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 7.0.0, < 7.5.11",
+        "first_patched_version": "7.5.11",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 8.0.0, < 8.21.0",
+        "first_patched_version": "8.21.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/security/advisories/GHSA-96hv-2xvq-fx4p",
+      "https://github.com/websockets/ws/commit/86d3e8a5fb0246ed373860c5fbb0de88824a27f7",
+      "https://github.com/websockets/ws/commit/b5372ac67bb97a773727b8e9f5035a8123556d53",
+      "https://github.com/websockets/ws/commit/bca91adf15677e47dbe4f959653452727be28b94",
+      "https://github.com/websockets/ws/commit/fd36cd864fcdf62a08273a99e19a7d975401fee8",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-48779",
+      "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-48779.json",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2489661",
+      "https://access.redhat.com/security/cve/CVE-2026-48779",
+      "https://access.redhat.com/errata/RHSA-2026:34342",
+      "https://access.redhat.com/errata/RHSA-2026:33574",
+      "https://access.redhat.com/errata/RHSA-2026:33183",
+      "https://access.redhat.com/errata/RHSA-2026:33173",
+      "https://access.redhat.com/errata/RHSA-2026:33163",
+      "https://access.redhat.com/errata/RHSA-2026:33160",
+      "https://access.redhat.com/errata/RHSA-2026:33155",
+      "https://access.redhat.com/errata/RHSA-2026:29197",
+      "https://access.redhat.com/errata/RHSA-2026:36820",
+      "https://access.redhat.com/errata/RHSA-2026:36754",
+      "https://access.redhat.com/errata/RHSA-2026:37272",
+      "https://access.redhat.com/errata/RHSA-2026:27171",
+      "https://access.redhat.com/errata/RHSA-2026:26638",
+      "https://github.com/advisories/GHSA-96hv-2xvq-fx4p"
+    ],
+    "updated_at": "2026-07-13T15:31:39Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-58qx-3vcg-4xpx",
+    "cve_id": "CVE-2026-45736",
+    "severity": "medium",
+    "summary": "ws: Uninitialized memory disclosure",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 8.0.0, < 8.20.1",
+        "first_patched_version": "8.20.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/security/advisories/GHSA-58qx-3vcg-4xpx",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-45736",
+      "https://github.com/websockets/ws/commit/c0327ec15a54d701eb6ccefaa8bef328cfc03086",
+      "https://github.com/advisories/GHSA-58qx-3vcg-4xpx"
+    ],
+    "updated_at": "2026-05-18T19:02:42Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-3h5v-q93c-6h6q",
+    "cve_id": "CVE-2024-37890",
+    "severity": "high",
+    "summary": "ws affected by a DoS when handling a request with many HTTP headers",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 2.1.0, < 5.2.4",
+        "first_patched_version": "5.2.4",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 6.0.0, < 6.2.3",
+        "first_patched_version": "6.2.3",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 7.0.0, < 7.5.10",
+        "first_patched_version": "7.5.10",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 8.0.0, < 8.17.1",
+        "first_patched_version": "8.17.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/security/advisories/GHSA-3h5v-q93c-6h6q",
+      "https://github.com/websockets/ws/issues/2230",
+      "https://github.com/websockets/ws/pull/2231",
+      "https://github.com/websockets/ws/commit/22c28763234aa75a7e1b76f5c01c181260d7917f",
+      "https://github.com/websockets/ws/commit/4abd8f6de4b0b65ef80b3ff081989479ed93377e",
+      "https://github.com/websockets/ws/commit/e55e5106f10fcbaac37cfa89759e4cc0d073a52c",
+      "https://github.com/websockets/ws/commit/eeb76d313e2a00dd5247ca3597bba7877d064a63",
+      "https://github.com/advisories/GHSA-3h5v-q93c-6h6q"
+    ],
+    "updated_at": "2026-05-13T15:25:52Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-6fc8-4gx4-v693",
+    "cve_id": "CVE-2021-32640",
+    "severity": "medium",
+    "summary": "ReDoS in Sec-Websocket-Protocol header",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 7.0.0, < 7.4.6",
+        "first_patched_version": "7.4.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 6.0.0, < 6.2.2",
+        "first_patched_version": "6.2.2",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 5.0.0, < 5.2.3",
+        "first_patched_version": "5.2.3",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/security/advisories/GHSA-6fc8-4gx4-v693",
+      "https://nvd.nist.gov/vuln/detail/CVE-2021-32640",
+      "https://github.com/websockets/ws/commit/00c425ec77993773d823f018f64a5c44e17023ff",
+      "https://github.com/websockets/ws/issues/1895",
+      "https://lists.apache.org/thread.html/rdfa7b6253c4d6271e31566ecd5f30b7ce1b8fb2c89d52b8c4e0f4e30@%3Ccommits.tinkerpop.apache.org%3E",
+      "https://security.netapp.com/advisory/ntap-20210706-0005/",
+      "https://github.com/advisories/GHSA-6fc8-4gx4-v693"
+    ],
+    "updated_at": "2023-02-03T05:02:42Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-5v72-xg48-5rpm",
+    "cve_id": null,
+    "severity": "high",
+    "summary": "Denial of Service in ws",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 2.0.0, < 3.3.1",
+        "first_patched_version": "3.3.1",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": ">= 0.6.0, < 1.1.5",
+        "first_patched_version": "1.1.5",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://github.com/websockets/ws/commit/c4fe46608acd61fbf7397eadc47378903f95b78a",
+      "https://snyk.io/vuln/npm:ws:20171108",
+      "https://github.com/websockets/ws/commit/f8fdcd40ac8be7318a6ee41f5ceb7e77c995b407",
+      "https://github.com/websockets/ws/commit/a810bfa44f08c84ff3f43cc71327e9bb5fb273ef",
+      "https://github.com/advisories/GHSA-5v72-xg48-5rpm"
+    ],
+    "updated_at": "2026-07-17T18:28:07Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-6663-c963-2gqg",
+    "cve_id": "CVE-2016-10542",
+    "severity": "high",
+    "summary": "DoS due to excessively large websocket message in ws",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": "< 1.1.1",
+        "first_patched_version": "1.1.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2016-10542",
+      "https://github.com/nodejs/node/issues/7388",
+      "https://github.com/advisories/GHSA-6663-c963-2gqg",
+      "https://www.npmjs.com/advisories/120"
+    ],
+    "updated_at": "2023-01-09T05:02:43Z",
+    "withdrawn_at": null
+  },
+  {
+    "ghsa_id": "GHSA-2mhh-w6q8-5hxw",
+    "cve_id": "CVE-2016-10518",
+    "severity": "low",
+    "summary": "Remote Memory Disclosure in ws",
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "ws"
+        },
+        "vulnerable_version_range": "< 1.0.1",
+        "first_patched_version": "1.0.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2016-10518",
+      "https://gist.github.com/c0nrad/e92005446c480707a74a",
+      "https://github.com/advisories/GHSA-2mhh-w6q8-5hxw",
+      "https://github.com/websockets/ws/releases/tag/1.0.1",
+      "https://www.npmjs.com/advisories/67",
+      "https://github.com/websockets/ws/commit/29293ed11b679e0366fa0f6bb9310b330dafd795"
+    ],
+    "updated_at": "2023-09-18T21:26:42Z",
+    "withdrawn_at": null
+  }
+]

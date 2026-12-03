@@ -47,6 +47,11 @@ async function main(){
   console.debug("OFFICE_CSP_EVENT:"+JSON.stringify({directive:event.effectiveDirective,blocked,disposition:event.disposition,source:event.sourceFile,line:event.lineNumber,column:event.columnNumber}));
  }));
  const pa=await a.newPage(),pb=await b.newPage();
+ const socketRoutes = new Set<string>();
+ for (const page of [pa, pb]) page.on("websocket", socket => {
+  const url = new URL(socket.url());
+  socketRoutes.add(url.origin + url.pathname);
+ });
  for(const p of [pa,pb]){p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>{const u=new URL(r.url());if((u.protocol==="http:"||u.protocol==="https:")&&u.hostname!=="localhost"&&u.hostname!=="127.0.0.1")externalRequests.push(u.origin);});}
  for(const p of [pa,pb])p.on("console",message=>{if(message.text().startsWith("OFFICE_CSP_EVENT:")){const violation={...JSON.parse(message.text().slice("OFFICE_CSP_EVENT:".length)),completedCheckpoints:checks.length};cspViolations.push(violation);console.log("CSP violation "+JSON.stringify(violation));}});
  async function state(id:string){const {rows:[r]}=await db.query("SELECT document_state,content_text FROM documents WHERE id=$1",[id]);assert.ok(r.document_state instanceof Uint8Array);const doc=new Y.Doc();Y.applyUpdate(doc,r.document_state);return {doc,text:String(r.content_text),bytes:r.document_state.length};}
@@ -64,6 +69,8 @@ async function main(){
   const seeded=await state(slides.id);getSlides(seeded.doc).delete(0,getSlides(seeded.doc).length);getSlides(seeded.doc).push([slideFromData({id:"server-slide",elements:[{type:"text",text:"Existing server slide"},{type:"image",src:media.url,x:700,y:300,w:100,h:100}]})]);
   await db.query("UPDATE documents SET document_state=$1 WHERE id=$2",[Buffer.from(Y.encodeStateAsUpdate(seeded.doc)),slides.id]);seeded.doc.destroy();
   await open(pa,slides.title);await open(pb,slides.title);
+  assert.deepEqual([...socketRoutes], ["ws://localhost:4651/ws"]);
+  pass("production collaboration uses the direct Bun socket while REST uses the Next frontend", { socketRoutes: [...socketRoutes] });
   await until(()=>pa.locator('[data-element] img').evaluateAll(images=>images.some(image=>(image as HTMLImageElement).complete&&(image as HTMLImageElement).naturalWidth>0)),"authorized private picture decoding");
   await pa.getByRole("button",{name:"Add rectangle",exact:true}).click();await pa.getByRole("button",{name:"Add ellipse",exact:true}).click();
   await pa.locator('input[type="file"][accept*="image/"]').first().setInputFiles({name:"local.png",mimeType:"image/png",buffer:png});

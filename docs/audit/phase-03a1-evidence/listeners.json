@@ -1,0 +1,14 @@
+[
+  {
+    "LocalAddress": "::",
+    "LocalPort": 4651
+  },
+  {
+    "LocalAddress": "127.0.0.1",
+    "LocalPort": 4679
+  },
+  {
+    "LocalAddress": "127.0.0.1",
+    "LocalPort": 4650
+  }
+]

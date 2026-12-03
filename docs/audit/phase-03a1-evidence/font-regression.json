@@ -1,0 +1,11 @@
+{
+  "mode": "font-regression",
+  "browser": "158.0.8127.89",
+  "checks": [
+    "52 real public/auth/profile/workspace/five-editor width cases, font completion, computed styles, actual rendered font names, layout and CSP",
+    "Served font hashes and public license notices match manifest; approved same-origin worker cache contains fonts",
+    "Rich and slide PDF export invoke real print-frame flow with existing fallback fonts; no app font embedding claimed",
+    "Real prior-version worker upgrade preserves unsynchronized account draft; cold offline reload uses current cached fonts with HTTP cache disabled and no private API cache"
+  ],
+  "captureCases": 52
+}

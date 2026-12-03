@@ -1,0 +1,22 @@
+{
+  "database": "GitHub Advisory Database via GitHub REST API",
+  "registry": "https://registry.npmjs.org/",
+  "date": "2026-12-03",
+  "graphs": {
+    "client-bun": {
+      "exit": 0,
+      "stderr": "",
+      "rawReport": "client-bun.json"
+    },
+    "client-npm": {
+      "exit": 0,
+      "stderr": "",
+      "rawReport": "client-npm.json"
+    },
+    "server-bun": {
+      "exit": 0,
+      "stderr": "",
+      "rawReport": "server-bun.json"
+    }
+  }
+}

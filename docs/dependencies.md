@@ -76,6 +76,28 @@ by the same 16 December 2026 deadline. No release exception is approved by this 
 
 ## Verification
 
+Phase 03A.1 established the separate vendored versions: ExcelJS 4.4.0 contains
+UUID 8.3.2, Next.js 16.4.5 compiles ws 8.2.3, and Playwright Core 1.65.1
+bundles ws 8.21.0. The [Phase 03A.1 report](audit/PHASE-03A.1-REPORT.md) maps
+the package bytes to upstream releases and reviews the advisory coverage.
+
+For local development, explicitly bind Next to loopback with
+`bun run dev --hostname 127.0.0.1` from `client/`. Keep Playwright on its
+local browser pipe and keep its CLI server, remote browser endpoints, and
+remote debugging ports out of public or shared environments. Production must
+use the production Next entry with native WebSocket support and route document
+collaboration directly to Bun. Review any new Next upgrade rewrite or native
+WebSocket fallback before making it reachable to untrusted peers. These controls
+limit exposure of the vendored copies. Only a verified fixed parent distribution
+or separately reviewed reproducible vendor patch changes their advisory status.
+
+After a parent dependency update, inspect the actual shipped bundle and compare
+the relevant upstream fixes before accepting managed audit results. Recheck the
+direct Bun socket route in the Office browser suite and run
+`bun x --no-install tsx test/vendored-distribution-browser.ts` from `client/`
+after a production build. Do not package Playwright with runtime application
+dependencies.
+
 `bun run test:dependencies` checks consumer resolution, retained legacy minimatch
 compatibility, patched UUID buffer checks, bounded image parsing, office-file
 round-trips, malformed files and absence of parser-initiated network calls.

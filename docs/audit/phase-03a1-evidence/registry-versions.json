@@ -1,0 +1,118 @@
+{
+  "next": {
+    "installed": {
+      "version": "16.4.5"
+    },
+    "latest": "16.5.0",
+    "latestDistribution": {
+      "version": "16.5.0",
+      "dist": "https://registry.npmjs.org/next/-/next-16.5.0.tgz",
+      "integrity": "sha512-L3GsRCRxyxzQS7TSkr/rHY65hUg7v/GdHEhyHuXJ0SSFkCTbL492gk2OUUVZc6+2hIUIdn6WTaFuTH+LogRFNw=="
+    }
+  },
+  "exceljs": {
+    "installed": {
+      "version": "4.4.0",
+      "gitHead": "ac96f9a61e9799c7776bd940f05c4a51d7200209",
+      "dist": "https://registry.npmjs.org/exceljs/-/exceljs-4.4.0.tgz",
+      "integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="
+    },
+    "latest": "4.4.0",
+    "latestDistribution": {
+      "version": "4.4.0",
+      "gitHead": "ac96f9a61e9799c7776bd940f05c4a51d7200209",
+      "dist": "https://registry.npmjs.org/exceljs/-/exceljs-4.4.0.tgz",
+      "integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="
+    }
+  },
+  "playwright-core": {
+    "installed": {
+      "version": "1.65.1",
+      "gitHead": "bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+      "dist": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+      "integrity": "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw=="
+    },
+    "latest": "1.65.2",
+    "latestDistribution": {
+      "version": "1.65.2",
+      "gitHead": "be480cb5adbb37990e8c7042025ae2dedfdc330a",
+      "dist": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
+      "integrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA=="
+    }
+  },
+  "playwright": {
+    "installed": {
+      "version": "1.65.1",
+      "gitHead": "bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+      "dist": "https://registry.npmjs.org/playwright/-/playwright-1.65.1.tgz",
+      "integrity": "sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw=="
+    },
+    "latest": "1.65.2",
+    "latestDistribution": {
+      "version": "1.65.2",
+      "gitHead": "be480cb5adbb37990e8c7042025ae2dedfdc330a",
+      "dist": "https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz",
+      "integrity": "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w=="
+    }
+  },
+  "uuid": {
+    "installed": {
+      "version": "11.1.1",
+      "gitHead": "7269a96c12a55a745bd4a7812c01cfd385ec6c46",
+      "dist": "https://registry.npmjs.org/uuid/-/uuid-11.1.1.tgz",
+      "integrity": "sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ=="
+    },
+    "latest": "14.0.3",
+    "latestDistribution": {
+      "version": "14.0.3",
+      "gitHead": "993ff7b64a289ef7f921ccafc8bb98ef9461d214",
+      "dist": "https://registry.npmjs.org/uuid/-/uuid-14.0.3.tgz",
+      "integrity": "sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw=="
+    }
+  },
+  "ws": {
+    "installed": {
+      "version": "8.23.0",
+      "gitHead": "d3872194f8f82e30732e6fbd89ea8cd4014b3474",
+      "dist": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
+      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="
+    },
+    "latest": "8.23.1",
+    "latestDistribution": {
+      "version": "8.23.1",
+      "gitHead": "321d47c8ff234a400b55ec606b8aed589328e24b",
+      "dist": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="
+    }
+  },
+  "jszip": {
+    "installed": {
+      "version": "3.10.2",
+      "gitHead": "020fa3384c994f923123141bbeebae0c3a44dd0d",
+      "dist": "https://registry.npmjs.org/jszip/-/jszip-3.10.2.tgz",
+      "integrity": "sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ=="
+    },
+    "latest": "3.10.2",
+    "latestDistribution": {
+      "version": "3.10.2",
+      "gitHead": "020fa3384c994f923123141bbeebae0c3a44dd0d",
+      "dist": "https://registry.npmjs.org/jszip/-/jszip-3.10.2.tgz",
+      "integrity": "sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ=="
+    }
+  },
+  "pptxgenjs": {
+    "installed": {
+      "version": "4.0.1",
+      "gitHead": "3c9ec1b687c174952166f6a34b5e87ebf69fa469",
+      "dist": "https://registry.npmjs.org/pptxgenjs/-/pptxgenjs-4.0.1.tgz",
+      "integrity": "sha512-TeJISr8wouAuXw4C1F/mC33xbZs/FuEG6nH9FG1Zj+nuPcGMP5YRHl6X+j3HSUnS1f3at6k75ZZXPMZlA5Lj9A=="
+    },
+    "latest": "4.0.1",
+    "latestDistribution": {
+      "version": "4.0.1",
+      "gitHead": "3c9ec1b687c174952166f6a34b5e87ebf69fa469",
+      "dist": "https://registry.npmjs.org/pptxgenjs/-/pptxgenjs-4.0.1.tgz",
+      "integrity": "sha512-TeJISr8wouAuXw4C1F/mC33xbZs/FuEG6nH9FG1Zj+nuPcGMP5YRHl6X+j3HSUnS1f3at6k75ZZXPMZlA5Lj9A=="
+    }
+  }
+}
