@@ -282,4 +282,13 @@ Deploy the **backend first**, then the **frontend**:
 
 ## License
 
-Copyright (c) 2026 Chandan Kumar Gupta. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE) for full terms. No general permission is granted to reproduce, modify, redistribute, or commercially exploit original Coherence code without prior written authorization, subject to applicable law and GitHub's terms. Bundled `Inter` and `Sora` web fonts remain under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`), and third-party dependencies retain their respective licenses.
+Copyright (c) 2026 Chandan Kumar Gupta and Adarsh Das. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE) for full terms. No general permission is granted to copy, modify, redistribute, or commercially use original Coherence code without prior written authorization from the copyright holders, subject to applicable law and GitHub's terms. Bundled `Inter` and `Sora` web fonts remain under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`), and third-party dependencies retain their respective licenses.
+
+---
+
+## Project Team
+
+Coherence is a college minor project developed by:
+
+- [Chandan Kumar Gupta](https://github.com/cgupta21) (`@cgupta21`)
+- [Adarsh Das](https://github.com/adarshdas13) (`@adarshdas13`)

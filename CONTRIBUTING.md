@@ -2,7 +2,7 @@
 
 Thank you for your interest in Coherence. All external contributions require explicit review and approval from the repository owner prior to merge.
 
-> **Copyright & Licensing Notice**: Copyright (c) 2026 Chandan Kumar Gupta. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE). No general permission is granted to reproduce, modify, redistribute, or commercially exploit original Coherence code without prior written authorization, subject to applicable law and GitHub's terms. External contributions require explicit owner approval before merge.
+> **Copyright & Licensing Notice**: Copyright (c) 2026 Chandan Kumar Gupta and Adarsh Das. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE). No general permission is granted to copy, modify, redistribute, or commercially use original Coherence code without prior written authorization from the copyright holders, subject to applicable law and GitHub's terms. External contributions require explicit owner approval before merge.
 
 ---
 
