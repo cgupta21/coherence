@@ -21,7 +21,7 @@ authorized server access. Revocation stops server access; it cannot remotely era
 an existing offline copy. Logout preserves account-specific drafts, while Profile's
 Clear local data removes that account's browser copies and unsynchronized work.
 Document trash, restore and permanent deletion are separate server operations.
-There is no account-deletion or password-reset service in the current application.
+Profile’s Danger Zone provides permanent self-service account deletion (`POST /api/me/delete-account`), removing the account, owned documents (including shared documents), uploaded media, messages, snapshots, memberships, and activity from the live database and clearing the initiating browser's offline data; copies on other devices, exports, service logs, and backups follow separate retention, and shared edits by other collaborators can remain. There is no self-service password-reset service in the current application.
 
 Local copies are not encrypted by this application. There is no end-to-end
 encryption: the backend can process synchronized content. Passwords are hashed;

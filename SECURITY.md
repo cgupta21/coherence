@@ -6,8 +6,8 @@ Only the current controlled release is supported for security fixes:
 
 | Version | Supported |
 | --- | --- |
-| `v0.1.0` | Yes |
-| `< v0.1.0` | No |
+| `v0.2.0` | Yes |
+| `< v0.2.0` | No (superseded by `v0.2.0`) |
 
 ---
 
@@ -37,3 +37,10 @@ To protect users and hosted infrastructure, security research and testing must f
 - **No service disruption**: Do not perform denial-of-service attacks, automated credential stuffing, volumetric rate-limit flooding, or resource exhaustion against hosted deployments.
 - **No social engineering or third-party targeting**: Do not target repository maintainers, hosting providers, or third-party OAuth providers.
 - **Allow remediation before disclosure**: Give the repository owner reasonable time to investigate and address confirmed vulnerabilities before any public disclosure.
+
+---
+
+## Account Deletion & Data Retention Boundaries
+
+- **Permanent account deletion**: Authenticated users can permanently delete their account and owned documents (including shared documents) from **Profile → Danger Zone** (`POST /api/me/delete-account`). Active WebSocket sessions are closed and the initiating browser attempts to clear that account's IndexedDB offline data.
+- **Data retention limitations**: Other devices' previously cached offline copies, exported files, hosting/service logs, and database backups follow their own retention or cleanup processes and are not remotely erased. Shared edits entered by other collaborators may remain in their copies. Self-service password reset is not available.

@@ -7,7 +7,7 @@
 Coherence is a real-time and offline-first collaborative workspace for rich documents, quick notes, code workspaces, presentations, and spreadsheets, paired with persistent per-document chat.
 
 - **Live Demo**: https://coherence-dev.vercel.app
-- **Current Release**: `v0.1.0` (initial controlled release; see [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md) and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
+- **Current Release**: `v0.2.0` (controlled pre-release; see [Development History](docs/development-history.md), [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md), and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
 
 <p align="center">
   <img src="docs/audit/screenshots/landing-1536.png" alt="Coherence landing page" width="760" />
@@ -261,7 +261,9 @@ Deploy the **backend first**, then the **frontend**:
 
 ## Known Limitations
 
-- **Operator & Recovery Gaps (`RELEASE-BLOCKERS.md`)**: As an independently developed `v0.1.0` release, published operator identity, dedicated support/privacy contacts, legal review (`AUD-011`), and self-service password reset / account recovery are not yet established.
+- **Operator & Recovery Gaps (`RELEASE-BLOCKERS.md`)**: As an independently developed `v0.2.0` pre-release, published operator identity, dedicated support/privacy contacts, legal review (`AUD-011`), and self-service password reset are not yet established.
+- **Account Deletion & Data Retention Limitations**: Profile's Danger Zone supports permanent self-service account deletion (`POST /api/me/delete-account`), deleting the account, owned documents (including shared ones), uploaded media, snapshots, messages, memberships, and activity from the live database and clearing the initiating browser's IndexedDB data. Offline copies on other devices, exported files, service logs, and hosting backups follow separate retention, and shared edits entered by other collaborators may remain.
+- **Backend Rollback Restrictions**: `v0.2.0` introduces backend schema and session/deletion-handling updates for permanent account deletion; rolling back the backend to `v0.1.0` without accounting for schema/session compatibility is restricted, and Render Free rollback availability is limited to the two most recent previous deployments (see [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md)).
 - **No End-to-End Encryption**: Data in browser IndexedDB and on the server is not end-to-end encrypted.
 - **Single-Instance Scale Envelope**: Live rooms and in-memory state run on one backend process per database. Full-state snapshots and `16 MiB` WebSocket frame/buffer caps bound document scale (see [Performance Limits](docs/performance.md)).
 - **Editor-Specific Constraints**:
