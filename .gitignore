@@ -16,3 +16,5 @@ client/.env.local
 .env.*
 !.env.example
 !.env.*.example
+.vercel/
+
