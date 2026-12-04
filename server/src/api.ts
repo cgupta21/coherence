@@ -23,6 +23,7 @@ import {
 import {
   applySnapshot,
   broadcastChat,
+  fenceAccountSockets,
   initialDoc,
   kickAllForUser,
   kickUser,
@@ -344,6 +345,34 @@ const route = (method: string, path: string, auth: boolean, fn: Handler, opts: R
 
 const needUser = (c: Ctx) => c.user!;
 
+// The backend has one active database owner. Drain admitted mutations before
+// erasing account references, including mentions written by other accounts.
+const mutations = new Set<Promise<void>>();
+let accountDeletion = false;
+let deletionEpoch = 0;
+const DELETE_ACCOUNT = "/api/me/delete-account";
+
+async function runMutation(epoch: number, work: () => unknown | Promise<unknown>) {
+  if (accountDeletion || epoch !== deletionEpoch) throw new HttpError(503, "Account cleanup in progress. Try again shortly.");
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  mutations.add(pending);
+  try { return await work(); }
+  finally { mutations.delete(pending); finish(); }
+}
+
+async function drainMutations() {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.all(mutations),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new HttpError(503, "Pending changes are still saving. Try again shortly.")), 5000);
+      }),
+    ]);
+  } finally { clearTimeout(timeout); }
+}
+
 // --- auth ---
 route("POST", "/api/auth/signup", false, async ({ body }) => {
   const name = String(body.name ?? "").trim();
@@ -528,7 +557,7 @@ route("GET", "/api/auth/google/callback", false, async ({ req, url }) => {
     throw e;
   }
 
-  const token = createToken(user.id, user.token_version);
+  const token = createToken(user.id, user.token_version, undefined, true);
 
   const headers = new Headers();
   headers.set("Location", `${clientOrigin}/app`);
@@ -646,7 +675,7 @@ route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
     throw e;
   }
 
-  const token = createToken(user.id, user.token_version);
+  const token = createToken(user.id, user.token_version, undefined, true);
 
   const headers = new Headers();
   headers.set("Location", `${clientOrigin}/app`);
@@ -657,6 +686,63 @@ route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
 });
 
 route("GET", "/api/me", true, (c) => ({ user: needUser(c) }));
+
+route("POST", DELETE_ACCOUNT, true, async ({ user, session, body }) => {
+  if (body?.confirmation !== "DELETE" || body.email !== user!.email) {
+    throw bad("Confirm deletion for the account shown in the dialog");
+  }
+  const id = session!.userId;
+  const recentProviderSignIn = () => {
+    const age = now() - (session!.oauthAt ?? 0);
+    return age >= 0 && age < 5 * 60_000;
+  };
+  const password = body.password;
+  const usePassword = typeof password === "string" && password.length > 0;
+  if (usePassword) {
+    const credentials = await db.get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [id]);
+    if (password.length > 1024 || !credentials?.password_hash || credentials.password_hash.startsWith("oauth:") ||
+        !await checkPassword(password, credentials.password_hash)) {
+      throw new HttpError(403, "Incorrect password");
+    }
+  } else if (!recentProviderSignIn()) {
+    throw new HttpError(403, "Sign in again with Google or GitHub, then return here within five minutes");
+  }
+  if (accountDeletion) throw new HttpError(503, "Account cleanup in progress. Try again shortly.");
+  accountDeletion = true;
+  deletionEpoch++;
+  let unfence: ReturnType<typeof fenceAccountSockets> | undefined;
+  let committed = false;
+  try {
+    await drainMutations();
+    const owned = await db.query<{ id: string }>("SELECT id FROM documents WHERE owner_id = $1", [id]);
+    unfence = fenceAccountSockets(id, owned.map(row => row.id));
+    await db.transaction(async query => {
+      const [account] = await query<{ token_version: number | string }>(
+        "SELECT token_version FROM users WHERE id = $1 FOR UPDATE", [id]);
+      if (!account || Number(account.token_version) !== session!.tokenVersion || !sessionFresh(session!) ||
+          (!usePassword && !recentProviderSignIn())) throw new HttpError(401, "Please sign in again");
+      await query("DELETE FROM activity WHERE user_id = $1", [id]);
+      await query("UPDATE chat_messages SET mentions = mentions - $1::text WHERE mentions ? $1::text AND user_id <> $1", [id]);
+      await query(`UPDATE documents d SET media_bytes = (
+        SELECT COALESCE(SUM(m.size), 0) FROM media m WHERE m.doc_id = d.id AND m.created_by <> $1
+      ) WHERE d.owner_id <> $1 AND EXISTS (SELECT 1 FROM media m WHERE m.doc_id = d.id AND m.created_by = $1)`, [id]);
+      await query("INSERT INTO erased_document_ids (id) SELECT id FROM documents WHERE owner_id = $1 ON CONFLICT DO NOTHING", [id]);
+      await query("DELETE FROM users WHERE id = $1", [id]);
+    });
+    committed = true;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    console.error("[account deletion] database operation failed");
+    throw new HttpError(500, "Account deletion could not be confirmed. Try again if you can still sign in.");
+  } finally {
+    try { await unfence?.(committed); }
+    finally { accountDeletion = false; }
+  }
+  const headers = new Headers({ "Cache-Control": "no-store", "Content-Type": "application/json" });
+  headers.append("Set-Cookie", clearSessionCookie());
+  headers.append("Set-Cookie", clearOAuthStateCookie());
+  return new Response(JSON.stringify({ success: true }), { headers });
+});
 
 async function profileResponse(userId: string) {
   const user = await getUser(userId);
@@ -878,6 +964,9 @@ route("POST", "/api/docs", true, async ({ user, body }) => {
   const u = user!;
   const id = body.id !== undefined ? String(body.id) : uid();
   if (!ID_RE.test(id)) throw bad("Invalid document id");
+  if (body.id !== undefined && await db.get("SELECT id FROM erased_document_ids WHERE id = $1", [id])) {
+    throw new HttpError(409, "This document was permanently deleted");
+  }
   const existing = await db.get<{ owner_id: string }>(
     "SELECT owner_id FROM documents WHERE id = $1",
     [id]
@@ -1559,6 +1648,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
   }
 
   const ip = clientIpFor(req, peerIp);
+  const epoch = deletionEpoch;
 
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
@@ -1587,7 +1677,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
         if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion) || tokenPayload.expiresAt === null || !sessionFresh({ expiresAt: tokenPayload.expiresAt })) {
           throw new HttpError(401, "Please sign in again");
         }
-        session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt };
+        session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt, oauthAt: tokenPayload.oauthAt };
       }
 
       // --- Origin/Referer CSRF protection for state-changing methods ---
@@ -1600,6 +1690,13 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
 
       // --- Rate limiting for sensitive unauthenticated/authenticated routes ---
       const path = url.pathname;
+      if (path === DELETE_ACCOUNT) {
+        if (req.headers.get("origin") !== ORIGIN) throw new HttpError(403, "Cross-origin request not allowed");
+        if (!checkRateLimit("account-deletion-user", session!.userId, 5).allowed ||
+            !checkRateLimit("account-deletion-ip", ip, 15).allowed) {
+          throw new HttpError(429, "Too many deletion attempts. Try again shortly.");
+        }
+      }
       if (
         path.startsWith("/api/auth/signup") ||
         path.startsWith("/api/auth/login") ||
@@ -1639,7 +1736,9 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
       if (session && (!sessionFresh(session) || !verifyTokenVersion(await getUser(session.userId), session.tokenVersion) || !sessionFresh(session))) {
         throw new HttpError(401, "Please sign in again");
       }
-      const result = await r.fn({ req, url, params: m.slice(1).map(decodeURIComponent), user, session, body });
+      const invoke = () => r.fn({ req, url, params: m.slice(1).map(decodeURIComponent), user, session, body });
+      const mutates = req.method !== "GET" || path.endsWith("/callback");
+      const result = await (mutates && path !== DELETE_ACCOUNT ? runMutation(epoch, invoke) : invoke());
       if (result instanceof Response) {
         for (const [k, v] of Object.entries({ ...cors, ...sec })) result.headers.set(k, v);
         return result;

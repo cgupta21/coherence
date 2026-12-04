@@ -155,6 +155,24 @@ function deleteDatabase(name: string): Promise<void> {
 
 export type WipeResult = "cleared" | "incomplete";
 
+const DELETED_ACCOUNT_PREFIX = "coherence-deleted-cleanup:";
+export async function wipeDeletedAccount(account: string): Promise<WipeResult> {
+  const marker = DELETED_ACCOUNT_PREFIX + account;
+  try { localStorage.setItem(marker, "1"); } catch { /* cleanup can still be attempted */ }
+  const result = await wipeLocalData(account);
+  if (result === "cleared") {
+    try { localStorage.removeItem(marker); } catch { /* harmless retry on reload */ }
+  }
+  return result;
+}
+
+export async function retryDeletedAccountCleanup(): Promise<void> {
+  try {
+    const pending = Object.keys(localStorage).filter(name => name.startsWith(DELETED_ACCOUNT_PREFIX));
+    await Promise.all(pending.map(name => wipeDeletedAccount(name.slice(DELETED_ACCOUNT_PREFIX.length))));
+  } catch { /* browser storage is unavailable */ }
+}
+
 export async function wipeLocalData(account: string, waitMs = 3500): Promise<WipeResult> {
   const pending = "pending:" + crypto.randomUUID();
   const keyName = wipeKey(account);

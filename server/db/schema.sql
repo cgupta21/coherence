@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS favorites (
 );
 CREATE INDEX IF NOT EXISTS idx_favorites_doc ON favorites(doc_id);
 
+-- An offline create retries with its original id. Retire erased document ids
+-- without retaining account identifiers or document data.
+CREATE TABLE IF NOT EXISTS erased_document_ids (
+  id TEXT PRIMARY KEY
+);
+
 -- snapshots (version history) ----------------------------------------------
 CREATE TABLE IF NOT EXISTS snapshots (
   id              TEXT PRIMARY KEY,

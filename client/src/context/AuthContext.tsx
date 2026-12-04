@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, NetworkError, api, invalidateAccountRequests, setRemoteBlocked, setUnauthorizedHandler, type User } from "@/lib/api";
-import { accountStoragePaused, clearTabChat, identityStore, logoutPending, watchAccountStorage } from "@/lib/offlineStore";
+import { accountStoragePaused, clearTabChat, identityStore, logoutPending, retryDeletedAccountCleanup, watchAccountStorage, wipeDeletedAccount } from "@/lib/offlineStore";
 import type { MediaProgress } from "@/lib/media";
 
 /**
@@ -27,6 +27,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   signup: (b: { name: string; email: string; password: string; workspaceName?: string }) => Promise<void>;
   logout: () => void;
+  deleteAccount: (confirmation: string, password?: string) => Promise<void>;
   updateProfile: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) => Promise<void>;
   uploadAvatar: (file: Blob, onProgress?: (progress: MediaProgress) => void) => Promise<void>;
 }
@@ -50,6 +51,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const userIdRef = useRef<string | null>(null);
   const generation = useRef(0);
   const logoutFlight = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => { void retryDeletedAccountCleanup(); }, []);
 
   /** The server validated the session: allow remote operations and remember who this is. */
   const accept = useCallback((u: User) => {
@@ -252,6 +255,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     },
     logout,
+    deleteAccount: async (confirmation, password) => {
+      if (!user || sessionState !== "validated") throw new Error("Sign in before deleting your account");
+      await sessionLock(async () => {
+        if (userIdRef.current !== user.id) throw new Error("The active account changed");
+        await api.deleteAccount({ email: user.email, confirmation, password });
+        setRemoteBlocked(true);
+        const cleanup = await wipeDeletedAccount(user.id);
+        clearSession();
+        logoutPending.clear();
+        window.location.replace(cleanup === "cleared" ? "/?account-deleted=1" : "/?account-deleted=cleanup");
+      });
+    },
     updateProfile: async (b) => {
       const r = await api.updateMe(b);
       accept(r.user);

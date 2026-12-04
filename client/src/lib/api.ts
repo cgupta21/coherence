@@ -200,6 +200,8 @@ export const api = {
   login: (b: { email: string; password: string }) =>
     request<{ user: User }>("/api/auth/login", "POST", b, { skipUnauthorizedHandler: true }),
   me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
+  deleteAccount: (body: { email: string; confirmation: string; password?: string }) =>
+    request<{ success: true }>("/api/me/delete-account", "POST", body, { skipUnauthorizedHandler: true }),
   getWsTicket: (docId: string, options?: RequestOptions) =>
     request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }, options),
   updateMe: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) =>

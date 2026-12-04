@@ -16,9 +16,17 @@ import { Footer } from "@/components/navigation/Footer";
 export default function Home() {
   const [activeNav, setActiveNav] = useState<string>("Home");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [accountDeleted, setAccountDeleted] = useState("");
 
   useEffect(() => {
     warmServer();
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("account-deleted");
+    if (result === "1" || result === "cleanup") {
+      setAccountDeleted(result);
+      url.searchParams.delete("account-deleted");
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, []);
 
   const showToast = useCallback((message: string) => {
@@ -66,6 +74,9 @@ export default function Home() {
 
       {/* Main Content Area */}
       <main className="relative z-10 mx-auto w-full min-w-0 max-w-[1360px] px-4 sm:px-6 lg:px-8 flex-1">
+        {accountDeleted && <p role="status" className="mt-5 rounded-xl border border-[#B86B3C]/35 bg-[#20211E] p-4 text-sm">
+          Your account was deleted. {accountDeleted === "cleanup" && "Browser cleanup is still pending. Close other Coherence tabs and reload to retry."}
+        </p>}
         {/* Hero Section & Interactive App Mockup Showcase */}
         <section
           id="hero"

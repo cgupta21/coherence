@@ -77,6 +77,10 @@ function endConnection(c: Conn, code: number, reason: string) {
 
 function freshConnection(c: Conn) {
   if (c.data.closed) return false;
+  if (deletingAccount?.userId === c.data.userId || deletingAccount?.documents.has(c.data.docId)) {
+    endConnection(c, 1012, "account deletion in progress");
+    return false;
+  }
   if (sessionFresh(c.data)) return true;
   endConnection(c, 4401, "session expired");
   return false;
@@ -231,6 +235,8 @@ class Room {
 
   get pendingFences() { return this.saver.pendingFences; }
 
+  forgetActivity(userId: string) { this.lastActivity.delete(userId); }
+
   /** Fire-and-forget persist that never produces an unhandled rejection. */
   persistQuietly() {
     this.persist().catch(() => {
@@ -256,6 +262,28 @@ interface RoomSnapshot {
 
 const rooms = new Map<string, Room>();
 const roomLoads = new Map<string, Promise<Room>>();
+
+let deletingAccount: { userId: string; documents: Set<string> } | undefined;
+
+/** Temporarily stop affected socket traffic while the database transaction runs. */
+export function fenceAccountSockets(userId: string, ids: string[]) {
+  deletingAccount = { userId, documents: new Set(ids) };
+  return async (committed: boolean) => {
+    try {
+      if (!committed) return;
+      kickAllForUser(userId);
+      for (const room of rooms.values()) room.forgetActivity(userId);
+      for (const id of ids) {
+        kickUser(id);
+        await roomLoads.get(id)?.catch(() => {});
+        const room = rooms.get(id);
+        if (room?.closeTimer) clearTimeout(room.closeTimer);
+        room?.dispose();
+        rooms.delete(id);
+      }
+    } finally { deletingAccount = undefined; }
+  };
+}
 
 export async function getRoom(id: string): Promise<Room> {
   const existing = rooms.get(id);

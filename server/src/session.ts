@@ -1,5 +1,6 @@
 /** Verified server-side authentication metadata; never taken from URL/body fields. */
 export interface Session {
+  oauthAt?: number;
   userId: string;
   tokenVersion: number;
   expiresAt: number;

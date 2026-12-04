@@ -1,5 +1,38 @@
 # Collaboration reliability audit
 
+## Account deletion
+
+Profile & Settings → Danger Zone requires the current password, or a provider
+sign-in completed within five minutes, and the exact confirmation `DELETE`.
+A provider may reuse the user's existing Google or GitHub session. The API
+requires the configured Origin, limits attempts per account and IP, and
+selects the account from the verified session. The dialog email protects
+against an unnoticed account switch.
+
+The single active backend drains admitted mutations and fences writes from
+the deleting account and to its owned rooms. PostgreSQL or PGlite removes the
+account, its owned documents, and dependent rows in one transaction. Messages,
+uploads, saved versions, activity and memberships attributable to the account
+are removed from other owners' documents. References in structured chat
+mentions are pruned and affected media counters are recalculated. Content
+already incorporated into a shared document, and text written by other
+people, can remain. If removal fails, the database rolls back and the fence
+is released. After commit, active sockets lose access and owned rooms are
+discarded. Existing Yjs saves use updates, and the schema records retired
+document IDs so queued creates cannot reuse them.
+
+Startup applies the additive `erased_document_ids` table automatically. It
+stores document IDs alone. The backend role needs permission to create the
+table and write to it. The deletion endpoint becomes available when the
+backend starts, even before the frontend is updated. Deploy the backend first.
+Keep the table when rolling back the frontend. After a deletion, roll back
+the backend only to a revision that enforces retired IDs. The initiating browser clears account-scoped drafts and sign-in
+state, and retries blocked cleanup on reload. Offline copies on other
+devices, exported files, provider accounts, service logs and retained
+database backups are outside live database deletion. Restoring a backup can
+restore records deleted after its recovery point. Reconcile those deletions
+and retired IDs before bringing a restored database back into service.
+
 Phase 04A adds batched authorization reads, bounded query/retirement behavior,
 linear sheet-preview assembly, projection-failure fence cleanup and explicit
 oversized-state recovery. The existing full-state saver, revision-specific ACKs,

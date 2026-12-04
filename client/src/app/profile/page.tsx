@@ -12,6 +12,7 @@ import { CoherenceLogo } from "@/components/common/CoherenceLogo";
 import { Toast } from "@/components/common/Toast";
 import { useAppDialog } from "@/components/common/AppDialog";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
+import { DeleteAccountDialog } from "@/components/profile/DeleteAccountDialog";
 import { UserAvatar } from "@/components/common/UserAvatar";
 
 const themes = [
@@ -41,6 +42,7 @@ function AccountProfile() {
   const [saveError, setSaveError] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [cleanupStatus, setCleanupStatus] = useState("");
   const [legacyDrafts, setLegacyDrafts] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,6 +97,7 @@ function AccountProfile() {
   const hasChanges = fullName !== user.name || bio !== user.bio || organization !== user.organization || location !== user.location;
   return <div className={`profile-page min-h-dvh w-full ${isLight ? "bg-[#F7F5F0] text-[#1E1F1D]" : "bg-[#101110] text-[#F1EBDD]"}`}>
     <Toast message={toastMessage} />{dialog}
+    {deleting && <DeleteAccountDialog isLight={isLight} onClose={() => setDeleting(false)} />}
     {avatarPickerOpen && <AvatarPicker avatar={user.avatar} name={user.name} isLight={isLight} onClose={() => setAvatarPickerOpen(false)} onSaved={() => showToast("Avatar updated")} />}
     <header className={`border-b ${line}`}>
       <div className="mx-auto flex min-h-18 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-8">
@@ -141,6 +144,12 @@ function AccountProfile() {
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="text-[13px] font-semibold">Clear offline data</h3><p className={`mt-1 max-w-[380px] text-[12px] leading-relaxed ${muted}`}>Remove this account’s local copies. Unsynced edits will be lost.</p></div><button type="button" disabled={clearing} onClick={() => void clearLocalData()} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/5 px-4 text-[12px] font-medium ${isLight ? "text-[#A32626]" : "text-[#FFA5A5]"} hover:bg-red-500/10 disabled:opacity-50`}><Trash2 className="h-3.5 w-3.5" />Clear local data</button></div>
             {(cleanupStatus || accountStoragePaused(user.id)) && <p className={`mt-2 text-[12px] ${muted}`} role="status">{cleanupStatus || "Offline data cleanup is pending."}</p>}
             {legacyDrafts && <p className={`mt-2 text-[12px] ${muted}`}>Older offline copies are retained separately. Keep this browser profile if you need to recover a draft whose original account can be verified.</p>}
+          </section>
+          <section className={`${card} p-5 sm:p-7`} aria-labelledby="danger-heading">
+            <h2 id="danger-heading" className="sora text-[18px] font-semibold">Danger Zone</h2>
+            <p className={`mb-4 mt-2 text-sm ${muted}`}>Permanently delete your account and the documents you own, including documents shared with other people.</p>
+            <button type="button" disabled={!validated || clearing} onClick={() => setDeleting(true)}
+              className={`min-h-11 rounded-xl border border-red-500/30 px-4 text-sm font-medium hover:bg-red-500/10 disabled:opacity-50 ${isLight ? "text-[#A32626]" : "text-[#FFA5A5]"}`}>Delete Account</button>
           </section>
         </div>
       </div>

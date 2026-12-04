@@ -28,7 +28,7 @@ export default function Page() {
   },
   {
     "title": "Retention and deletion",
-    "content": "Sign-out keeps account-specific drafts. Clear local data in Profile removes that account’s browser copies and unsynchronized work, not server documents or other accounts’ drafts. Trash is a soft deletion; owners can permanently delete trashed documents. Profile has no self-service account deletion feature. Account erasure, backups, logs and privacy-request handling need owner-defined processes; no deletion deadline is promised."
+    "content": "Sign-out keeps account-specific drafts. Clear local data in Profile removes that account’s browser copies and unsynchronized work. Trash allows owners to recover documents until permanent removal. Profile’s Danger Zone permanently deletes the account and its owned documents, including shared documents, from the live database. The service removes the account’s messages, uploaded files, snapshots, memberships and activity on other people’s documents. Shared edits and text entered by other people can remain. The initiating browser attempts to clear this account’s offline data. Copies on other devices, exports, service logs and retained backups follow their own retention or cleanup processes."
   },
   {
     "title": "Pending contacts and review",

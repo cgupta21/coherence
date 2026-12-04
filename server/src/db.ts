@@ -21,7 +21,10 @@ import { shutdown } from "./shutdown";
 // timestamps and counters are safely represented as JS numbers.
 const asNumber = (value: string) => Number(value);
 
+type TransactionQuery = <T>(sql: string, params?: unknown[]) => Promise<T[]>;
+
 export interface Queryable {
+  transaction<T>(work: (query: TransactionQuery) => Promise<T>): Promise<T>;
   /** Run a query and return all rows. PostgreSQL supports an execution deadline;
    * embedded PGlite cannot interrupt a native read and uses the sweep retirement budget. */
   query<T = any>(sql: string, params?: unknown[], options?: { timeoutMs: number }): Promise<T[]>;
@@ -101,6 +104,20 @@ async function createPostgres(connectionString: string): Promise<Queryable> {
   }
 
   return {
+    async transaction(work) {
+      const client = await pool.connect();
+      let discard = false;
+      try {
+        await client.query("BEGIN");
+        const result = await work(async <T>(sql: string, params: unknown[] = []) =>
+          (await client.query(sql, normalizeParams(params))).rows as T[]);
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        try { await client.query("ROLLBACK"); } catch { discard = true; }
+        throw error;
+      } finally { client.release(discard); }
+    },
     async query<T>(sql: string, params: unknown[] = [], options?: { timeoutMs: number }) {
       if (!options) return (await pool.query(sql, normalizeParams(params))).rows as T[];
       if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0 || options.timeoutMs > 2_147_483_647) throw new Error("Invalid query deadline");
@@ -154,6 +171,8 @@ async function createPGlite(dataDir: string): Promise<Queryable> {
   closeConnection = () => client.close();
 
   return {
+    transaction: (work) => client.transaction((tx) => work(async <T>(sql: string, params: unknown[] = []) =>
+      (await tx.query<T>(sql, normalizeParams(params))).rows)),
     async query<T>(sql: string, params: unknown[] = []) {
       const result = await client.query(sql, normalizeParams(params));
       return result.rows as T[];
