@@ -282,4 +282,4 @@ Deploy the **backend first**, then the **frontend**:
 
 ## License
 
-No repository-level `LICENSE` file is currently included. Bundled `Inter` and `Sora` web fonts are licensed under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`).
+Copyright (c) 2026 Chandan Kumar Gupta. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE) for full terms. No general permission is granted to reproduce, modify, redistribute, or commercially exploit original Coherence code without prior written authorization, subject to applicable law and GitHub's terms. Bundled `Inter` and `Sora` web fonts remain under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`), and third-party dependencies retain their respective licenses.

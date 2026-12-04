@@ -1,0 +1,17 @@
+Copyright (c) 2026 Chandan Kumar Gupta. All rights reserved.
+
+Coherence is a college minor project.
+
+All rights, title, and interest in and to the original Coherence source code,
+documentation, and repository-specific assets are reserved exclusively by the
+copyright holder.
+
+No general permission or license is granted to reproduce, modify, distribute,
+publicly display, create derivative works from, or commercially exploit this
+codebase, in whole or in part, without the prior written authorization of the
+copyright holder, subject to applicable law and GitHub's Terms of Service.
+
+Third-Party Notices:
+All third-party libraries, frameworks, and bundled fonts remain subject to
+their respective licenses, including the SIL Open Font License 1.1 notices
+for bundled Inter and Sora fonts in `client/public/font-licenses/`.
