@@ -21,7 +21,7 @@ Global Tailwind discovery is limited to the client application source tree.
 Phase 05 linked a stray utility to a changed stylesheet filename embedded in
 Flight scripts. Keep build and test artifacts outside that source scope. If a
 new UI source location is needed, register it explicitly and reverify the build
-matrix and browser rendering. [Phase 05 qualification](audit/PHASE-05-REPORT.md).
+matrix and browser rendering. [Phase 05 qualification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-05-REPORT.md).
 
 `client/security/.generated/csp-policy.json` and `csp-verification.json` are ignored,
 build-owned artifacts. Deploy them with the matching complete `.next` output.

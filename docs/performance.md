@@ -2,11 +2,11 @@
 
 Phase 04A measures the existing single-owner Bun/PostgreSQL architecture. It does
 not establish production capacity or a service-level objective. Results and exact
-sample data are in [the Phase 04A report](audit/PHASE-04A-REPORT.md) and its evidence
+sample data are in [the Phase 04A report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-04A-REPORT.md) and its evidence
 directory. Earlier security restrictions and unresolved findings remain in force.
 
 Phase 04D repeats the memory, SQL and wire benchmarks on the hashed CSP build.
-Its [report](audit/PHASE-04D-REPORT.md) separates fresh measurements from Phase 04A
+Its [report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-04D-REPORT.md) separates fresh measurements from Phase 04A
 history. The current saver still writes complete snapshots. The per-batch SQL
 transaction remains the boundary for applying a server-side read deadline through
 a transaction pooler. Single-client statement counts include that boundary.

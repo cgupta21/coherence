@@ -5,7 +5,7 @@ linear sheet-preview assembly, projection-failure fence cleanup and explicit
 oversized-state recovery. The existing full-state saver, revision-specific ACKs,
 session enforcement and single-owner handover remain. See
 [performance and limits](performance.md) and the
-[Phase 04A measurements](audit/PHASE-04A-REPORT.md) for separate server-function,
+[Phase 04A measurements](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-04A-REPORT.md) for separate server-function,
 real-wire and sustained browser evidence and their limits.
 
 This change preserves Next.js, Bun, PostgreSQL, TipTap/CodeMirror and Yjs.
@@ -126,7 +126,7 @@ directory so both sides use the same schema module. Before reverting to a
 legacy frontend or backend, stop code edits and preserve format 2 database
 state and offline drafts. A legacy deployment cannot display the renamed
 paths or files created in format 2. Use a forward fix for an active format 2
-database. See the [Phase 02A report](audit/PHASE-02A-REPORT.md) for verification
+database. See the [Phase 02A report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-02A-REPORT.md) for verification
 and recovery details.
 
 ## Public shell and account-scoped offline storage (Phase 02B)
@@ -149,7 +149,7 @@ keeps them separate from active editors. A controlled recovery can transfer
 the original Yjs updates after independent verification of the draft's
 account and document. Unattributed drafts remain on disk. The Phase 02A
 incompatible-draft warning and ZIP export still apply to an account's
-attributed code drafts. See the [Phase 02B report](audit/PHASE-02B-REPORT.md).
+attributed code drafts. See the [Phase 02B report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-02B-REPORT.md).
 
 ## Verification commands
 

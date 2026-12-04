@@ -13,7 +13,7 @@ Prepared 4 December 2026 for application commit
 `fix/coherence-audit-remediation`. The settings below are the required targets.
 Record the effective settings and deployed revisions during an authorized
 read-only owner review. Phase 06A used repository and public provider evidence
-only. [Phase 05 qualification](PHASE-05-REPORT.md).
+only. [Phase 05 qualification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-05-REPORT.md).
 
 ### Dashboard settings and environment
 
@@ -422,7 +422,7 @@ site data through the upgrade and avoid a worker bypass or forced storage clear.
   cold start, public-use operator identity, contacts, privacy intake,
   account-recovery limits and legal review. Confirm vendored WebSocket/UUID
   exposure remains inside the reviewed trust boundary on the selected runtime.
-  [Vendored runtime review](PHASE-03A.1-REPORT.md).
+  [Vendored runtime review](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-03A.1-REPORT.md).
 - Reject mixed builds (old metadata with new HTML, cached old shell served with
   new hashes, or old JavaScript/assets with new HTML), a permissive worker, a
   preview artifact built with preview endpoints on the production alias, or a

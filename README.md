@@ -7,7 +7,7 @@
 Coherence is a real-time and offline-first collaborative workspace for rich documents, quick notes, code workspaces, presentations, and spreadsheets, paired with persistent per-document chat.
 
 - **Live Demo**: https://coherence-dev.vercel.app
-- **Current Release**: `v0.1.0` (initial controlled release; see [Phase 07C Production Smoke Report](docs/audit/PHASE-07C-REPORT.md) and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
+- **Current Release**: `v0.1.0` (initial controlled release; see [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md) and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
 
 <p align="center">
   <img src="docs/audit/screenshots/landing-1536.png" alt="Coherence landing page" width="760" />
@@ -253,7 +253,7 @@ Deploy the **backend first**, then the **frontend**:
    - Root Directory: `client`, **Include source files outside of the Root Directory** enabled (required for `scripts/build-csp.mjs`).
    - Install Command: `npm ci --ignore-scripts --include=dev`
    - Build Command: `npm run build`
-   - Use Vercel's remote Linux cloud build (`vercel deploy --prod`; use `--force` to bypass stale build caches across major asset/CSP changes—see [Phase 07C Report](docs/audit/PHASE-07C-REPORT.md)).
+   - Use Vercel's remote Linux cloud build (`vercel deploy --prod`; use `--force` to bypass stale build caches across major asset/CSP changes—see [Phase 07C Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md)).
 
 ---
 
@@ -275,8 +275,8 @@ Deploy the **backend first**, then the **frontend**:
 
 - [Authentication & Sessions](docs/authentication.md) · [Collaboration Architecture](docs/collaboration.md) · [CSP Deployment Contract](docs/csp-deployment.md)
 - [Security](docs/security.md) · [Dependencies](docs/dependencies.md) · [Font Provenance & Licenses](docs/fonts.md)
-- [Performance Envelope](docs/performance.md) · [Product Accuracy](docs/product-accuracy.md) · [Testing Guide](docs/testing.md)
-- [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md) · [Phase 06D Preview Report](docs/audit/PHASE-06D-REPORT.md) · [Phase 07C Production Smoke Report](docs/audit/PHASE-07C-REPORT.md) · [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md)
+- [Performance Envelope](docs/performance.md) · [Product Accuracy](docs/product-accuracy.md) · [Testing Guide](docs/testing.md) · [Development History](docs/development-history.md)
+- [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md) · [Phase 06D Preview Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-06D-REPORT.md) · [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md) · [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md)
 
 ---
 

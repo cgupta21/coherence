@@ -99,4 +99,4 @@ persistence fences remain in front of Awareness and document processing. Workspa
 HTTP leases remain separate: authenticated user ID, bounded tab IDs, 32 tabs/user,
 45-second TTL and member-scoped reads. Presence is ephemeral and is never persisted
 as document content. AUD-004's vendored UUID/ws residuals remain unchanged; see
-[dependency policy](dependencies.md) and the [Phase 03B report](audit/PHASE-03B-REPORT.md).
+[dependency policy](dependencies.md) and the [Phase 03B report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-03B-REPORT.md).

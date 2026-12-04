@@ -1,4 +1,6 @@
-# Local verification and failure evidence
+# Local verification and testing
+
+Coherence's `v0.1.0` qualification covers `288` embedded PGlite / `298` PostgreSQL backend tests, static CSP hash verification (`71` hashes across `12` HTML files), client DOM/model/E2E suites, and hosted production smoke checks (`https://coherence-dev.vercel.app` + `https://coherence-wv26.onrender.com`). See [development-history.md](development-history.md) for the consolidated audit timeline and [v0.1.0](https://github.com/cgupta21/coherence/tree/v0.1.0/docs/audit) for archived phase reports.
 
 Phase 04D stock collaboration diagnostics record the backend epoch and downtime
 state at both request start and failure observation. A late response from the
@@ -88,7 +90,7 @@ controlled failures and deadlines, duplicate submission, labels/errors/keyboard,
 seven viewport widths, mobile navigation, touch, reduced motion, profile dialogs,
 and public links. DOM/live-region inspection is not real screen-reader testing.
 The 200% Chromium CSS zoom check is reflow evidence, not a complete OS/browser
-zoom or assistive-technology matrix. See the Phase 04B report for failed attempts
+zoom or assistive-technology matrix. See [development-history.md](development-history.md) and the archived [Phase 04B report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-04B-REPORT.md) for failed attempts
 and the exact final evidence.
 
 Phase 04A performance commands are separate from the 24-command full regression
@@ -188,7 +190,7 @@ failure. The 30 ms generic interaction helper is not an import-completion contra
 
 There are no automatic test retries. To measure reliability, run independent full
 commands repeatedly and retain every attempt. A failure followed by a retry is not
-a consecutive clean streak. The Phase 03C report records the actual before/after
+a consecutive clean streak. The archived [Phase 03C report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-03C-REPORT.md) records the actual before/after
 targets and intermediate failures.
 
 Generated evidence belongs under ignored `.cache/test-output/` or the phase audit

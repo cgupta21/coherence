@@ -78,7 +78,7 @@ by the same 16 December 2026 deadline. No release exception is approved by this 
 
 Phase 03A.1 established the separate vendored versions: ExcelJS 4.4.0 contains
 UUID 8.3.2, Next.js 16.4.5 compiles ws 8.2.3, and Playwright Core 1.65.1
-bundles ws 8.21.0. The [Phase 03A.1 report](audit/PHASE-03A.1-REPORT.md) maps
+bundles ws 8.21.0. The [Phase 03A.1 report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-03A.1-REPORT.md) maps
 the package bytes to upstream releases and reviews the advisory coverage.
 
 For local development, explicitly bind Next to loopback with
@@ -106,4 +106,4 @@ dedicated loopback database selected by `DEPENDENCY_TEST_DATABASE_URL` with a
 `coherence_phase03a_*` name. It covers private media, imports/exports, snapshots,
 concurrent and offline edits, decoded SQL state and safe malformed-input failure.
 The full earlier-phase suites remain mandatory. See
-[Phase 03A report](audit/PHASE-03A-REPORT.md) for evidence and final disposition.
+[Phase 03A report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-03A-REPORT.md) for evidence and final disposition.
