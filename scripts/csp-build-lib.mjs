@@ -27,8 +27,27 @@ export function collectInlineScripts(client) {
       }
     }
   }
-  for (const directory of ['app', 'pages']) walk(join(client, '.next/server', directory));
-  assert.ok(pages.length > 0, 'Generated HTML is required');
+  walk(join(client, '.next/server'));
+  const paths = JSON.parse(readFileSync(join(client, '.next/app-path-routes-manifest.json'), 'utf8'));
+  const coveredRoutes = new Set();
+  for (const page of pages) {
+    const metaFile = join(client, '.next', page.file.replace(/\.html$/, '.meta'));
+    let sourceRoute;
+    try { sourceRoute = JSON.parse(readFileSync(metaFile, 'utf8'))?.routeCache?.owner?.sourceRoute; } catch {}
+    if (sourceRoute && paths[sourceRoute]) { coveredRoutes.add(paths[sourceRoute]); continue; }
+    const scoped = /^server\/route-cache\/APP_PAGE\/[^/]+\/\$(?:\/(.*))?\.html$/.exec(page.file);
+    if (scoped) { coveredRoutes.add(!scoped[1] || scoped[1] === 'index' ? '/' : '/' + scoped[1]); continue; }
+    const direct = /^server\/(?:app|pages)\/(.+)\.html$/.exec(page.file);
+    if (direct) coveredRoutes.add(direct[1] === 'index' ? '/' : '/' + direct[1]);
+  }
+  const missing = [];
+  for (const [key, route] of Object.entries(paths)) {
+    if (!key.endsWith('/page')) continue;
+    if (route === '/_not-found' && (coveredRoutes.has('/_not-found') || coveredRoutes.has('/404'))) continue;
+    if (route === '/_global-error' && (coveredRoutes.has('/_global-error') || coveredRoutes.has('/500'))) continue;
+    if (!coveredRoutes.has(route)) missing.push(route);
+  }
+  assert.equal(missing.length, 0, `Generated HTML coverage incomplete; missing route(s): ${missing.join(', ')}`);
   return { scriptHashes: [...hashes].sort(), pages };
 }
 

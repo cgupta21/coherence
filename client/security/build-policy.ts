@@ -42,7 +42,7 @@ export function loadBuildPolicy(phase: string, directory: string): BuildPolicy |
     if (headers.length !== 1 || headers[0].value !== verification.headers?.csp) throw new Error("Serialized CSP headers differ from the verified build");
     if (!Array.isArray(verification.pages) || verification.pages.length === 0) throw new Error("Verified HTML inventory is missing");
     for (const page of verification.pages) {
-      if (typeof page.file !== "string" || !/^server\/(?:app|pages)\/[\w./()-]+\.html$/.test(page.file) || page.file.split("/").includes("..")) throw new Error("Invalid CSP HTML inventory path");
+      if (typeof page.file !== "string" || !/^server\/[\w./()$-]+\.html$/.test(page.file) || page.file.split("/").includes("..")) throw new Error("Invalid CSP HTML inventory path");
       const digest = createHash("sha256").update(readFileSync(resolve(directory, ".next", page.file))).digest("hex");
       if (digest !== page.sha256) throw new Error("HTML differs from its verified CSP build; refusing startup");
     }

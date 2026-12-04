@@ -6,6 +6,7 @@ import { resolve, dirname, basename } from "node:path";
 import vm from "node:vm";
 import { contentSecurityPolicy } from "../security/csp";
 import { loadBuildPolicy, validateBuildPolicy } from "../security/build-policy";
+import { collectInlineScripts } from "../../scripts/csp-build-lib.mjs";
 const base = { apiOrigin: "https://api.example.test", wsOrigin: "wss://api.example.test" };
 test("production removes evaluation, handlers, objects and blob workers while retaining static hydration", () => {
   const csp = contentSecurityPolicy({ ...base, production: true, scriptHashes: ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] });
@@ -49,6 +50,56 @@ test("startup refuses missing policy, failed verification, a different build, st
     assert.throws(() => loadBuildPolicy("phase-production-server", directory));
   } finally {
     if (dirname(directory) !== parent || !basename(directory).startsWith("csp-policy-test-")) throw new Error("Unexpected disposable test path");
+    rmSync(directory, { recursive: true });
+  }
+});
+test("scoped build artifacts under .next/server are hashed and incomplete route coverage is rejected", () => {
+  const parent = resolve("../.cache"); mkdirSync(parent, { recursive: true });
+  const directory = mkdtempSync(resolve(parent, "csp-scoped-test-"));
+  try {
+    mkdirSync(resolve(directory, "security/.generated"), { recursive: true });
+    mkdirSync(resolve(directory, ".next/server/pages"), { recursive: true });
+    writeFileSync(resolve(directory, "package.json"), JSON.stringify({ name: "csp-scoped-test" }));
+    mkdirSync(resolve(directory, "node_modules/jsdom"), { recursive: true });
+    writeFileSync(resolve(directory, "node_modules/jsdom/index.js"), `module.exports = require(${JSON.stringify(resolve("node_modules/jsdom"))});\n`);
+    writeFileSync(resolve(directory, ".next/app-path-routes-manifest.json"), JSON.stringify({
+      "/page": "/",
+      "/app/page": "/app",
+    }));
+    const scriptA = "console.log('root')";
+    const scriptB = "console.log('app')";
+    const htmlA = `<html><script>${scriptA}</script></html>`;
+    const htmlB = `<html><script>${scriptB}</script></html>`;
+    const html404 = `<html><script>console.log('404')</script></html>`;
+    const html500 = `<html><script>console.log('500')</script></html>`;
+    writeFileSync(resolve(directory, ".next/server/pages/404.html"), html404);
+    writeFileSync(resolve(directory, ".next/server/pages/500.html"), html500);
+    // Missing /page and /app/page HTML files -> must fail coverage check with actual missing routes
+    assert.throws(() => collectInlineScripts(directory), /missing route\(s\): \/, \/app/i);
+    // Scoped build artifacts placed under .next/server/route-cache/APP_PAGE/... -> must be collected and verified
+    mkdirSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash1/$"), { recursive: true });
+    mkdirSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash2/$"), { recursive: true });
+    writeFileSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash1/$.html"), htmlA);
+    writeFileSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash1/$.meta"), JSON.stringify({ routeCache: { owner: { sourceRoute: "/page" } } }));
+    writeFileSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash2/$/app.html"), htmlB);
+    writeFileSync(resolve(directory, ".next/server/route-cache/APP_PAGE/hash2/$/app.meta"), JSON.stringify({ routeCache: { owner: { sourceRoute: "/app/page" } } }));
+    const collected = collectInlineScripts(directory);
+    assert.equal(collected.pages.length, 4);
+    assert.ok(collected.pages.some((p: { file: string }) => p.file === "server/route-cache/APP_PAGE/hash1/$.html"));
+    assert.ok(collected.pages.some((p: { file: string }) => p.file === "server/route-cache/APP_PAGE/hash2/$/app.html"));
+    const buildId = "c".repeat(32);
+    const policy = { format: 1, state: "ready", buildId, scriptHashes: collected.scriptHashes };
+    const csp = contentSecurityPolicy({ ...base, production: true, scriptHashes: policy.scriptHashes });
+    writeFileSync(resolve(directory, "security/.generated/csp-policy.json"), JSON.stringify(policy));
+    writeFileSync(resolve(directory, "security/.generated/csp-verification.json"), JSON.stringify({ state: "verified", buildId, scriptHashes: policy.scriptHashes, headers: { csp }, pages: collected.pages }));
+    writeFileSync(resolve(directory, ".next/BUILD_ID"), buildId);
+    writeFileSync(resolve(directory, ".next/routes-manifest.json"), JSON.stringify({ headers: [{ headers: [{ key: "Content-Security-Policy", value: csp }] }] }));
+    assert.deepEqual(loadBuildPolicy("phase-production-server", directory), policy);
+    // Traversal path outside server/ must still be rejected
+    writeFileSync(resolve(directory, "security/.generated/csp-verification.json"), JSON.stringify({ state: "verified", buildId, scriptHashes: policy.scriptHashes, headers: { csp }, pages: [{ file: "server/../package.json", sha256: "0".repeat(64) }] }));
+    assert.throws(() => loadBuildPolicy("phase-production-server", directory));
+  } finally {
+    if (dirname(directory) !== parent || !basename(directory).startsWith("csp-scoped-test-")) throw new Error("Unexpected disposable test path");
     rmSync(directory, { recursive: true });
   }
 });
