@@ -1,4 +1,4 @@
-# Phase 02C — WebSocket session expiry and authentication integrity
+﻿# Phase 02C â€” WebSocket session expiry and authentication integrity
 
 Verified locally on 2 December 2026. Scope: AUD-003 and its authentication, draft
 recovery and authorization lifecycle requirements. No Phase 03 remediation.
@@ -149,16 +149,16 @@ session invalidation. This preserves the existing authorization policy.
 
 | Requirement | Automated evidence |
 | --- | --- |
-| 1–3 Valid socket; expired REST/direct JWT | `ws-auth.test.ts`, `session-expiry.test.ts`; actual timed JWT/socket test |
-| 4–8 Ticket expiry, bounded lifetime, generation, replay, document/user mismatch | `ws-ticket.test.ts`, deterministic boundary checks in `session-expiry.test.ts` |
-| 9–10 Expiry/invalidation during room loading | Gated database load; no room admission, data, remaining timer or buffered frames |
+| 1â€“3 Valid socket; expired REST/direct JWT | `ws-auth.test.ts`, `session-expiry.test.ts`; actual timed JWT/socket test |
+| 4â€“8 Ticket expiry, bounded lifetime, generation, replay, document/user mismatch | `ws-ticket.test.ts`, deterministic boundary checks in `session-expiry.test.ts` |
+| 9â€“10 Expiry/invalidation during room loading | Gated database load; no room admission, data, remaining timer or buffered frames |
 | 11 Natural open-socket expiry | Actual JWT/socket lifecycle plus real idle deadline timer and production browser |
-| 12–15 Post-expiry Yjs/chat/awareness and protected broadcasts | Shared-state/SQL/awareness assertions, empty output including chat and document broadcasts, browser receipt timestamps |
-| 16–18 Accepted persistence; rejected persistence/ACK | Pre-expiry update and in-flight fence followed by expiry; decoded SQL retains only accepted title; no later successful ACK |
-| 19–20 Logout sockets/tickets | Real two-device ticket test; production three-client logout and stale-ticket rejection |
+| 12â€“15 Post-expiry Yjs/chat/awareness and protected broadcasts | Shared-state/SQL/awareness assertions, empty output including chat and document broadcasts, browser receipt timestamps |
+| 16â€“18 Accepted persistence; rejected persistence/ACK | Pre-expiry update and in-flight fence followed by expiry; decoded SQL retains only accepted title; no later successful ACK |
+| 19â€“20 Logout sockets/tickets | Real two-device ticket test; production three-client logout and stale-ticket rejection |
 | 21 Membership revocation | `ws-auth.test.ts` and production offline-browser refusal/SQL assertions |
 | 22 Viewer downgrade | Delayed sweep cannot overwrite downgrade; write absent and durability result is 0, including later upgrade |
-| 23–24 Same-account recovery / account switch | Production session-browser and offline-browser; distinct IndexedDB names and independently decoded SQL |
+| 23â€“24 Same-account recovery / account switch | Production session-browser and offline-browser; distinct IndexedDB names and independently decoded SQL |
 | 25 Restart/fresh tickets | Production session/code-browser restart and stock restart regression |
 | 26 Multiple tabs/devices | Three affected clients, separate unaffected account; provider reauthentication and tab lifecycle tests |
 | 27 Ten legitimate collaborators | Stock 12-checkpoint browser suite and ten-editor production code/SQL scenario |
@@ -174,7 +174,7 @@ session invalidation. This preserves the existing authorization policy.
 | Server | `bun x --no-install tsc --noEmit --incremental false` | Exit 0 |
 | Client | `bun x --no-install tsc --noEmit --incremental false` | Exit 0 |
 | Client | `bun run lint` | Exit 0 |
-| Root build wrapper | `node .cache/phase02c/build-local.cjs` → client `bun run build` | Exit 0; explicit local production API/WS configuration |
+| Root build wrapper | `node .cache/phase02c/build-local.cjs` â†’ client `bun run build` | Exit 0; explicit local production API/WS configuration |
 | Client | `bun run test:logic` | 6 scripts pass, 0 fail/skip |
 | Client | `bun run test:collab` | 7 scripts pass, 0 fail/skip |
 | Client | `bun run test:sync` | 2 scripts pass; 14 printed checks, 0 fail/skip |
@@ -252,16 +252,16 @@ under one file ID, verified compatible legacy recovery, rejected blocked structu
 drafts without a Synced claim and downloaded their recovery ZIP. Seven offline-browser
 checks retained the worker allowlist/private-response policy and account boundaries.
 
-[Sanitized browser lifecycle and SQL assertions](phase-02c-evidence/browser.json) ·
-[Browser verification log](phase-02c-evidence/browser.txt) ·
-[Before reproduction](phase-02c-evidence/reproduction-before.txt) ·
-[After reproduction](phase-02c-evidence/reproduction-after.txt)
+[Sanitized browser lifecycle and SQL assertions](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/browser.json) Â·
+[Browser verification log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/browser.txt) Â·
+[Before reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/reproduction-before.txt) Â·
+[After reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/reproduction-after.txt)
 
-[Expired local draft](phase-02c-screenshots/expired-local-draft.png) ·
-[Other account isolated](phase-02c-screenshots/other-account-isolated.png) ·
-[Same-account recovery](phase-02c-screenshots/same-account-recovered.png) ·
-[Expired code draft](phase-02c-screenshots/code-expired-local.png) ·
-[Recovered code](phase-02c-screenshots/code-recovered.png) ·
+[Expired local draft](phase-02c-screenshots/expired-local-draft.png) Â·
+[Other account isolated](phase-02c-screenshots/other-account-isolated.png) Â·
+[Same-account recovery](phase-02c-screenshots/same-account-recovered.png) Â·
+[Expired code draft](phase-02c-screenshots/code-expired-local.png) Â·
+[Recovered code](phase-02c-screenshots/code-recovered.png) Â·
 [Offline expiry](phase-02c-screenshots/offline-expired-draft.png)
 
 ## Security/lifecycle review and limits
@@ -302,4 +302,4 @@ architecture. All requested regression commands pass in their final runs. The re
 retains initial failures, intermediate results, limits and the conditional PG skips.
 The original index and HEAD are unchanged; all implementation work remains uncommitted.
 
-Phase-specific diff, including new source and audit evidence: **35 files, +1502/−106**, including 16 new files and 6 screenshots. Cumulative diff from audited HEAD, including all earlier untracked deliverables: **87 files, +4153/−479**, including 51 new files and 29 binary files. The ordinary tracked cumulative Git diff is **36 files, +1201/−479**. The staged diff remains empty. Full file lists and machine-readable totals are in `.cache/phase02c/diff-summary.json`; review patches are `phase02c.patch` and `cumulative.patch` in that directory.
+Phase-specific diff, including new source and audit evidence: **35 files, +1502/âˆ’106**, including 16 new files and 6 screenshots. Cumulative diff from audited HEAD, including all earlier untracked deliverables: **87 files, +4153/âˆ’479**, including 51 new files and 29 binary files. The ordinary tracked cumulative Git diff is **36 files, +1201/âˆ’479**. The staged diff remains empty. Full file lists and machine-readable totals are in `.cache/phase02c/diff-summary.json`; review patches are `phase02c.patch` and `cumulative.patch` in that directory.

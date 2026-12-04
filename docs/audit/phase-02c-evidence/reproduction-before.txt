@@ -1,6 +1,0 @@
-[db] DATABASE_URL not set - using embedded PostgreSQL (PGlite) at memory://
-[config] CLIENT_ORIGIN: undefined
-[config] ORIGIN: http://localhost:3000
-Coherence server listening on http://localhost:4661
-{"sessionExpired":true,"socketStillOpen":true,"postExpiryTitle":"POST_EXPIRY_REPRODUCTION"}
-{"unusedTicketAfterLogout":"admitted"}

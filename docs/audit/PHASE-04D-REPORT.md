@@ -1,4 +1,4 @@
-# Phase 04D reliability, memory and performance
+﻿# Phase 04D reliability, memory and performance
 
 The phase started on 3 December 2026 with a clean worktree on
 `fix/coherence-audit-remediation` at `f4c56d0d527b61dc1b98c84cd55ef5c5cc6d4b4e`.
@@ -96,27 +96,27 @@ snapshot write dominate this case. The benchmark issues five writes of approxima
 duplicate serialization to remove in the supported architecture. Full-state transfer,
 write size and the existing finite frame limit remain part of the operating envelope.
 
-| In-process workload | SQL per five bursts, baseline → final | Durable fence p50 / p95, baseline → final | Serialization p50, baseline → final |
+| In-process workload | SQL per five bursts, baseline â†’ final | Durable fence p50 / p95, baseline â†’ final | Serialization p50, baseline â†’ final |
 | --- | --- | --- | --- |
-| 1 collaborator, ~10 KiB | 26 → 26 | 806.11 / 812.98 → 805.10 / 809.86 ms | 0.22 → 0.22 ms |
-| 2, ~100 KiB | 27 → 27 | 807.55 / 811.94 → 810.41 / 853.90 ms | 0.42 → 0.44 ms |
-| 5, ~500 KiB | 30 → 30 | 825.79 / 839.73 → 825.01 / 868.27 ms | 2.06 → 3.35 ms |
-| 10, ~1 MiB | 35 → 35 | 831.24 / 866.90 → 834.99 / 870.25 ms | 2.75 → 2.04 ms |
-| 10, ~5 MiB | 35 → 35 | 940.15 / 982.99 → 950.42 / 986.14 ms | 4.87 → 4.78 ms |
-| 20, ~100 KiB | 45 → 45 | 811.22 / 833.89 → 808.91 / 838.14 ms | 0.28 → 0.29 ms |
+| 1 collaborator, ~10 KiB | 26 â†’ 26 | 806.11 / 812.98 â†’ 805.10 / 809.86 ms | 0.22 â†’ 0.22 ms |
+| 2, ~100 KiB | 27 â†’ 27 | 807.55 / 811.94 â†’ 810.41 / 853.90 ms | 0.42 â†’ 0.44 ms |
+| 5, ~500 KiB | 30 â†’ 30 | 825.79 / 839.73 â†’ 825.01 / 868.27 ms | 2.06 â†’ 3.35 ms |
+| 10, ~1 MiB | 35 â†’ 35 | 831.24 / 866.90 â†’ 834.99 / 870.25 ms | 2.75 â†’ 2.04 ms |
+| 10, ~5 MiB | 35 â†’ 35 | 940.15 / 982.99 â†’ 950.42 / 986.14 ms | 4.87 â†’ 4.78 ms |
+| 20, ~100 KiB | 45 â†’ 45 | 811.22 / 833.89 â†’ 808.91 / 838.14 ms | 0.28 â†’ 0.29 ms |
 
 Each row pools 15 measured bursts per checkpoint across three fresh databases.
 With this sample size, p95 is the maximum observed value. All cases converged.
 The 5 MiB median was about 1.1% slower in the final sample, with less than 0.1 ms
 change in median encoding. The client-only corrections provide no basis for a
 server performance improvement claim. Query duration, write bytes, observation
-latency and raw timing samples are in [durability evidence](phase-04d-evidence/durability.json).
+latency and raw timing samples are in [durability evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/durability.json).
 
 The real WebSocket fixture passed independent PostgreSQL decoding in all matched
-cases. For ten 5 MiB clients, median recipient observation was 85.79 → 51.84 ms and
-durable ACK p50/p95 was 1,116.95/1,165.43 → 945.02/975.68 ms. For 20 clients at
-about 100 KiB, ACK p50/p95 was 855.22/867.26 → 827.90/843.22 ms. The ten-client
-100 KiB case with a 25 ms send shim recorded 867.07/874.47 → 862.68/876.68 ms.
+cases. For ten 5 MiB clients, median recipient observation was 85.79 â†’ 51.84 ms and
+durable ACK p50/p95 was 1,116.95/1,165.43 â†’ 945.02/975.68 ms. For 20 clients at
+about 100 KiB, ACK p50/p95 was 855.22/867.26 â†’ 827.90/843.22 ms. The ten-client
+100 KiB case with a 25 ms send shim recorded 867.07/874.47 â†’ 862.68/876.68 ms.
 Each wire case has five bursts per checkpoint. The measurement includes polling,
 network framing and observed client ACK. The change in the large wire case does
 not reproduce as an improvement in the in-process measurement. Run-to-run system
@@ -182,15 +182,15 @@ The independent second soak completed 166 cycles and persisted all 1,699 expecte
 markers into 143,215 encoded bytes. Recipient p50/p95 was 973/1,735 ms, ACK was
 1,080/1,850 ms and PostgreSQL observation was 1,093/1,904 ms. The elapsed
 937.22 s includes final checks and disposal grace. Aggregate browser heap was
-155.74 → 291.38 MB. Server RSS was 65.67 → 51.13 MB across the restart. Both runs
+155.74 â†’ 291.38 MB. Server RSS was 65.67 â†’ 51.13 MB across the restart. Both runs
 verified exact browser and independently decoded PostgreSQL convergence and zero
 remaining rooms, sockets, dirty rooms and pending fences. Neither run observed
 an uncaught page error. Total browser heap grew in both unforced runs. Documents
 and activity also grew during the test, so resource growth does not establish the
-cause or rule out additional retention. [Soak samples](phase-04d-evidence/soaks.json).
+cause or rule out additional retention. [Soak samples](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/soaks.json).
 
 Phase 04A's 168 cycles and 1,719 markers are historical. These fresh runs validate
-the same rough 100–150 KiB, ten-browser envelope on the current checkpoint. The
+the same rough 100â€“150 KiB, ten-browser envelope on the current checkpoint. The
 5 MiB wire scenario remains a short protocol-client test, so it does not extend
 the rendered-browser envelope to 5 MiB. AUD-013 remains partially resolved because
 of heap drift, bounded prior-core retention and full-state persistence constraints.
@@ -227,7 +227,7 @@ port. Final TypeScript and lint checks passed after the targeted test additions.
 
 Phase 04C historically moved initial preload payload from 73,672 to 285,684 bytes.
 Phase 04D compared the current two hints with removing only the Sora hint in a
-local response fixture. Each variant ran five cold pages at 390 × 844 with 150 ms
+local response fixture. Each variant ran five cold pages at 390 Ã— 844 with 150 ms
 latency, 200,000 bytes/s download and 93,750 bytes/s upload. The same build and
 font bytes were served in both variants. The page route was intercepted in both
 arms to control the response hints. It does not model remote server timing.
@@ -245,7 +245,7 @@ reload recorded two font entries with zero transfer bytes and 72.8 ms font
 completion. The separate worker suite verifies offline font availability. Keep
 the current font inputs and preload behavior. This phase did not compare a
 licensed subset or repeat the earlier external-font baseline under throttling.
-[Raw font measurements](phase-04d-evidence/font-preload.json).
+[Raw font measurements](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/font-preload.json).
 
 ## Failed attempts and retries
 
@@ -286,10 +286,10 @@ The task cluster contained only `postgres`, `template0` and `template1` before
 shutdown. The verified Phase 04D data directory was stopped with `pg_ctl -m fast -w`.
 Final process and listener checks show no matching test processes and no listeners
 on ports 4630, 4631, 4650, 4651, 4669, 4691 and 4719. See
-[cleanup evidence](phase-04d-evidence/cleanup.json).
+[cleanup evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/cleanup.json).
 
-The [verification manifest](phase-04d-evidence/verification.json) records command
-statuses, first-attempt outcomes and stock timing. The [supplemental record](phase-04d-evidence/supplemental.json)
+The [verification manifest](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/verification.json) records command
+statuses, first-attempt outcomes and stock timing. The [supplemental record](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04d-evidence/supplemental.json)
 keeps the restricted-build failure alongside its successful retry. The patch is
 saved at `.cache/phase04d/phase04d.patch`. The checkpoint uses staged whitespace
 and credential-pattern checks, protected font/license and manifest/lock comparisons,

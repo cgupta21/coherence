@@ -1,4 +1,4 @@
-# Phase 05 final release qualification
+﻿# Phase 05 final release qualification
 
 Started 4 December 2026 on `fix/coherence-audit-remediation` at
 `fed3ca152ab6cc247ec4cd63ec11dbb35c42d43f`, with a clean worktree. Local `main`
@@ -176,11 +176,11 @@ is saved under `.cache/phase05/phase05.patch`. Forward and reverse application
 are checked against exact Git trees before committing. No push, merge, tag or
 deployment was performed.
 
-[Build and packaging evidence](phase-05-evidence/builds.json) ·
-[HTTP evidence](phase-05-evidence/http.json) ·
-[Test results](phase-05-evidence/verification.json) ·
-[Advisories and audits](phase-05-evidence/security.json) ·
-[Cleanup](phase-05-evidence/cleanup.json).
+[Build and packaging evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-05-evidence/builds.json) Â·
+[HTTP evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-05-evidence/http.json) Â·
+[Test results](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-05-evidence/verification.json) Â·
+[Advisories and audits](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-05-evidence/security.json) Â·
+[Cleanup](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-05-evidence/cleanup.json).
 
 See the [release blocker register](RELEASE-BLOCKERS.md) and
 [Phase 06 runbook](PHASE-06-DEPLOYMENT-RUNBOOK.md) for owner actions, ordering,

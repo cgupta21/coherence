@@ -1,4 +1,4 @@
-# Phase 03D — Local checkpoint and recovery verification
+﻿# Phase 03D â€” Local checkpoint and recovery verification
 
 Work performed locally on 2 December 2026. This phase organizes and checkpoints
 the existing remediation. It introduces no application features or behavior fixes.
@@ -15,8 +15,8 @@ No push, tag, deployment, production database connection or Phase 04A work occur
 | Tracked files | 214 |
 | Modified tracked / untracked | 48 / 253 |
 | Total changed files | 301 |
-| Tracked-only diff | +1,795/−772 |
-| Complete cumulative patch | 301 files, +32,322/−772; reverse check passed |
+| Tracked-only diff | +1,795/âˆ’772 |
+| Complete cumulative patch | 301 files, +32,322/âˆ’772; reverse check passed |
 | Existing branches/tags | Local main only; origin/main and origin/HEAD; no tags |
 | Reachable history | 40 commits |
 | Repository metadata size | 12,174,631 logical bytes in `.git` |
@@ -39,22 +39,22 @@ project files are included in the full source snapshot.
 
 ## Complete file classification
 
-[File inventory](phase-03d-evidence/file-inventory.json) lists every one of the
+[File inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/file-inventory.json) lists every one of the
 301 changed files, its category, reason, original byte size and SHA-256. The
 following classifications concern the changed set, not installed packages.
 
 | Category | Changed files | Decision |
 | --- | --- | --- |
-| A — Production application/schema source | 28 | Commit; includes shared client/server code identity, session and Awareness modules |
-| B — Permanent tests/helpers | 39 | Commit; includes full verification orchestration and all new regression programs |
-| C — Dependencies and supported configuration | 6 | Commit manifests, both client locks, build configuration and CSP policy module |
-| D — Permanent architecture/security/testing guidance | 5 | Commit unchanged remediation guidance |
-| E — Audit reports and useful evidence | 223 | Commit; retain historical reports, failures, selected SQL/Office evidence and screenshots |
-| F — Generated builds/dependencies | 0 | Existing ignored trees remain outside commits and ordinary backup |
-| G — Temporary diagnostic/test artifacts | 0 | Existing ignored `.cache` stays local; selected recovery patches copied externally |
-| H — Duplicate evidence | Secondary classification on four E files | Two identical screenshot pairs retained at referenced historical paths |
-| I — Unrelated user-created files | 0 in the changed set | Preserve all present project assets; no `output/` existed at baseline |
-| J — Credentials/sensitive local state | 0 in the proposed commit | Local dotenv/database directories remain ignored and untouched |
+| A â€” Production application/schema source | 28 | Commit; includes shared client/server code identity, session and Awareness modules |
+| B â€” Permanent tests/helpers | 39 | Commit; includes full verification orchestration and all new regression programs |
+| C â€” Dependencies and supported configuration | 6 | Commit manifests, both client locks, build configuration and CSP policy module |
+| D â€” Permanent architecture/security/testing guidance | 5 | Commit unchanged remediation guidance |
+| E â€” Audit reports and useful evidence | 223 | Commit; retain historical reports, failures, selected SQL/Office evidence and screenshots |
+| F â€” Generated builds/dependencies | 0 | Existing ignored trees remain outside commits and ordinary backup |
+| G â€” Temporary diagnostic/test artifacts | 0 | Existing ignored `.cache` stays local; selected recovery patches copied externally |
+| H â€” Duplicate evidence | Secondary classification on four E files | Two identical screenshot pairs retained at referenced historical paths |
+| I â€” Unrelated user-created files | 0 in the changed set | Preserve all present project assets; no `output/` existed at baseline |
+| J â€” Credentials/sensitive local state | 0 in the proposed commit | Local dotenv/database directories remain ignored and untouched |
 
 The duplicate screenshots are the Phase 02A legacy-offline and legacy-rename
 images also referenced by Phase 03B. Removing either path would break historical
@@ -96,7 +96,7 @@ Recovery directories are `.cache/phase03d/restore-original` and
 `.cache/phase03d/restore-patch`. Neither operation overwrote the active workspace.
 Both original-history and implementation bundles passed `git bundle verify`.
 The final bundle is verified after the documentation commit. See
-[backup and recovery proof](phase-03d-evidence/backup-recovery.json).
+[backup and recovery proof](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/backup-recovery.json).
 
 ## Repository organization and sensitive-data review
 
@@ -122,7 +122,7 @@ screenshots. Four synthetic Office export archives were inspected through their
 XML/relationship entries using the already installed ZIP library; no sensitive
 patterns were found. No scanning dependency was added. Pattern scanning and visual
 inspection are bounded review methods, not proof against every possible secret
-format. See [review evidence](phase-03d-evidence/review.json).
+format. See [review evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/review.json).
 
 All 171 local documentation links in the pre-checkpoint project resolved. Existing
 audit links and reports were preserved. Commit staging used an explicit NUL-delimited
@@ -158,7 +158,7 @@ The checkpoint tracks **467 files**, including 92 client source files, 23 server
 source files, 49 client test/helper files, 32 server test/helper files, the SQL
 schema and the CSP policy module. Both manifests, client Bun/npm locks and server
 Bun lock are tracked. The shared code workspace, compatibility gate, session and
-Awareness modules are all present. See [checkpoint evidence](phase-03d-evidence/checkpoint.json).
+Awareness modules are all present. See [checkpoint evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/checkpoint.json).
 
 This report and Phase 03D evidence form a subsequent local documentation commit:
 `docs: record local checkpoint and recovery verification`. Its own SHA is available
@@ -233,7 +233,7 @@ $env:PG_TEST_URL = 'postgresql://audit@127.0.0.1:4649/postgres'
 node scripts/verify.mjs full
 ```
 
-Audit commands were `bun --no-env-file audit --json` in client and server, and `npm audit --json` in client. [Verification evidence](phase-03d-evidence/verification.json) retains both workflow attempts, timings, setup interruptions, manual retries, cleanup and initial source-independence proof. Complete raw logs remain ignored under .cache/phase03d and the clean clone's .cache/test-output. [Security/SQL](phase-03d-evidence/security-browser.json), [Office/SQL](phase-03d-evidence/office-browser.json) and [session/SQL](phase-03d-evidence/session-browser.json) contain selected final browser evidence.
+Audit commands were `bun --no-env-file audit --json` in client and server, and `npm audit --json` in client. [Verification evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/verification.json) retains both workflow attempts, timings, setup interruptions, manual retries, cleanup and initial source-independence proof. Complete raw logs remain ignored under .cache/phase03d and the clean clone's .cache/test-output. [Security/SQL](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/security-browser.json), [Office/SQL](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/office-browser.json) and [session/SQL](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03d-evidence/session-browser.json) contain selected final browser evidence.
 
 The clean clone is advanced to the final documentation commit using the verified
 local bundle. The application/configuration/test tree must remain identical to
@@ -274,7 +274,7 @@ All subsequent remediation development belongs on the new development branch.
 | AUD-006 | Resolved |
 | AUD-007 | Resolved |
 | AUD-008 | Partially resolved; proxy and Playwright transport causes remain unexplained |
-| AUD-009–AUD-014 | Pending |
+| AUD-009â€“AUD-014 | Pending |
 
 No finding was closed because Git organization succeeded, and no security exception
 was approved. This local checkpoint is not a release approval. Hosted CI, production

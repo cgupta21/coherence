@@ -1,2 +1,0 @@
-[db] DATABASE_URL not set - using embedded PostgreSQL (PGlite) at C:\Users\gupta\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{ee2c819d-1a7a-4c0d-80a8-88c03cb1539b}\Temp\coherence-phase03b-repro-9ZpiGz
-{"identityPinned":true,"malformedCursorForwarded":false,"unknownFieldForwarded":false,"invalidSheetRangeForwarded":false,"closes":[]}

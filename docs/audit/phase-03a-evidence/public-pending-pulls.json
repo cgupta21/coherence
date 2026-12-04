@@ -1,5 +1,0 @@
-{
-  "url": "https://api.github.com/repos/cgupta21/coherence/pulls?state=open&per_page=100",
-  "status": 200,
-  "pulls": []
-}

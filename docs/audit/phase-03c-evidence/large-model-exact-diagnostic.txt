@@ -1,1 +1,0 @@
-{"literalLFSeed":true,"contexts":10,"seedSentenceCounts":[2048,2048,2048,2048,2048,2048,2048,2048,2048,2048],"unicodePerAccount":12,"finalCharacters":47241,"allAssertionsPassed":true}

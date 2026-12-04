@@ -1,1 +1,0 @@
-{"mode":"development","observed":{"inline":true,"eval":true,"handler":false,"dataScript":false,"violations":[{"directive":"script-src-attr","blocked":"inline","disposition":"enforce"},{"directive":"script-src-elem","blocked":"data","disposition":"enforce"}]}}

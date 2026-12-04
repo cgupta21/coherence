@@ -1,6 +1,6 @@
-# Phase 03A — Dependency security remediation and lockfile integrity
+﻿# Phase 03A â€” Dependency security remediation and lockfile integrity
 
-2 December 2026 · Scope: AUD-004 only.
+2 December 2026 Â· Scope: AUD-004 only.
 
 **Status: partially resolved.** Both client registry audits now complete successfully
 with zero findings, down from eight distinct advisories. The server remains clean.
@@ -12,14 +12,14 @@ no project-owner exception or release approval is granted.
 
 Branch `main`; HEAD `3c55640dd6480206bf866e9242df34bb58b13d87`; fetch/push remote
 `https://github.com/cgupta21/coherence.git`. Baseline tracked changes: 36 files,
-+1,201/−479, with the earlier implementation and audit deliverables untracked.
++1,201/âˆ’479, with the earlier implementation and audit deliverables untracked.
 The index was empty. All Phase 02A/B/C work and evidence were retained.
 
 `.cache/phase03a/baseline.patch`, `baseline-status.txt`, `baseline/` and
 `baseline-manifest.json` record the independent starting diff, working tree,
 source copies and SHA-256 hashes, including the existing untracked implementation
 and reports. Clean lockfiles/manifests were separately copied before modification.
-The final [preservation check](phase-03a-evidence/baseline-preservation.json) verifies
+The final [preservation check](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/baseline-preservation.json) verifies
 all 87 baseline files still exist; only the intentionally extended client manifest
 differs. Every earlier source and evidence file retains its original SHA-256.
 No reset, clean, stash, commit, push, tag, deployment or production change was made.
@@ -73,7 +73,7 @@ GitHub's `medium` and npm's `moderate` labels describe the same severity categor
 Registry range output is restricted to relevant installed versions in places where
 GitHub lists additional major-version branches. No advisory was withdrawn during review.
 
-Machine-readable [audit summary](phase-03a-evidence/audit-summary.json), individual
+Machine-readable [audit summary](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/audit-summary.json), individual
 before/after JSON files, complete original dependency explanations and authoritative
 range/CVE data are saved in `phase-03a-evidence/`. Package presence is not proof that
 Coherence can reach or exploit the vulnerable function.
@@ -97,11 +97,11 @@ against both lockfiles and actual installed consumer resolution.
 
 | Package and complete primary chain | Exposure, bundled code and ordinary user input | Reviewed options, selected action and confidence |
 | --- | --- | --- |
-| Client dev `eslint` → cross-spawn 7.0.6 | Windows tooling can spawn batch files. No import into the app/server runtime or browser bundle was found. Coherence document/media input does not reach lint commands. Repository/configuration inputs and developer/CI execution still deserve protection. | Same-major 7.1.0 satisfies the parent range and preserves API/Node requirements. Selected exact override; benign process-spawn compatibility and lint pass. High confidence in package fix; no application exploit claimed. |
-| Client production `pptxgenjs` 4.0.1 → image-size 1.2.1 | Both shipped PPTXGenJS entries import JSZip; their only image-size-like sizing helper is commented-out unused code. The browser mapping excludes image-size. Coherence uses browser image decoding and its own bounded picture handling, not the affected JXL/HEIF/ICNS functions. No image-size parser was found in production chunks. The backend does not use this package. | Parent remains 4.0.1; no maintained newer release resolved the edge. Reviewed 2.0.3's changed exports/Node >=18 requirements before overriding only this parent edge. No active parent call depends on the old API. Valid PNG and bounded invalid/truncated-header tests pass against the patched parser; real PPTX/image export passes. High confidence in non-reachability for this app and lock fix. |
-| Client dev `eslint-config-next` → `eslint-plugin-react-hooks` → zod 4.6.5, also through zod-validation-error's peer edge | Lint/configuration schema validation; no browser or Bun server import. Ordinary uploaded documents do not reach these schemas. Large repository/config input remains a development risk. | Compatible 4.6.6 patch chosen; peer constraints accept it. Bounded collection rejection, lint, React Compiler presence and full DOM tests pass. High confidence. |
-| Client dev `eslint-config-next` → `typescript-eslint` → `@typescript-eslint/parser` / plugin-utils family → `@typescript-eslint/typescript-estree` → minimatch 10.2.6 | TypeScript project glob matching. Consumer calls `minimatch(...,{dot:true})`; no app data path or `escape()` use was found. The original amplification requires higher optimization settings than this inspected call. This does not excuse retaining a vulnerable development dependency. | Parent 8.74.0 officially declares minimatch `^11.0.1`; the former 8.71.1 declared `^10.2.2`. Upgrade the coherent family and pin only 7+ declared minimatch ranges to 11.0.8. Keep older minimatch 3/5 consumers compatible. Literal matching, actual resolution, lint and both builds pass. High confidence. |
-| Client production `exceljs` 4.4.0 → uuid 8.3.2 | Node source's sole UUID consumer is `cf-rule-ext-xform.js`, calling `v4()` without a user output buffer for conditional-formatting IDs. The advisory concerns v3/v5/v6 buffer handling. Browser ExcelJS contains its own older UUID module, including v3/v5, but exposes Workbook rather than a raw UUID API. No ordinary cell/file input path to the affected functions was found. | Scoped Node edge override to 11.1.1 retains CommonJS named `v4`; conditional-formatting export and bounded v3/v5 buffer rejection pass. The published browser artifact is unchanged and not fixed by this override. Avoid unsupported library replacement or ad hoc vendor mutation. Follow-up/limits below; high confidence in v4-only consumer review, no complete vendored-code remediation claimed. |
+| Client dev `eslint` â†’ cross-spawn 7.0.6 | Windows tooling can spawn batch files. No import into the app/server runtime or browser bundle was found. Coherence document/media input does not reach lint commands. Repository/configuration inputs and developer/CI execution still deserve protection. | Same-major 7.1.0 satisfies the parent range and preserves API/Node requirements. Selected exact override; benign process-spawn compatibility and lint pass. High confidence in package fix; no application exploit claimed. |
+| Client production `pptxgenjs` 4.0.1 â†’ image-size 1.2.1 | Both shipped PPTXGenJS entries import JSZip; their only image-size-like sizing helper is commented-out unused code. The browser mapping excludes image-size. Coherence uses browser image decoding and its own bounded picture handling, not the affected JXL/HEIF/ICNS functions. No image-size parser was found in production chunks. The backend does not use this package. | Parent remains 4.0.1; no maintained newer release resolved the edge. Reviewed 2.0.3's changed exports/Node >=18 requirements before overriding only this parent edge. No active parent call depends on the old API. Valid PNG and bounded invalid/truncated-header tests pass against the patched parser; real PPTX/image export passes. High confidence in non-reachability for this app and lock fix. |
+| Client dev `eslint-config-next` â†’ `eslint-plugin-react-hooks` â†’ zod 4.6.5, also through zod-validation-error's peer edge | Lint/configuration schema validation; no browser or Bun server import. Ordinary uploaded documents do not reach these schemas. Large repository/config input remains a development risk. | Compatible 4.6.6 patch chosen; peer constraints accept it. Bounded collection rejection, lint, React Compiler presence and full DOM tests pass. High confidence. |
+| Client dev `eslint-config-next` â†’ `typescript-eslint` â†’ `@typescript-eslint/parser` / plugin-utils family â†’ `@typescript-eslint/typescript-estree` â†’ minimatch 10.2.6 | TypeScript project glob matching. Consumer calls `minimatch(...,{dot:true})`; no app data path or `escape()` use was found. The original amplification requires higher optimization settings than this inspected call. This does not excuse retaining a vulnerable development dependency. | Parent 8.74.0 officially declares minimatch `^11.0.1`; the former 8.71.1 declared `^10.2.2`. Upgrade the coherent family and pin only 7+ declared minimatch ranges to 11.0.8. Keep older minimatch 3/5 consumers compatible. Literal matching, actual resolution, lint and both builds pass. High confidence. |
+| Client production `exceljs` 4.4.0 â†’ uuid 8.3.2 | Node source's sole UUID consumer is `cf-rule-ext-xform.js`, calling `v4()` without a user output buffer for conditional-formatting IDs. The advisory concerns v3/v5/v6 buffer handling. Browser ExcelJS contains its own older UUID module, including v3/v5, but exposes Workbook rather than a raw UUID API. No ordinary cell/file input path to the affected functions was found. | Scoped Node edge override to 11.1.1 retains CommonJS named `v4`; conditional-formatting export and bounded v3/v5 buffer rejection pass. The published browser artifact is unchanged and not fixed by this override. Avoid unsupported library replacement or ad hoc vendor mutation. Follow-up/limits below; high confidence in v4-only consumer review, no complete vendored-code remediation claimed. |
 
 The full `npm explain --json` output in the evidence directory records all parent
 and peer paths, including multiple TypeScript ESLint branches and unaffected older
@@ -112,19 +112,19 @@ minimatch copies. It avoids reducing a multi-parent graph to one illustrative ch
 | ID | Verified range / patch | Presence, exposure and disposition |
 | --- | --- | --- |
 | [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), CVE-2026-140006, moderate | minimatch `>=7.4.0 <=11.0.7`; fixed 11.0.8 | Same development chain; no `escape()` consumer in Coherence found. **Resolved by verified override** to 11.0.8, covering both minimatch advisories. |
-| [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), CVE-2026-140009, high | ws `<5.2.8`, `>=6 <6.2.7`, `>=7 <7.5.14`, `>=8 <8.23.0` | Registry path: client dev jsdom 26.1.0 → ws 8.22.1, fixed to 8.23.0. **Unresolved, requiring further work** for separate compiled copies in Next.js/Playwright. Coherence's Bun collaboration sockets use Bun's native implementation, not ws. |
+| [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), CVE-2026-140009, high | ws `<5.2.8`, `>=6 <6.2.7`, `>=7 <7.5.14`, `>=8 <8.23.0` | Registry path: client dev jsdom 26.1.0 â†’ ws 8.22.1, fixed to 8.23.0. **Unresolved, requiring further work** for separate compiled copies in Next.js/Playwright. Coherence's Bun collaboration sockets use Bun's native implementation, not ws. |
 
 ## Changes, alternatives and lockfile integrity
 
-| Dependency | Before → after | Decision |
+| Dependency | Before â†’ after | Decision |
 | --- | --- | --- |
-| cross-spawn | 7.0.6 → 7.1.0 | Lowest patched compatible release |
-| zod | 4.6.5 → 4.6.6 | Compatible patch |
-| ws registry package | 8.22.1 → 8.23.0 | Compatible patch; distinguish compiled copies |
-| TypeScript ESLint family | 8.71.1 → 8.74.0 | Maintainer-supported same-major parent update accepting patched minimatch |
-| affected minimatch | 10.2.6 → 11.0.8 | Within the new parent's declared major; version-scoped rule leaves legacy majors alone |
-| image-size | 1.2.1 → 2.0.3 | Reviewed PPTXGenJS-scoped override; parent has no active call to its old API |
-| uuid registry package | 8.3.2 → 11.1.1 | Reviewed ExcelJS-scoped CommonJS v4 compatibility; browser residual remains |
+| cross-spawn | 7.0.6 â†’ 7.1.0 | Lowest patched compatible release |
+| zod | 4.6.5 â†’ 4.6.6 | Compatible patch |
+| ws registry package | 8.22.1 â†’ 8.23.0 | Compatible patch; distinguish compiled copies |
+| TypeScript ESLint family | 8.71.1 â†’ 8.74.0 | Maintainer-supported same-major parent update accepting patched minimatch |
+| affected minimatch | 10.2.6 â†’ 11.0.8 | Within the new parent's declared major; version-scoped rule leaves legacy majors alone |
+| image-size | 1.2.1 â†’ 2.0.3 | Reviewed PPTXGenJS-scoped override; parent has no active call to its old API |
+| uuid registry package | 8.3.2 â†’ 11.1.1 | Reviewed ExcelJS-scoped CommonJS v4 compatibility; browser residual remains |
 | Playwright | Existing Bun 1.65.1 retained; npm lock repaired | Exact pin avoids introducing an unrelated patch into only one graph |
 | Next.js / React / Yjs / TipTap / CodeMirror / ExcelJS / PPTXGenJS | Existing versions retained | No framework/library replacement or blanket upgrades |
 
@@ -141,7 +141,7 @@ from image-size 1.x and adds minimatch's maintained
 together. npm additionally fills its missing Playwright entries and resolves related
 same-range ignore/semver/brace-expansion versions; its layout differs from Bun's.
 These differences were inventoried and both actual graphs were tested. No incompatible
-peer installation errors occurred. The [inventory](phase-03a-evidence/dependency-inventory.json)
+peer installation errors occurred. The [inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/dependency-inventory.json)
 contains every changed version and lock hash. Server Bun lock bytes are unchanged.
 
 Both clean Bun installs and clean `npm ci` succeed. Workspace/clean lock hashes match.
@@ -324,33 +324,33 @@ See the per-asset inventories and npm-bundle-comparison.json for hashes and tota
 
 ## Evidence, deployment and final disposition
 
-- [Before/after audit summary](phase-03a-evidence/audit-summary.json),
-  [authoritative advisory data](phase-03a-evidence/advisory-reconciliation-data.json),
-  [dependency inventory](phase-03a-evidence/dependency-inventory.json) and
-  [locked installs](phase-03a-evidence/locked-installs.json).
-- [Backend command results](phase-03a-evidence/server-verification.json) and
-  [initial frontend command results](phase-03a-evidence/client-verification.json),
-  including initial failures; [final supplementary results](phase-03a-evidence/final-verification.json)
+- [Before/after audit summary](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/audit-summary.json),
+  [authoritative advisory data](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/advisory-reconciliation-data.json),
+  [dependency inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/dependency-inventory.json) and
+  [locked installs](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/locked-installs.json).
+- [Backend command results](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/server-verification.json) and
+  [initial frontend command results](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/client-verification.json),
+  including initial failures; [final supplementary results](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/final-verification.json)
   and retry logs are separate, not replacements.
-- [Final ten-browser retry](phase-03a-evidence/ten-browser-retry.txt),
-  [session browser](phase-03a-evidence/session-browser.txt),
-  [offline browser](phase-03a-evidence/offline-browser.txt) and
-  [code browser](phase-03a-evidence/code-browser.txt).
-- [Bun office/SQL observations](phase-03a-evidence/office-bun.json),
-  [npm office/SQL observations](phase-03a-evidence/office-npm.json),
-  [Bun final browser log](phase-03a-evidence/office-browser-final.txt),
-  [npm final browser log](phase-03a-evidence/office-browser-npm.txt),
+- [Final ten-browser retry](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/ten-browser-retry.txt),
+  [session browser](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/session-browser.txt),
+  [offline browser](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/offline-browser.txt) and
+  [code browser](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/code-browser.txt).
+- [Bun office/SQL observations](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun.json),
+  [npm office/SQL observations](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-npm.json),
+  [Bun final browser log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-browser-final.txt),
+  [npm final browser log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-browser-npm.txt),
   [presentation screenshot](phase-03a-screenshots/presentation.png) and
   [spreadsheet screenshot](phase-03a-screenshots/spreadsheet.png).
-- Actual downloaded [PPTX](phase-03a-evidence/office-bun-browser-export.pptx),
-  [XLSX](phase-03a-evidence/office-bun-browser-export.xlsx) and
-  [CSV](phase-03a-evidence/office-bun-browser-export.csv), with npm counterparts.
-- [Vendored ws review](phase-03a-evidence/vendored-ws-review.json),
-  [Bun before](phase-03a-evidence/bundles-before.json)/
-  [after](phase-03a-evidence/bundles-after.json),
-  [source-only npm asset inventory](phase-03a-evidence/bundles-npm-isolated.json),
-  [cross-manager comparison](phase-03a-evidence/npm-bundle-comparison.json) and
-  [npm startup probes](phase-03a-evidence/npm-startup-result.json).
+- Actual downloaded [PPTX](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.pptx),
+  [XLSX](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.xlsx) and
+  [CSV](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.csv), with npm counterparts.
+- [Vendored ws review](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/vendored-ws-review.json),
+  [Bun before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/bundles-before.json)/
+  [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/bundles-after.json),
+  [source-only npm asset inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/bundles-npm-isolated.json),
+  [cross-manager comparison](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/npm-bundle-comparison.json) and
+  [npm startup probes](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/npm-startup-result.json).
 
 The local .cache/phase03a directory additionally retains baseline copies/hashes,
 complete verification logs, isolated install trees, candidate manifests, official
@@ -369,4 +369,4 @@ implemented and verified, while vendored UUID/ws limitations remain explicit.
 An unresolved reachable material vulnerability blocks release approval. No Phase
 03B work, owner exception approval or production infrastructure change was made.
 
-Final diff: Phase 03A changes 61 files (+11,898 / −97; 57 new files, including six binary artifacts). Cumulative changes against HEAD cover 147 files (+16,051 / −576; 108 new files, 35 binary artifacts). The tracked-only cumulative diff is 39 files (+1,429 / −576). Baseline preservation verifies all 87 earlier files, with only the client manifest intentionally extended. The index remains empty, branch/HEAD unchanged. Full binary patches and per-file summaries are saved locally at `.cache/phase03a/phase03a.patch`, `.cache/phase03a/cumulative.patch` and `.cache/phase03a/diff-summary.json`; both patches are reverse-checkable against this working tree.
+Final diff: Phase 03A changes 61 files (+11,898 / âˆ’97; 57 new files, including six binary artifacts). Cumulative changes against HEAD cover 147 files (+16,051 / âˆ’576; 108 new files, 35 binary artifacts). The tracked-only cumulative diff is 39 files (+1,429 / âˆ’576). Baseline preservation verifies all 87 earlier files, with only the client manifest intentionally extended. The index remains empty, branch/HEAD unchanged. Full binary patches and per-file summaries are saved locally at `.cache/phase03a/phase03a.patch`, `.cache/phase03a/cumulative.patch` and `.cache/phase03a/diff-summary.json`; both patches are reverse-checkable against this working tree.

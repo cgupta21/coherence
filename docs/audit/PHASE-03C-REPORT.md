@@ -1,4 +1,4 @@
-# Phase 03C — Automated test reliability and regression infrastructure
+﻿# Phase 03C â€” Automated test reliability and regression infrastructure
 
 Work performed locally on 2 December 2026. AUD-007 and AUD-008 are assessed
 independently below. No commit, push, tag, deployment, production Neon connection
@@ -8,7 +8,7 @@ or Phase 04A work was performed. Earlier reports and evidence remain unchanged.
 
 The starting branch was `main`, HEAD
 `3c55640dd6480206bf866e9242df34bb58b13d87`, with an empty index. The actual
-tracked diff matched the supplied baseline: 39 files, +1,509/−611. Including
+tracked diff matched the supplied baseline: 39 files, +1,509/âˆ’611. Including
 untracked deliverables, 256 files differed from HEAD. Bun 1.4.4, Node 26.13.1,
 npm 11.20.0 and the installed Windows Chromium-compatible browser were used.
 The baseline patch, 256-file SHA-256 inventory and exact copies are retained in
@@ -27,7 +27,7 @@ databases and checks decoded persisted state. Production credentials were unused
 
 ## Test inventory and execution strategy
 
-[Inventory](phase-03c-evidence/test-inventory.json) records package commands,
+[Inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/test-inventory.json) records package commands,
 runtime, browser/database prerequisites, ports, process ownership, temporary state,
 timeouts, cleanup, retries and known failure history. The original inventory
 covered 20 test/build/lint commands and 76 TypeScript test/helper files. There was
@@ -65,7 +65,7 @@ or deployed CI was added. See [local verification guide](../testing.md).
 
 Every attempt is separate; a successful retry never erases a failure. The raw
 baseline and post-change campaign logs live under `.cache/phase03c/`; compact
-results are delivered in [repeatability evidence](phase-03c-evidence/repeatability.json).
+results are delivered in [repeatability evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/repeatability.json).
 Times include subprocess startup and cleanup. Printed UI checks are named checks,
 not a fabricated count of all internal assertions. Browser build checkmarks are
 excluded: stock acceptance requires all 12 `PASS:` checkpoints, binary equality,
@@ -108,7 +108,7 @@ independently decoded persisted equality, zero exit and successful cleanup.
 
 All required targets were achieved: embedded backend **3/3** (273 pass, 11 PostgreSQL-only skips each), real PostgreSQL backend **3/3** (283 pass each), full DOM **3/3** (14/14 programs, 147 named checks, with further aggregate assertions not enumerated), spreadsheet **5/5** (23 named checks each), and comprehensive stock browser **3/3** (12 checkpoints and complete durable/binary proof each). Earlier failing browser attempts remain outside this consecutive series.
 
-## AUD-007 — Spreadsheet import
+## AUD-007 â€” Spreadsheet import
 
 ExcelJS file decoding outlives the previous generic 30 ms UI settling delay.
 The original test sometimes asserted before import completion. The controlled
@@ -133,7 +133,7 @@ The old and new attempt logs, including failures, are retained as
 
 **AUD-007: resolved within the tested import/cancellation/error paths.** Five consecutive independent final spreadsheet runs and three full DOM runs passed; delayed decoding was reproduced and final completion uses observed state rather than a longer fixed sleep.
 
-## AUD-008 — Native editing, readiness and diagnostics
+## AUD-008 â€” Native editing, readiness and diagnostics
 
 The original harness could accept process creation/stale health responses, issue
 ten cold navigations together, wait on complete page load, repeatedly transfer ten
@@ -187,7 +187,7 @@ the disposable directory is removed. Synced badges alone are insufficient.
 
 **AUD-008: partially resolved.** Startup, cleanup, complete execution and convergence protections are implemented, and every required consecutive-run target passed. Three comprehensive development-browser runs used fresh state, identical harness source, full binary/SQL equality and verified cleanup. Some development proxy errors outside the response-time downtime flag and an earlier Playwright transport failure still lack a proven precise cause. Those residual observations prevent claiming complete closure of every original failure mode; they are not relabeled harmless merely because state assertions passed.
 
-Residual proxy observations remain explicit: forced offline/restart phases produced recorded failures, and three response-time flags were false for HTTP 500 responses across the canonical campaign (a late ticket response in run 1, and docs/workspaces reads in run 3). The flag does not capture request-start phase. Their exact attribution is not proven; durable state and all required assertions passed, but that alone does not establish harmlessness. [Observed events](phase-03c-evidence/remaining-proxy-observations.json) and the ignored frontend stderr are retained. AUD-008 therefore remains partially resolved despite achieving every repetition target. No unexpected browser application exceptions occurred in the final stock runs.
+Residual proxy observations remain explicit: forced offline/restart phases produced recorded failures, and three response-time flags were false for HTTP 500 responses across the canonical campaign (a late ticket response in run 1, and docs/workspaces reads in run 3). The flag does not capture request-start phase. Their exact attribution is not proven; durable state and all required assertions passed, but that alone does not establish harmlessness. [Observed events](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/remaining-proxy-observations.json) and the ignored frontend stderr are retained. AUD-008 therefore remains partially resolved despite achieving every repetition target. No unexpected browser application exceptions occurred in the final stock runs.
 
 ## Backend process reliability
 
@@ -216,7 +216,7 @@ rejection, sanitization, unexpected process exit and occupied-port refusal.
 An intentional child failure/incomplete fixture is expected inside these passing
 tests; it is never counted as a real suite success on its own.
 
-Final runner reporting reconciliation found 17 manually printed checks (four presence and thirteen chat) omitted by the initial counter. Raw saved logs verified all 147 checks in earlier complete DOM runs. The runner now reports these checks, enforces their static minima, and rejects explicit failed named checks even with zero subprocess exit. Its deliberate negative fixtures remain expected inside four passing infrastructure cases. After this refinement, three fresh full DOM runs passed **147 named checks and 14/14 programs each**, in 60.936, 60.982, 58.789 seconds, with zero unexecuted files. Final infrastructure/type/lint checks also passed. [Runner verification](phase-03c-evidence/verification-runner-final.json) records these separately; earlier metadata was not rewritten to imply it originally counted the manual checks.
+Final runner reporting reconciliation found 17 manually printed checks (four presence and thirteen chat) omitted by the initial counter. Raw saved logs verified all 147 checks in earlier complete DOM runs. The runner now reports these checks, enforces their static minima, and rejects explicit failed named checks even with zero subprocess exit. Its deliberate negative fixtures remain expected inside four passing infrastructure cases. After this refinement, three fresh full DOM runs passed **147 named checks and 14/14 programs each**, in 60.936, 60.982, 58.789 seconds, with zero unexecuted files. Final infrastructure/type/lint checks also passed. [Runner verification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/verification-runner-final.json) records these separately; earlier metadata was not rewritten to imply it originally counted the manual checks.
 
 ## Failed attempts and classification
 
@@ -243,7 +243,7 @@ Final runner reporting reconciliation found 17 manually printed checks (four pre
 | diagnostic CLI setup commands | exit 1; elapsed not separately captured; 0 checks | non-test setup errors. Wrong working directory prevented temporary fixture creation; root bun x --no-install could not locate client tsx; PowerShell parsed an inline node regex incorrectly. Corrected paths/script files; no assertions executed in these invocations. |
 | evidence-finalizer-initial | exit 1; elapsed not separately captured; 0 checks | reporting setup error. PowerShell empty listener pipeline did not create the expected file; explicitly serialized the observed empty array. No test result changed. |
 
-[Structured classifications](phase-03c-evidence/attempt-classification.json) retain failed and intermediate successful attempts. Reproduction/setup failures are not counted as completed application coverage.
+[Structured classifications](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/attempt-classification.json) retain failed and intermediate successful attempts. Reproduction/setup failures are not counted as completed application coverage.
 
 All original attempt files remain under `.cache/phase03c/`; diagnostic directories
 are named after their attempt, including browser-first, browser-second,
@@ -291,11 +291,11 @@ node scripts/verify.mjs full
 | dependency-browser | `bun run test:dependency-browser` | 0 | 25.528 / 0 | 7 named checkpoints |
 | security-browser | `bun run test:security-browser` | 0 | 38.212 / 0 | 6 named checkpoints |
 
-[Initial workflow](phase-03c-evidence/verification-initial.json), [worker fix](phase-03c-evidence/verification-worker-fix.json) and [clean final workflow](phase-03c-evidence/verification-final.json) preserve separate attempts. Full per-command logs remain in the ignored directories recorded by those runs (`verify-full-1796218990804-55280` for final). Logic/collaboration/sync/timeline counts describe programs and printed checks, not an invented count of unenumerated internal assertions. Timeline and full DOM deliberately overlap page UI coverage; repetitions are not summed as unique coverage.
+[Initial workflow](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/verification-initial.json), [worker fix](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/verification-worker-fix.json) and [clean final workflow](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/verification-final.json) preserve separate attempts. Full per-command logs remain in the ignored directories recorded by those runs (`verify-full-1796218990804-55280` for final). Logic/collaboration/sync/timeline counts describe programs and printed checks, not an invented count of unenumerated internal assertions. Timeline and full DOM deliberately overlap page UI coverage; repetitions are not summed as unique coverage.
 
 The worker activation intentionally calls `client.navigate` after retiring legacy caches. The cached-policy read now uses the existing 25-second wait that catches only destroyed-navigation-context errors; every exact cache/CSP assertion remains outside that observation loop. No worker/application/security policy changed.
 
-[Final security/SQL evidence](phase-03c-evidence/final-security-browser.json) contains ten distinct collaborator markers decoded from PostgreSQL and the Awareness flood proof. [Office/SQL evidence](phase-03c-evidence/final-dependency-browser.json) and [session/SQL evidence](phase-03c-evidence/final-session-browser.json) retain their full original acceptance checks. The [invalid native fixture screenshot](phase-03c-evidence/invalid-newline-fixture.png) and [ten PostgreSQL collaborators](phase-03c-evidence/postgres-ten-collaborators.png) are reviewable examples; additional failure screenshots and sanitized lifecycle logs remain under their ignored attempt directories.
+[Final security/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/final-security-browser.json) contains ten distinct collaborator markers decoded from PostgreSQL and the Awareness flood proof. [Office/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/final-dependency-browser.json) and [session/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/final-session-browser.json) retain their full original acceptance checks. The [invalid native fixture screenshot](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/invalid-newline-fixture.png) and [ten PostgreSQL collaborators](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/postgres-ten-collaborators.png) are reviewable examples; additional failure screenshots and sanitized lifecycle logs remain under their ignored attempt directories.
 
 Existing code identity, online/offline/nested rename, blocked-draft recovery,
 account-scoped IndexedDB, legacy cleanup, private API network-only behavior,
@@ -312,14 +312,14 @@ client npm `ci`, and server Bun frozen lockfile. They ran in three new disposabl
 Only client package scripts changed; manifests' dependency/override sections and
 all three lockfiles match the Phase 03C baseline. Registry audits returned zero
 findings for client Bun, client npm and server Bun. See
-[dependency evidence](phase-03c-evidence/dependency-integrity.json).
+[dependency evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03c-evidence/dependency-integrity.json).
 AUD-004 remains partially resolved because its documented vendored UUID/compiled
 ws limitations are unchanged. AUD-005's inline-CSP limitation is also unchanged;
 this phase does not claim broader security remediation.
 
 ## Deliverables, preservation and limits
 
-Phase 03C changes **50 files, +8,850/−164**, including 36 new files and 2 binary screenshots. Cumulative changes from HEAD cover **301 files, +32,322/−772**, including 253 new files and 59 binary artifacts. Tracked-only cumulative Git output: 48 files changed, 1795 insertions(+), 772 deletions(-). Full per-file totals are retained in .cache/phase03c/diff-summary.json. Zero-content line-ending differences from the discarded config experiment are excluded after restoring semantically identical original bytes.
+Phase 03C changes **50 files, +8,850/âˆ’164**, including 36 new files and 2 binary screenshots. Cumulative changes from HEAD cover **301 files, +32,322/âˆ’772**, including 253 new files and 59 binary artifacts. Tracked-only cumulative Git output: 48 files changed, 1795 insertions(+), 772 deletions(-). Full per-file totals are retained in .cache/phase03c/diff-summary.json. Zero-content line-ending differences from the discarded config experiment are excluded after restoring semantically identical original bytes.
 
 The requested binary patches are `.cache/phase03c/phase03c.patch` (this phase
 relative to its saved baseline) and `.cache/phase03c/cumulative.patch` (all changes

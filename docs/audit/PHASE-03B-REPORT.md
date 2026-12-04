@@ -1,4 +1,4 @@
-# Phase 03B — CSP and Awareness security hardening
+﻿# Phase 03B â€” CSP and Awareness security hardening
 
 2 December 2026. Scope: AUD-005 and AUD-006 only.
 
@@ -21,10 +21,10 @@ deployment or release approval is granted by this work.
 
 Branch `main`, HEAD `3c55640dd6480206bf866e9242df34bb58b13d87`; fetch and push remote
 `https://github.com/cgupta21/coherence.git`. The starting tracked cumulative diff was
-39 files, +1,429/−576. Including earlier untracked deliverables, 147 files differed
+39 files, +1,429/âˆ’576. Including earlier untracked deliverables, 147 files differed
 from HEAD. The index was empty. Bun 1.4.4, Node 26.13.1 and npm 11.20.0 were used.
 
-Read the Phase 01–03A reports, collaboration and dependency policies, and installed
+Read the Phase 01â€“03A reports, collaboration and dependency policies, and installed
 Next.js CSP/headers/static-rendering guides. `.cache/phase03b/baseline.patch`,
 `baseline-status.txt`, `baseline-manifest.json` and `baseline/` preserve all 147
 previous files and their SHA-256 hashes before editing. No reset, stash, clean,
@@ -315,22 +315,22 @@ rate defense, arbitrary Office-file capacity or new parser functionality is clai
 
 ## Evidence and final diff
 
-- [Initial verification](phase-03b-evidence/verification-initial.json) and [final verification](phase-03b-evidence/verification-final.json), with per-command logs in the same directory. [Final browser-entry verification](phase-03b-evidence/verification-browser-entry.json) repeats type/lint and every affected production browser flow after selecting JSZip's declared browser distribution.
-- [Final wire-boundary verification](phase-03b-evidence/verification-wire-boundary.json) repeats both full backend modes, TypeScript, the 148-assertion schema/envelope suite and production security checks after the truncated-prefix guard.
-- [Before production headers](phase-03b-evidence/csp-before-production.json), [before development](phase-03b-evidence/csp-before-development.json), [report-only parser probe](phase-03b-evidence/csp-report-only-parser-production.json), [final production](phase-03b-evidence/csp-final-production.json) and [final development](phase-03b-evidence/csp-final-development.json).
-- [Office eval investigation](phase-03b-evidence/eval-investigation.json), [first failing CSP capture](phase-03b-evidence/office-browser-csp.txt), [source-tracing failure](phase-03b-evidence/office-browser-csp-2.txt) and [strict final Office run](phase-03b-evidence/office-browser-csp-final.txt).
-- [Static inline-script hash inventory](phase-03b-evidence/inline-script-inventory.json): 10 generated HTML files, 90 inline script elements in the measured build; hashes are inventory, not an installed allowlist.
-- [Before Awareness reproduction](phase-03b-evidence/reproduction-before-isolated.txt), [after](phase-03b-evidence/reproduction-after.txt), [16-test boundary log](phase-03b-evidence/awareness-final.txt).
-- [Security browser/SQL evidence](phase-03b-evidence/security-browser.json), [Office/SQL evidence](phase-03b-evidence/office-browser.json), [session/SQL evidence](phase-03b-evidence/session-browser.json), [offline cache/cold-reload log](phase-03b-evidence/offline-browser-rollout.txt) and [code/ZIP recovery log](phase-03b-evidence/code-browser-rollout.txt).
+- [Initial verification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/verification-initial.json) and [final verification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/verification-final.json), with per-command logs in the same directory. [Final browser-entry verification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/verification-browser-entry.json) repeats type/lint and every affected production browser flow after selecting JSZip's declared browser distribution.
+- [Final wire-boundary verification](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/verification-wire-boundary.json) repeats both full backend modes, TypeScript, the 148-assertion schema/envelope suite and production security checks after the truncated-prefix guard.
+- [Before production headers](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/csp-before-production.json), [before development](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/csp-before-development.json), [report-only parser probe](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/csp-report-only-parser-production.json), [final production](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/csp-final-production.json) and [final development](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/csp-final-development.json).
+- [Office eval investigation](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/eval-investigation.json), [first failing CSP capture](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/office-browser-csp.txt), [source-tracing failure](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/office-browser-csp-2.txt) and [strict final Office run](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/office-browser-csp-final.txt).
+- [Static inline-script hash inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/inline-script-inventory.json): 10 generated HTML files, 90 inline script elements in the measured build; hashes are inventory, not an installed allowlist.
+- [Before Awareness reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/reproduction-before-isolated.txt), [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/reproduction-after.txt), [16-test boundary log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/awareness-final.txt).
+- [Security browser/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/security-browser.json), [Office/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/office-browser.json), [session/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/session-browser.json), [offline cache/cold-reload log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/offline-browser-rollout.txt) and [code/ZIP recovery log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/code-browser-rollout.txt).
 - [Ten production collaborators](phase-03b-screenshots/security-ten-collaborators.png), [code](phase-03b-screenshots/security-code.png), [sheet](phase-03b-screenshots/security-sheet.png), [slides](phase-03b-screenshots/security-slides.png), with additional offline/session/Office screenshots in phase-03b-screenshots/.
-- [Baseline preservation](phase-03b-evidence/baseline-preservation.json) and [dependency integrity](phase-03b-evidence/dependency-integrity.json). Individual raw completed audit JSON files are retained alongside them.
+- [Baseline preservation](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/baseline-preservation.json) and [dependency integrity](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/dependency-integrity.json). Individual raw completed audit JSON files are retained alongside them.
 
 The ignored .cache/phase03b directory retains baseline copies, complete original
 logs, failed helper attempts, isolated reproduction traces and the requested full
 binary phase/cumulative patches. Delivered evidence excludes credentials, tickets
 and production configuration.
 
-Phase 03B changes **117 files, +7,440/−51**, including 109 new files and 22 binary screenshots. Cumulative changes from HEAD cover **256 files, +23,475/−611**, including 217 new files and 57 binary artifacts. The tracked-only cumulative diff is **39 files, +1,509/−611**. All 147 baseline files remain; only the eight documented files were intentionally extended, with every earlier report/evidence file unchanged. The index is empty and branch/HEAD unchanged. Full binary patches are `.cache/phase03b/phase03b.patch` and `.cache/phase03b/cumulative.patch`; per-file totals are in `.cache/phase03b/diff-summary.json`. Both patches pass reverse checks against the final working tree.
+Phase 03B changes **117 files, +7,440/âˆ’51**, including 109 new files and 22 binary screenshots. Cumulative changes from HEAD cover **256 files, +23,475/âˆ’611**, including 217 new files and 57 binary artifacts. The tracked-only cumulative diff is **39 files, +1,509/âˆ’611**. All 147 baseline files remain; only the eight documented files were intentionally extended, with every earlier report/evidence file unchanged. The index is empty and branch/HEAD unchanged. Full binary patches are `.cache/phase03b/phase03b.patch` and `.cache/phase03b/cumulative.patch`; per-file totals are in `.cache/phase03b/diff-summary.json`. Both patches pass reverse checks against the final working tree.
 
 No Phase 03C work, commit, push, tag, deployment or production infrastructure change
 was made. AUD-005 remains partially resolved; AUD-006 is resolved within the tested

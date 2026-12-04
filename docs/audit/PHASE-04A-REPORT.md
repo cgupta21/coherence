@@ -1,6 +1,6 @@
-# Phase 04A — Performance, database and collaboration scalability
+﻿# Phase 04A â€” Performance, database and collaboration scalability
 
-Dates: 2–3 December 2026 (Asia/Calcutta). Scope: AUD-012 and AUD-013 only. All workloads use synthetic
+Dates: 2â€“3 December 2026 (Asia/Calcutta). Scope: AUD-012 and AUD-013 only. All workloads use synthetic
 accounts and disposable local PostgreSQL databases. No production Neon connection,
 Vercel/Render load test, remote Git write, tag, deployment or paid service is involved.
 
@@ -10,7 +10,7 @@ Starting branch: `fix/coherence-audit-remediation`. Starting HEAD:
 `5faccd6b0eae87e2847c5e4c5ce7244020275bad`; implementation predecessor:
 `5a6bdcd708398312d1c1b5cb349cfa6d2abd584a`. The working tree was clean. Local main
 and origin/main were both `3c55640dd6480206bf866e9242df34bb58b13d87`.
-The initial inventory hashes all 481 tracked files. Prior Phase 01–03D reports and
+The initial inventory hashes all 481 tracked files. Prior Phase 01â€“03D reports and
 evidence are preserved, as are all dependency locks. Only phase-specific source,
 tests and current collaboration/authentication/testing documentation are changed.
 
@@ -204,44 +204,44 @@ appropriate for the measured local envelope while these limits stay explicit.
 
 ### Environment and reproducibility
 
-Windows 11 Home Single Language 10.0.26300; AMD Ryzen 7 7445HS, 6 cores/12 logical processors; 15.3 GiB physical RAM, about 5.2 GiB free at initial inventory. Bun 1.4.4, Node 26.13.1, npm 11.20.0, PostgreSQL 18.6; browser Chrome 158.0.8127.89. PostgreSQL uses loopback 4649, ordinary durable fsync/synchronous_commit settings and default local shared buffers; complete settings are in [environment evidence](phase-04a-evidence/environment.json). The added browser tests use the production frontend; the original stock browser regression keeps its existing development frontend. No CPU pinning, forced GC in latency workloads or network emulation was used.
+Windows 11 Home Single Language 10.0.26300; AMD Ryzen 7 7445HS, 6 cores/12 logical processors; 15.3 GiB physical RAM, about 5.2 GiB free at initial inventory. Bun 1.4.4, Node 26.13.1, npm 11.20.0, PostgreSQL 18.6; browser Chrome 158.0.8127.89. PostgreSQL uses loopback 4649, ordinary durable fsync/synchronous_commit settings and default local shared buffers; complete settings are in [environment evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/environment.json). The added browser tests use the production frontend; the original stock browser regression keeps its existing development frontend. No CPU pinning, forced GC in latency workloads or network emulation was used.
 
 ### Comparable before/after measurements
 
-All latency values below are milliseconds, pooled across three fresh repetitions × five samples = 15 per workload. p95/p99 at this small sample size equal the largest sample under the declared rank method. Resources/counts are per repetition (five bursts); RSS is the median of three process observations and includes fake client fixtures. All 72 room workloads across the four comparable groups converged and matched independent SQL decoding (six cases × three repetitions × two variants × two delay conditions = 72 room workloads). Raw samples, every run and all initial/intermediate data remain in [benchmark data](phase-04a-evidence/benchmarks.json); [aggregates](phase-04a-evidence/comparison.json) specify the calculations.
+All latency values below are milliseconds, pooled across three fresh repetitions Ã— five samples = 15 per workload. p95/p99 at this small sample size equal the largest sample under the declared rank method. Resources/counts are per repetition (five bursts); RSS is the median of three process observations and includes fake client fixtures. All 72 room workloads across the four comparable groups converged and matched independent SQL decoding (six cases Ã— three repetitions Ã— two variants Ã— two delay conditions = 72 room workloads). Raw samples, every run and all initial/intermediate data remain in [benchmark data](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/benchmarks.json); [aggregates](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/comparison.json) specify the calculations.
 
-| Clients / target size | Sweep median before → after | Sweep p95 before → after | Fence median before → after | Fence p95 before → after |
+| Clients / target size | Sweep median before â†’ after | Sweep p95 before â†’ after | Fence median before â†’ after | Fence p95 before â†’ after |
 | --- | --- | --- | --- | --- |
-| 1 / 10 KiB | 1.52 → 1.74 | 2.14 → 5.69 | 803.46 → 803.74 | 808.76 → 804.85 |
-| 2 / 100 KiB | 2.13 → 1.88 | 5.25 → 5.50 | 805.49 → 805.59 | 836.02 → 832.84 |
-| 5 / 500 KiB | 4.20 → 1.80 | 7.32 → 5.29 | 810.89 → 812.52 | 875.56 → 845.30 |
-| 10 / 1 MiB | 6.44 → 1.69 | 9.13 → 5.79 | 815.99 → 819.15 | 834.17 → 843.37 |
-| 10 / 5 MiB | 5.86 → 1.67 | 9.41 → 6.00 | 876.08 → 885.76 | 892.74 → 919.35 |
-| 20 / 100 KiB | 9.72 → 1.51 | 14.11 → 3.57 | 805.06 → 805.25 | 807.09 → 807.15 |
+| 1 / 10 KiB | 1.52 â†’ 1.74 | 2.14 â†’ 5.69 | 803.46 â†’ 803.74 | 808.76 â†’ 804.85 |
+| 2 / 100 KiB | 2.13 â†’ 1.88 | 5.25 â†’ 5.50 | 805.49 â†’ 805.59 | 836.02 â†’ 832.84 |
+| 5 / 500 KiB | 4.20 â†’ 1.80 | 7.32 â†’ 5.29 | 810.89 â†’ 812.52 | 875.56 â†’ 845.30 |
+| 10 / 1 MiB | 6.44 â†’ 1.69 | 9.13 â†’ 5.79 | 815.99 â†’ 819.15 | 834.17 â†’ 843.37 |
+| 10 / 5 MiB | 5.86 â†’ 1.67 | 9.41 â†’ 6.00 | 876.08 â†’ 885.76 | 892.74 â†’ 919.35 |
+| 20 / 100 KiB | 9.72 â†’ 1.51 | 14.11 â†’ 3.57 | 805.06 â†’ 805.25 | 807.09 â†’ 807.15 |
 
-| Clients / size | DB calls before → after | Wire SQL before → after | Writes before → after | RSS MiB before → after | Burst/fence edits/s before → after | Converged / SQL equal |
+| Clients / size | DB calls before â†’ after | Wire SQL before â†’ after | Writes before â†’ after | RSS MiB before â†’ after | Burst/fence edits/s before â†’ after | Converged / SQL equal |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 / 10 KiB | 21 → 11 | 21 → 26 | 5 → 5 | 46.5 → 46.0 | 1.24 → 1.24 | Yes / Yes |
-| 2 / 100 KiB | 37 → 12 | 37 → 27 | 5 → 5 | 54.0 → 52.3 | 2.48 → 2.47 | Yes / Yes |
-| 5 / 500 KiB | 85 → 15 | 85 → 30 | 5 → 5 | 71.0 → 69.3 | 6.10 → 6.11 | Yes / Yes |
-| 10 / 1 MiB | 165 → 20 | 165 → 35 | 5 → 5 | 96.3 → 90.9 | 12.23 → 12.15 | Yes / Yes |
-| 10 / 5 MiB | 165 → 20 | 165 → 35 | 5 → 5 | 215.6 → 202.7 | 11.39 → 11.28 | Yes / Yes |
-| 20 / 100 KiB | 325 → 30 | 325 → 45 | 5 → 5 | 148.3 → 149.0 | 24.83 → 24.83 | Yes / Yes |
+| 1 / 10 KiB | 21 â†’ 11 | 21 â†’ 26 | 5 â†’ 5 | 46.5 â†’ 46.0 | 1.24 â†’ 1.24 | Yes / Yes |
+| 2 / 100 KiB | 37 â†’ 12 | 37 â†’ 27 | 5 â†’ 5 | 54.0 â†’ 52.3 | 2.48 â†’ 2.47 | Yes / Yes |
+| 5 / 500 KiB | 85 â†’ 15 | 85 â†’ 30 | 5 â†’ 5 | 71.0 â†’ 69.3 | 6.10 â†’ 6.11 | Yes / Yes |
+| 10 / 1 MiB | 165 â†’ 20 | 165 â†’ 35 | 5 â†’ 5 | 96.3 â†’ 90.9 | 12.23 â†’ 12.15 | Yes / Yes |
+| 10 / 5 MiB | 165 â†’ 20 | 165 â†’ 35 | 5 â†’ 5 | 215.6 â†’ 202.7 | 11.39 â†’ 11.28 | Yes / Yes |
+| 20 / 100 KiB | 325 â†’ 30 | 325 â†’ 45 | 5 â†’ 5 | 148.3 â†’ 149.0 | 24.83 â†’ 24.83 | Yes / Yes |
 
-For ten distinct users in one room, authorization SELECTs fall from **30 to 1 per sweep** (96.7%); including BEGIN/SET LOCAL/COMMIT, wire SQL falls from 30 to 4 (86.7%). Five measured bursts use **165 → 20 application calls, 165 → 35 wire statements**, with the same five full-state writes. For twenty users the corresponding totals are 325 → 30 calls and 325 → 45 statements. Duplicate account/document tabs share the read. These totals exclude fixture creation/admission and independent final SQL probes. Activity writes are included in the measured window.
+For ten distinct users in one room, authorization SELECTs fall from **30 to 1 per sweep** (96.7%); including BEGIN/SET LOCAL/COMMIT, wire SQL falls from 30 to 4 (86.7%). Five measured bursts use **165 â†’ 20 application calls, 165 â†’ 35 wire statements**, with the same five full-state writes. For twenty users the corresponding totals are 325 â†’ 30 calls and 325 â†’ 45 statements. Duplicate account/document tabs share the read. These totals exclude fixture creation/admission and independent final SQL probes. Activity writes are included in the measured window.
 
-Single-client overhead regresses: 21 → 26 wire statements, sweep median 1.52 → 1.74 ms and p95 2.14 → 5.69 ms. The transaction/deadline cost is retained for bounded failure behavior. Ten-client/5 MiB fence median is 876.08 → 885.76 ms (+1.1%) and p95 892.74 → 919.35 ms (+3.0%); throughput falls slightly. Full-state rich-document saving was not made faster. Memory ranges vary widely with GC (especially after the 5 MiB fixture), so median RSS differences are not presented as leak fixes.
+Single-client overhead regresses: 21 â†’ 26 wire statements, sweep median 1.52 â†’ 1.74 ms and p95 2.14 â†’ 5.69 ms. The transaction/deadline cost is retained for bounded failure behavior. Ten-client/5 MiB fence median is 876.08 â†’ 885.76 ms (+1.1%) and p95 892.74 â†’ 919.35 ms (+3.0%); throughput falls slightly. Full-state rich-document saving was not made faster. Memory ranges vary widely with GC (especially after the 5 MiB fixture), so median RSS differences are not presented as leak fixes.
 
 With the identical 25 ms read shim, sweep medians are:
 
-| Clients / size | Before | After | p95 before → after |
+| Clients / size | Before | After | p95 before â†’ after |
 | --- | --- | --- | --- |
-| 1 / 10 KiB | 81.27 | 28.57 | 82.26 → 31.36 |
-| 2 / 100 KiB | 161.26 | 27.79 | 164.93 → 35.14 |
-| 5 / 500 KiB | 401.08 | 28.14 | 405.24 → 31.90 |
-| 10 / 1 MiB | 797.78 | 28.01 | 808.79 → 32.06 |
-| 10 / 5 MiB | 799.17 | 27.91 | 808.88 → 30.68 |
-| 20 / 100 KiB | 1595.93 | 27.76 | 1604.44 → 30.93 |
+| 1 / 10 KiB | 81.27 | 28.57 | 82.26 â†’ 31.36 |
+| 2 / 100 KiB | 161.26 | 27.79 | 164.93 â†’ 35.14 |
+| 5 / 500 KiB | 401.08 | 28.14 | 405.24 â†’ 31.90 |
+| 10 / 1 MiB | 797.78 | 28.01 | 808.79 â†’ 32.06 |
+| 10 / 5 MiB | 799.17 | 27.91 | 808.88 â†’ 30.68 |
+| 20 / 100 KiB | 1595.93 | 27.76 | 1604.44 â†’ 30.93 |
 
 ### Persistence and preview cost
 
@@ -279,9 +279,9 @@ The final source completed the 900-second active budget: **168 ten-author cycles
 | ack | 168 | 1318.00 | 1731.00 | 1868.00 | 2034.00 |
 | sql | 168 | 1327.00 | 1748.00 | 1887.00 | 2060.00 |
 
-These end-to-end figures include ten real editor operations, browser scheduling and automation polling. They are not pure network/server latency. Lifecycle assertions included account logout/login, short-JWT expiry with rejected remote edits and retained local draft, explicit reauthentication/IndexedDB recovery, forced-offline edits, presence changes, repeated creation/opening/switching/closing, code-file renames, snapshots, abrupt backend restart after acknowledged writes and ten downtime drafts. The full checkpoint list is in [soak evidence](phase-04a-evidence/browser-soak.json). Awareness identity/schema/rate enforcement is separately exercised by the full production security-browser command.
+These end-to-end figures include ten real editor operations, browser scheduling and automation polling. They are not pure network/server latency. Lifecycle assertions included account logout/login, short-JWT expiry with rejected remote edits and retained local draft, explicit reauthentication/IndexedDB recovery, forced-offline edits, presence changes, repeated creation/opening/switching/closing, code-file renames, snapshots, abrupt backend restart after acknowledged writes and ten downtime drafts. The full checkpoint list is in [soak evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/browser-soak.json). Awareness identity/schema/rate enforcement is separately exercised by the full production security-browser command.
 
-The earlier completed 15-minute run before the additional lifecycle fix also retained all 1,679 markers across 164 cycles; it is preserved as [pre-lifecycle soak evidence](phase-04a-evidence/browser-soak-before-lifecycle.json), not substituted for the final source run. The first preliminary soak was intentionally stopped at 33 cycles before the database deadline implementation was finalized.
+The earlier completed 15-minute run before the additional lifecycle fix also retained all 1,679 markers across 164 cycles; it is preserved as [pre-lifecycle soak evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/browser-soak-before-lifecycle.json), not substituted for the final source run. The first preliminary soak was intentionally stopped at 33 cycles before the database deadline implementation was finalized.
 
 ### Memory, pools and cleanup
 
@@ -289,8 +289,8 @@ Server epochs are separated at the intentional restart. Values below are measure
 
 | Epoch | Snapshots | Server RSS MiB | Server heap MiB | Ten-page JS heap MiB | Largest event-loop delay ms | Largest sampled pool wait |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 10 | 61.5–69.8 | 6.8–11.1 | 142.5–218.0 | 694.04 | 0 |
-| 2 | 19 | 36.2–68.6 | 5.3–12.9 | 155.3–296.7 | 1046.89 | 0 |
+| 1 | 10 | 61.5â€“69.8 | 6.8â€“11.1 | 142.5â€“218.0 | 694.04 | 0 |
+| 2 | 19 | 36.2â€“68.6 | 5.3â€“12.9 | 155.3â€“296.7 | 1046.89 | 0 |
 
 The maximum observed event-loop delays include startup, instrumentation and lifecycle operations. Their precise cause was not isolated; they remain latency limitations rather than evidence of a memory leak. Pool snapshots can miss transient waits. `maxActiveQueries` counts application operations, including pool waiters, and must not be read as simultaneous PostgreSQL executions beyond the configured pool. Counter totals before the restart are lower bounds because the last snapshot precedes it; do not sum them into an exact whole-soak query total. Periodic authorization queries remain one per nonempty batch, with no failed sweep/overrun in the sustained run.
 
@@ -307,7 +307,7 @@ The final bounded-retirement probe remembers 200 instances of each type. **10 de
 | 5 | 113.2 | 15993 | 5540 | 10 |
 | 10 | 122.4 | 16083 | 5540 | 10 |
 
-Overall browser heap still drifts across this churn fixture, even after forced GC. The remaining UI/native/cache growth has not been fully attributed or eliminated. Stable listener counts and bounded retired collaboration objects do not establish a leak-free whole application. This limitation remains explicit under AUD-013; production memory limits and long-term behavior require further investigation. Raw heap snapshots remain ignored; [sanitized memory evidence](phase-04a-evidence/browser-memory.json) and [failed diagnostics/retainer paths](phase-04a-evidence/memory-diagnostics.json) retain the measured facts.
+Overall browser heap still drifts across this churn fixture, even after forced GC. The remaining UI/native/cache growth has not been fully attributed or eliminated. Stable listener counts and bounded retired collaboration objects do not establish a leak-free whole application. This limitation remains explicit under AUD-013; production memory limits and long-term behavior require further investigation. Raw heap snapshots remain ignored; [sanitized memory evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/browser-memory.json) and [failed diagnostics/retainer paths](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/memory-diagnostics.json) retain the measured facts.
 
 ### Database failure probes
 
@@ -326,7 +326,7 @@ The additional physical-disconnect probe terminated exactly one active authoriza
 
 The final 24-command workflow passed on the lifecycle-fixed source. Embedded backend: **288 passed, 11 intentionally skipped PostgreSQL-only entries, 0 failed**. Real PostgreSQL backend: **298 passed, 0 skipped, 0 failed**. All types, production build, lint, twelve client suite commands and six real-browser commands passed; the JSON preserves exact counts where programs enumerate them and does not invent assertion totals for other programs. Fresh databases were dropped by the controller. The infrastructure suite deliberately launches failed child fixtures; all four outer tests passed, and those expected nested failure markers are not hidden phase regressions.
 
-Exact workflow: `node scripts/verify.mjs full` at the repository root with explicit loopback `PG_TEST_URL`. Its 24 planned commands and every exit/timing/skip are in [verification evidence](phase-04a-evidence/verification.json). Additional focused checks included `bun --no-env-file test test/performance-regression.test.ts test/session-expiry.test.ts test/saver.test.ts --timeout 20000` (38 passed, 148 expects), `ws-auth.test.ts` (18 passed, 73 expects), standalone native deadline/disconnect/retirement/stall probes, 12 comparable micro repetitions, final real-wire cases, a fresh 15-minute soak and the bounded-retirement probe.
+Exact workflow: `node scripts/verify.mjs full` at the repository root with explicit loopback `PG_TEST_URL`. Its 24 planned commands and every exit/timing/skip are in [verification evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04a-evidence/verification.json). Additional focused checks included `bun --no-env-file test test/performance-regression.test.ts test/session-expiry.test.ts test/saver.test.ts --timeout 20000` (38 passed, 148 expects), `ws-auth.test.ts` (18 passed, 73 expects), standalone native deadline/disconnect/retirement/stall probes, 12 comparable micro repetitions, final real-wire cases, a fresh 15-minute soak and the bounded-retirement probe.
 
 Dependency checks were rerun after the final soak: `bun --no-env-file audit --json` in client/server, and `npm audit --json` in client (using the installed npm CLI through Node on Windows). **All three completed successfully with zero managed-graph findings.** Manifests/locks are unchanged. Vendored UUID/ws and existing CSP limitations remain; these scans do not approve security exceptions.
 
@@ -346,7 +346,7 @@ Unexecuted scope: production/hosted CI or load, other OS/hardware, 20 real-brows
 
 ### Supported local envelope and disposition
 
-Use the sustained rich-document observation (roughly 100–150 KiB encoded through growth, ten real browsers, ten-author bursts per nominal five seconds for 15 minutes) as the conservative measured browser envelope. It is not a hard product quota or production capacity guarantee. Server-function and real-wire tests additionally cover ten collaborators near 5 MiB for five bursts, and exploratory twenty protocol clients near 100 KiB. They do not establish ten 5 MiB rendered browsers or twenty-user browser support. Keep headroom below the one-frame ceiling and retain exports/drafts through recovery.
+Use the sustained rich-document observation (roughly 100â€“150 KiB encoded through growth, ten real browsers, ten-author bursts per nominal five seconds for 15 minutes) as the conservative measured browser envelope. It is not a hard product quota or production capacity guarantee. Server-function and real-wire tests additionally cover ten collaborators near 5 MiB for five bursts, and exploratory twenty protocol clients near 100 KiB. They do not establish ten 5 MiB rendered browsers or twenty-user browser support. Keep headroom below the one-frame ceiling and retain exports/drafts through recovery.
 
 **AUD-012: resolved locally within the measured failure policy.** Single-flight was already present; batching reduces redundant reads, native SQL/client deadlines bound normal queries, explicit retirement handles a non-cooperative read, expiry remains independent and recovery is verified. Production deployment/supervision remains unverified.
 
