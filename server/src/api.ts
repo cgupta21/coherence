@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { db, now, uid } from "./db";
 import {
   checkPassword,
@@ -333,7 +334,8 @@ async function createDocument(
 }
 
 // ---------- router ----------
-type Ctx = { req: Request; url: URL; params: string[]; user: UserRow | null; session: Session | null; body: any };
+type ApiSession = Session & { credentialBinding: string };
+type Ctx = { req: Request; url: URL; params: string[]; user: UserRow | null; session: ApiSession | null; body: any };
 type Handler = (c: Ctx) => unknown | Promise<unknown>;
 interface RouteOpts {
   /** body is not JSON (file upload): the handler reads req itself */
@@ -351,6 +353,10 @@ const mutations = new Set<Promise<void>>();
 let accountDeletion = false;
 let deletionEpoch = 0;
 const DELETE_ACCOUNT = "/api/me/delete-account";
+const DELETE_ACCOUNT_CHALLENGE = DELETE_ACCOUNT + "/challenge";
+const DELETION_CHALLENGE_TTL_MS = 2 * 60_000;
+// Only the active backend issues/consumes these challenges. A restart invalidates them.
+const deletionChallenges = new Map<string, { userId: string; challenge: string; expiresAt: number }>();
 
 async function runMutation(epoch: number, work: () => unknown | Promise<unknown>) {
   if (accountDeletion || epoch !== deletionEpoch) throw new HttpError(503, "Account cleanup in progress. Try again shortly.");
@@ -557,7 +563,7 @@ route("GET", "/api/auth/google/callback", false, async ({ req, url }) => {
     throw e;
   }
 
-  const token = createToken(user.id, user.token_version, undefined, true);
+  const token = createToken(user.id, user.token_version);
 
   const headers = new Headers();
   headers.set("Location", `${clientOrigin}/app`);
@@ -675,7 +681,7 @@ route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
     throw e;
   }
 
-  const token = createToken(user.id, user.token_version, undefined, true);
+  const token = createToken(user.id, user.token_version);
 
   const headers = new Headers();
   headers.set("Location", `${clientOrigin}/app`);
@@ -687,27 +693,32 @@ route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
 
 route("GET", "/api/me", true, (c) => ({ user: needUser(c) }));
 
+route("POST", DELETE_ACCOUNT_CHALLENGE, true, ({ user, session, body }) => {
+  const { userId, credentialBinding, expiresAt } = session!;
+  if (body?.email !== user!.email) throw bad("Confirm deletion for the account shown in the dialog");
+  const issuedAt = now();
+  for (const [key, entry] of deletionChallenges) {
+    if (entry.expiresAt <= issuedAt) deletionChallenges.delete(key);
+  }
+  const challenge = randomBytes(32).toString("base64url");
+  deletionChallenges.set(credentialBinding, {
+    userId, challenge, expiresAt: Math.min(issuedAt + DELETION_CHALLENGE_TTL_MS, expiresAt),
+  });
+  return { challenge };
+});
+
 route("POST", DELETE_ACCOUNT, true, async ({ user, session, body }) => {
   if (body?.confirmation !== "DELETE" || body.email !== user!.email) {
     throw bad("Confirm deletion for the account shown in the dialog");
   }
-  const id = session!.userId;
-  const recentProviderSignIn = () => {
-    const age = now() - (session!.oauthAt ?? 0);
-    return age >= 0 && age < 5 * 60_000;
-  };
-  const password = body.password;
-  const usePassword = typeof password === "string" && password.length > 0;
-  if (usePassword) {
-    const credentials = await db.get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [id]);
-    if (password.length > 1024 || !credentials?.password_hash || credentials.password_hash.startsWith("oauth:") ||
-        !await checkPassword(password, credentials.password_hash)) {
-      throw new HttpError(403, "Incorrect password");
-    }
-  } else if (!recentProviderSignIn()) {
-    throw new HttpError(403, "Sign in again with Google or GitHub, then return here within five minutes");
+  const { userId: id, credentialBinding, tokenVersion } = session!;
+  const entry = deletionChallenges.get(credentialBinding);
+  if (!entry || entry.userId !== id || entry.expiresAt <= now() || entry.challenge !== body.challenge) {
+    throw new HttpError(409, "Deletion confirmation is invalid or expired. Confirm again to retry.");
   }
   if (accountDeletion) throw new HttpError(503, "Account cleanup in progress. Try again shortly.");
+  // Accept once, before the first await, including when the deletion transaction later rolls back.
+  deletionChallenges.delete(credentialBinding);
   accountDeletion = true;
   deletionEpoch++;
   let unfence: ReturnType<typeof fenceAccountSockets> | undefined;
@@ -719,8 +730,9 @@ route("POST", DELETE_ACCOUNT, true, async ({ user, session, body }) => {
     await db.transaction(async query => {
       const [account] = await query<{ token_version: number | string }>(
         "SELECT token_version FROM users WHERE id = $1 FOR UPDATE", [id]);
-      if (!account || Number(account.token_version) !== session!.tokenVersion || !sessionFresh(session!) ||
-          (!usePassword && !recentProviderSignIn())) throw new HttpError(401, "Please sign in again");
+      if (!account || Number(account.token_version) !== tokenVersion || !sessionFresh(session!)) {
+        throw new HttpError(401, "Please sign in again");
+      }
       await query("DELETE FROM activity WHERE user_id = $1", [id]);
       await query("UPDATE chat_messages SET mentions = mentions - $1::text WHERE mentions ? $1::text AND user_id <> $1", [id]);
       await query(`UPDATE documents d SET media_bytes = (
@@ -1663,7 +1675,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
       if (!m) continue;
 
       let user: UserRow | null = null;
-      let session: Session | null = null;
+      let session: ApiSession | null = null;
       if (r.auth) {
         const header = req.headers.get("authorization") ?? "";
         const bearer = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -1677,7 +1689,9 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
         if (!user || !verifyTokenVersion(user, tokenPayload.tokenVersion) || tokenPayload.expiresAt === null || !sessionFresh({ expiresAt: tokenPayload.expiresAt })) {
           throw new HttpError(401, "Please sign in again");
         }
-        session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt, oauthAt: tokenPayload.oauthAt };
+        // Hash the signed input so alternate encodings of the signature cannot change the binding.
+        const credentialBinding = createHash("sha256").update(tokenToVerify!.split(".", 2).join(".")).digest("hex");
+        session = { userId: user.id, tokenVersion: tokenPayload.tokenVersion!, expiresAt: tokenPayload.expiresAt, credentialBinding };
       }
 
       // --- Origin/Referer CSRF protection for state-changing methods ---
@@ -1690,10 +1704,10 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
 
       // --- Rate limiting for sensitive unauthenticated/authenticated routes ---
       const path = url.pathname;
-      if (path === DELETE_ACCOUNT) {
+      if (path === DELETE_ACCOUNT || path === DELETE_ACCOUNT_CHALLENGE) {
         if (req.headers.get("origin") !== ORIGIN) throw new HttpError(403, "Cross-origin request not allowed");
-        if (!checkRateLimit("account-deletion-user", session!.userId, 5).allowed ||
-            !checkRateLimit("account-deletion-ip", ip, 15).allowed) {
+        if (!checkRateLimit(path + ":user", session!.userId, 5).allowed ||
+            !checkRateLimit(path + ":ip", ip, 15).allowed) {
           throw new HttpError(429, "Too many deletion attempts. Try again shortly.");
         }
       }

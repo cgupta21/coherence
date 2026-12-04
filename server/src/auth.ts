@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db } from "./db";
 import { resolveJwtSecret } from "./secret";
@@ -18,17 +18,16 @@ const b64url = (buf: Buffer | string) =>
 const sign = (data: string) =>
   createHmac("sha256", SECRET).update(data).digest();
 
-export function createToken(userId: string, tokenVersion: number, ttlSeconds = 60 * 60 * 24 * 7, oauth = false) {
+export function createToken(userId: string, tokenVersion: number, ttlSeconds = 60 * 60 * 24 * 7) {
   const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = b64url(
-    JSON.stringify({ sub: userId, tv: tokenVersion, exp: Math.floor(Date.now() / 1000) + ttlSeconds,
-      ...(oauth ? { oauth: Math.floor(Date.now() / 1000) } : {}) })
+    JSON.stringify({ sub: userId, tv: tokenVersion, exp: Math.floor(Date.now() / 1000) + ttlSeconds, jti: randomUUID() })
   );
   const sig = b64url(sign(`${header}.${payload}`));
   return `${header}.${payload}.${sig}`;
 }
 
-export function verifyToken(token: string | null | undefined): { userId: string | null; tokenVersion: number | null; expiresAt: number | null; oauthAt?: number } {
+export function verifyToken(token: string | null | undefined): { userId: string | null; tokenVersion: number | null; expiresAt: number | null } {
   if (!token) return { userId: null, tokenVersion: null, expiresAt: null };
   const parts = token.split(".");
   if (parts.length !== 3) return { userId: null, tokenVersion: null, expiresAt: null };
@@ -48,7 +47,6 @@ export function verifyToken(token: string | null | undefined): { userId: string 
       userId: typeof payload.sub === "string" ? payload.sub : null,
       tokenVersion: Number.isSafeInteger(payload.tv) && payload.tv >= 0 ? payload.tv : null,
       expiresAt: payload.exp * 1000,
-      ...(Number.isSafeInteger(payload.oauth) ? { oauthAt: payload.oauth * 1000 } : {}),
     };
   } catch {
     return { userId: null, tokenVersion: null, expiresAt: null };

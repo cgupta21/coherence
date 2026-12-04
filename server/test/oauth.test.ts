@@ -126,6 +126,35 @@ let ghSeq = 7000;
 const ghid = () => ++ghSeq;
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 
+describe("Session-only account deletion", () => {
+  for (const provider of ["google", "github"] as const) {
+    test(`${provider}: its normal OAuth session can delete without a provider callback or password`, async () => {
+      const email = `delete-${provider}-${uniq()}@example.test`;
+      const identity: Scenario = provider === "google"
+        ? { google: { sub: uniq(), email, email_verified: true, name: "Google deletion test" } }
+        : { github: { user: { id: ghid(), login: "deletion-test" }, emails: [{ email, primary: true, verified: true }] } };
+      const signIn = await flow(provider, identity);
+      expect(signIn.ok).toBe(true);
+      const { user } = await me(signIn.sessionCookie!);
+      expect(user.provider).toBe(provider);
+      const headers = { Origin: CLIENT, Cookie: signIn.sessionCookie!, "Content-Type": "application/json" };
+      const endpoint = BASE + "/api/me/delete-account";
+      const issued = await fetch(endpoint + "/challenge", { method: "POST", headers, body: JSON.stringify({ email }) });
+      expect(issued.status).toBe(200);
+      const { challenge } = await issued.json() as { challenge: string };
+      const deleted = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ email, confirmation: "DELETE", challenge }) });
+      expect(deleted.status).toBe(200);
+      expect((await fetch(BASE + "/api/me", { headers })).status).toBe(401);
+
+      const newSignIn = await flow(provider, identity);
+      expect(newSignIn.ok).toBe(true);
+      const newAccount = await me(newSignIn.sessionCookie!);
+      expect(newAccount.user.email).toBe(email);
+      expect(newAccount.user.id).not.toBe(user.id);
+    });
+  }
+});
+
 describe("OAuth state cookie (both providers)", () => {
   for (const provider of ["google", "github"] as const) {
     const sc: Scenario =

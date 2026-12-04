@@ -2,12 +2,23 @@
 
 ## Account deletion
 
-Profile & Settings → Danger Zone requires the current password, or a provider
-sign-in completed within five minutes, and the exact confirmation `DELETE`.
-A provider may reuse the user's existing Google or GitHub session. The API
-requires the configured Origin, limits attempts per account and IP, and
-selects the account from the verified session. The dialog email protects
-against an unnoticed account switch.
+Profile & Settings → Danger Zone requires a valid session and the exact
+confirmation `DELETE`. Email/password, Google and GitHub users follow the
+same steps. The client requests a challenge on submit and immediately sends
+it with the confirmation. The server binds the challenge to the account and
+the signed session credential. It expires after two minutes or when the
+session expires, whichever comes first. A replacement challenge or backend
+restart invalidates outstanding challenges for the affected session. The
+server consumes an accepted challenge before deletion starts, including
+when the transaction later rolls back. Both requests require the configured
+Origin and are rate-limited per account and IP. The server selects the account
+from the verified session and checks the email displayed in the dialog.
+
+Session-only authorization removes the separate password or provider check.
+A person who controls a valid session, including a stolen session or an
+unattended signed-in browser, can request a fresh challenge and delete that
+account. The challenge prevents replay of a prior confirmation and provides
+no additional proof of identity.
 
 The single active backend drains admitted mutations and fences writes from
 the deleting account and to its owned rooms. PostgreSQL or PGlite removes the
@@ -25,6 +36,9 @@ Startup applies the additive `erased_document_ids` table automatically. It
 stores document IDs alone. The backend role needs permission to create the
 table and write to it. The deletion endpoint becomes available when the
 backend starts, even before the frontend is updated. Deploy the backend first.
+Account deletion requires matching frontend and backend versions for the
+challenge flow. The previously deployed dialog cannot delete against the
+new backend, and the new dialog cannot request a challenge from the old one.
 Keep the table when rolling back the frontend. After a deletion, roll back
 the backend only to a revision that enforces retired IDs. The initiating browser clears account-scoped drafts and sign-in
 state, and retries blocked cleanup on reload. Offline copies on other

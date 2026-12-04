@@ -54,7 +54,7 @@ async function main() {
     for (const page of [a, b]) {
       await page.goto(app + "/app");
       await page.getByRole("heading", { name: "Deletion collaboration fixture", exact: true }).click();
-      await expect(page.locator(".tiptap")).toBeVisible();
+      await expect(page.locator(".tiptap")).toBeEditable({ timeout: 15000 });
     }
     await Promise.all([a.locator(".tiptap").focus(), b.locator(".tiptap").focus()]);
     await Promise.all([a.keyboard.insertText("Owner draft"), b.keyboard.insertText("Peer draft")]);
@@ -78,6 +78,8 @@ async function main() {
     await expect(dialog.getByRole("heading")).toHaveText("Permanently delete your account?");
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await expect(dialog.getByRole("button", { name: "Delete account permanently" })).toBeDisabled();
+    await expect(dialog.getByLabel("Current password")).toHaveCount(0);
+    await expect(dialog.getByRole("link", { name: "Sign in again" })).toHaveCount(0);
     assert.ok(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth));
     await page.screenshot({ path: resolve(output, "delete-account-dark-mobile.png") });
     await page.keyboard.press("Escape");
@@ -87,13 +89,16 @@ async function main() {
     await page.getByRole("button", { name: "Light theme" }).click();
     await page.getByRole("button", { name: "Delete Account", exact: true }).click();
     await page.screenshot({ path: resolve(output, "delete-account-light-desktop.png") });
-    await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
-    await dialog.getByLabel("Current password").fill("incorrect");
-    await dialog.getByRole("button", { name: "Delete account permanently" }).click();
-    await expect(dialog.getByRole("alert")).toContainText("Incorrect password");
-    await dialog.getByLabel("Current password").fill(password);
+    const confirmation = dialog.getByLabel("Type DELETE to confirm");
+    const submit = dialog.getByRole("button", { name: "Delete account permanently" });
+    await confirmation.fill("delete");
+    await expect(submit).toBeDisabled();
+    await confirmation.fill("DELETE");
+    await expect(submit).toBeEnabled();
+    const challenge = page.waitForResponse(response => response.url().endsWith("/api/me/delete-account/challenge") && response.request().method() === "POST");
     await Promise.all([b.keyboard.insertText(" Last in-flight edit"),
-      dialog.getByRole("button", { name: "Delete account permanently" }).click()]);
+      submit.click()]);
+    assert.equal((await challenge).status(), 200);
     await expect(page.getByRole("status").filter({ hasText: "Your account was deleted." })).toBeVisible({ timeout: 15000 });
     const local = await page.evaluate(async ({ id }) => ({
       databases: (await indexedDB.databases()).filter(db => db.name?.startsWith("coherence-account-v2:" + id + ":")).length,
@@ -106,7 +111,7 @@ async function main() {
     assert.equal((await peer.request.get(app + "/api/docs/" + doc.id)).status(), 404);
     assert.equal((await peer.request.post(app + "/api/docs", { headers, data: { id: doc.id } })).status(), 409);
     assert.equal((await peer.request.get(app + "/api/me")).status(), 200);
-    console.log("PASS responsive dark/light confirmation, wrong password, live edit convergence, active WebSocket revocation, offline reconnect, local cleanup and id retirement");
+    console.log("PASS responsive dark/light session-only confirmation, challenge issuance, live edit convergence, active WebSocket revocation, offline reconnect, local cleanup and id retirement");
   } finally { await browser.close(); }
 }
 

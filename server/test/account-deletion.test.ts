@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 
 // Opt in only to an explicitly named disposable database.
 const connection = process.env.ACCOUNT_DELETION_TEST_DATABASE;
@@ -10,10 +10,13 @@ if (connection) {
   process.env.TEST_DATABASE_URL = connection;
 }
 const { db } = await import("../src/db");
-const { handleApi, ORIGIN } = await import("../src/api");
-const { createToken, parseCookies } = await import("../src/auth");
+const { handleApi, ORIGIN, resetRateLimitsForTesting } = await import("../src/api");
+const { createToken, rotateTokenVersion } = await import("../src/auth");
 const password = "synthetic-pass-321";
 const endpoint = "/api/me/delete-account";
+const challengeEndpoint = endpoint + "/challenge";
+
+beforeEach(resetRateLimitsForTesting);
 
 function call(path: string, method: string, body?: object, cookie?: string, origin = ORIGIN) {
   const url = new URL(path, ORIGIN);
@@ -35,17 +38,32 @@ async function createDoc(cookie: string) {
   return (await response.json() as { doc: { id: string } }).doc.id;
 }
 
-test("requires signed identity, exact origin, confirmation and reauthentication, with rate limiting", async () => {
+async function deletionBody(account: { email: string; cookie: string }) {
+  const response = await call(challengeEndpoint, "POST", { email: account.email }, account.cookie);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const { challenge } = await response.json() as { challenge: string };
+  expect(challenge).toMatch(/^[a-zA-Z0-9_-]{43}$/);
+  return { email: account.email, confirmation: "DELETE", challenge };
+}
+
+test("requires a signed session, exact origin and confirmation; rate limits both endpoints", async () => {
   const account = await signup("invalid-attempts");
-  const body = { email: account.email, confirmation: "DELETE", password };
-  expect((await call(endpoint, "POST", body)).status).toBe(401);
-  expect((await call(endpoint, "POST", body, account.cookie, "https://foreign.example")).status).toBe(403);
-  expect((await call(endpoint, "POST", { ...body, confirmation: "wrong" }, account.cookie)).status).toBe(400);
+  for (const path of [challengeEndpoint, endpoint]) {
+    expect((await call(path, "POST", {})).status).toBe(401);
+    expect((await call(path, "POST", {}, account.cookie, "https://foreign.example")).status).toBe(403);
+    expect((await call(path, "POST", {}, account.cookie, "")).status).toBe(403);
+  }
+  expect((await call(challengeEndpoint, "POST", { email: "someone-else@example.test" }, account.cookie)).status).toBe(400);
+  const body = await deletionBody(account);
+  expect((await call(endpoint, "POST", { ...body, confirmation: "delete" }, account.cookie)).status).toBe(400);
   expect((await call(endpoint, "POST", { ...body, email: "someone-else@example.test" }, account.cookie)).status).toBe(400);
-  expect((await call(endpoint, "POST", { ...body, password: "" }, account.cookie)).status).toBe(403);
-  expect((await call(endpoint, "POST", { ...body, password: "incorrect" }, account.cookie)).status).toBe(403);
-  expect((await call(endpoint, "POST", { ...body, password: "incorrect" }, account.cookie)).status).toBe(403);
+  for (let i = 0; i < 3; i++) {
+    expect((await call(endpoint, "POST", { ...body, challenge: "invalid" }, account.cookie)).status).toBe(409);
+    await deletionBody(account);
+  }
   expect((await call(endpoint, "POST", body, account.cookie)).status).toBe(429);
+  expect((await call(challengeEndpoint, "POST", { email: account.email }, account.cookie)).status).toBe(429);
   expect(await db.get("SELECT id FROM users WHERE id = $1", [account.id])).not.toBeNull();
 });
 
@@ -65,7 +83,11 @@ test("deletes owned data, revokes the session and retires document ids while pre
   await db.run("INSERT INTO chat_messages (id,doc_id,user_id,text,created_at,mentions) VALUES ('keep',$1,$2,'Keep this',0,$3::jsonb),('remove',$1,$4,'Remove this',0,'[]')",
     [shared, other.id, JSON.stringify([account.id]), account.id]);
   await db.run("INSERT INTO activity (doc_id,user_id,action,created_at) VALUES ($1,$2,'erase-owner edited',0)", [shared, account.id]);
-  const response = await call(endpoint, "POST", { email: account.email, confirmation: "DELETE", password, userId: other.id }, account.cookie);
+  const login = await call("/api/auth/login", "POST", { email: account.email, password });
+  expect(login.status).toBe(200);
+  const cookie = login.headers.get("set-cookie")!.split(";")[0];
+  const body = await deletionBody({ ...account, cookie });
+  const response = await call(endpoint, "POST", { ...body, userId: other.id }, cookie);
   expect(response.status).toBe(200);
   expect(response.headers.getSetCookie()).toHaveLength(2);
   expect(await db.get("SELECT id FROM users WHERE id = $1", [account.id])).toBeNull();
@@ -80,6 +102,8 @@ test("deletes owned data, revokes the session and retires document ids while pre
   expect(await db.get("SELECT id FROM chat_messages WHERE id = 'remove'")).toBeNull();
   expect((await call("/api/docs/" + shared, "GET", undefined, other.cookie)).status).toBe(200);
   expect((await call("/api/me", "GET", undefined, account.cookie)).status).toBe(401);
+  expect((await call(endpoint, "POST", body, cookie)).status).toBe(401);
+  expect((await call("/api/auth/login", "POST", { email: account.email, password })).status).toBe(401);
   expect((await call("/api/docs", "POST", { id: owned }, other.cookie)).status).toBe(409);
 });
 
@@ -91,26 +115,62 @@ test("rolls back cleanup when the final user delete fails", async () => {
     CREATE TRIGGER reject_deletion_test BEFORE DELETE ON users FOR EACH ROW
     WHEN (OLD.email = 'rollback@example.test') EXECUTE FUNCTION failure_for_deletion_test();`);
   try {
-    expect((await call(endpoint, "POST", { email: account.email, confirmation: "DELETE", password }, account.cookie)).status).toBe(500);
+    const body = await deletionBody(account);
+    const attempts = await Promise.all([
+      call(endpoint, "POST", body, account.cookie),
+      call(endpoint, "POST", body, account.cookie),
+    ]);
+    expect(attempts.map(r => r.status).sort()).toEqual([409, 500]);
+    expect((await call(endpoint, "POST", body, account.cookie)).status).toBe(409);
     expect(await db.get("SELECT id FROM documents WHERE id = $1", [id])).not.toBeNull();
     expect(await db.get("SELECT id FROM erased_document_ids WHERE id = $1", [id])).toBeNull();
     expect(await db.get("SELECT id FROM activity WHERE doc_id = $1", [id])).not.toBeNull();
     expect((await call("/api/me", "GET", undefined, account.cookie)).status).toBe(200);
   } finally { await db.exec("DROP TRIGGER reject_deletion_test ON users; DROP FUNCTION failure_for_deletion_test()"); }
+  const fresh = await deletionBody(account);
+  expect((await call(endpoint, "POST", fresh, account.cookie)).status).toBe(200);
+  expect(await db.get("SELECT id FROM documents WHERE id = $1", [id])).toBeNull();
 });
 
-test("only recent provider sign-ins can delete without a password", async () => {
-  const account = await signup("provider-confirmation");
-  await db.run("UPDATE users SET provider = 'google' WHERE id = $1", [account.id]);
-  const base = parseCookies(account.cookie).coherence_token;
-  expect(base).toBeTruthy();
+test("a challenge is bound to its account and individual session and can be replaced", async () => {
+  const account = await signup("bound-owner");
+  const other = await signup("bound-other");
+  account.cookie = "coherence_token=" + createToken(account.id, 0);
+  const anotherSession = "coherence_token=" + createToken(account.id, 0);
+  expect(anotherSession).not.toBe(account.cookie);
+  const first = await deletionBody(account);
+  expect((await call(endpoint, "POST", first, anotherSession)).status).toBe(409);
+  expect((await call(endpoint, "POST", { ...first, email: other.email }, other.cookie)).status).toBe(409);
+  const current = await deletionBody(account);
+  expect((await call(endpoint, "POST", first, account.cookie)).status).toBe(409);
+  expect((await call(endpoint, "POST", current, account.cookie)).status).toBe(200);
+  expect(await db.get("SELECT id FROM users WHERE id = $1", [other.id])).not.toBeNull();
+});
+
+test("an expired challenge is rejected while its session remains valid", async () => {
+  const account = await signup("expired-challenge");
+  const body = await deletionBody(account);
   const realNow = Date.now;
-  let expired: string;
   try {
-    Date.now = () => realNow() - 6 * 60_000;
-    expired = createToken(account.id, 0, undefined, true);
+    Date.now = () => realNow() + 2 * 60_000;
+    expect((await call(endpoint, "POST", body, account.cookie)).status).toBe(409);
+    expect((await call("/api/me", "GET", undefined, account.cookie)).status).toBe(200);
   } finally { Date.now = realNow; }
-  const body = { email: account.email, confirmation: "DELETE" };
-  expect((await call(endpoint, "POST", body, "coherence_token=" + expired)).status).toBe(403);
-  expect((await call(endpoint, "POST", body, "coherence_token=" + createToken(account.id, 0, undefined, true))).status).toBe(200);
+});
+
+test("expired and revoked sessions cannot issue or use challenges", async () => {
+  const account = await signup("expired-and-revoked");
+  const expiring = { ...account, cookie: "coherence_token=" + createToken(account.id, 0, 5) };
+  const body = await deletionBody(expiring);
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 5_000;
+    expect((await call(endpoint, "POST", body, expiring.cookie)).status).toBe(401);
+    expect((await call(challengeEndpoint, "POST", body, expiring.cookie)).status).toBe(401);
+  } finally { Date.now = realNow; }
+  const pending = await deletionBody(account);
+  await rotateTokenVersion(account.id);
+  expect((await call(endpoint, "POST", pending, account.cookie)).status).toBe(401);
+  expect((await call(challengeEndpoint, "POST", pending, account.cookie)).status).toBe(401);
+  expect(await db.get("SELECT id FROM users WHERE id = $1", [account.id])).not.toBeNull();
 });

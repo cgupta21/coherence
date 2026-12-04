@@ -27,7 +27,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   signup: (b: { name: string; email: string; password: string; workspaceName?: string }) => Promise<void>;
   logout: () => void;
-  deleteAccount: (confirmation: string, password?: string) => Promise<void>;
+  deleteAccount: (confirmation: string) => Promise<void>;
   updateProfile: (b: Partial<Pick<User, "name" | "bio" | "organization" | "location" | "avatar">>) => Promise<void>;
   uploadAvatar: (file: Blob, onProgress?: (progress: MediaProgress) => void) => Promise<void>;
 }
@@ -255,11 +255,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     },
     logout,
-    deleteAccount: async (confirmation, password) => {
+    deleteAccount: async (confirmation) => {
       if (!user || sessionState !== "validated") throw new Error("Sign in before deleting your account");
       await sessionLock(async () => {
         if (userIdRef.current !== user.id) throw new Error("The active account changed");
-        await api.deleteAccount({ email: user.email, confirmation, password });
+        const { challenge } = await api.requestAccountDeletionChallenge(user.email);
+        if (userIdRef.current !== user.id) throw new Error("The active account changed");
+        await api.deleteAccount({ email: user.email, confirmation, challenge });
         setRemoteBlocked(true);
         const cleanup = await wipeDeletedAccount(user.id);
         clearSession();

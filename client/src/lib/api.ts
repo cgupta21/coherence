@@ -200,7 +200,9 @@ export const api = {
   login: (b: { email: string; password: string }) =>
     request<{ user: User }>("/api/auth/login", "POST", b, { skipUnauthorizedHandler: true }),
   me: (opts?: RequestOptions) => request<{ user: User }>("/api/me", "GET", undefined, opts),
-  deleteAccount: (body: { email: string; confirmation: string; password?: string }) =>
+  requestAccountDeletionChallenge: (email: string) =>
+    request<{ challenge: string }>("/api/me/delete-account/challenge", "POST", { email }, { skipUnauthorizedHandler: true }),
+  deleteAccount: (body: { email: string; confirmation: string; challenge: string }) =>
     request<{ success: true }>("/api/me/delete-account", "POST", body, { skipUnauthorizedHandler: true }),
   getWsTicket: (docId: string, options?: RequestOptions) =>
     request<{ ticket: string; codeFormat?: number }>("/api/ws-ticket", "POST", { docId }, options),

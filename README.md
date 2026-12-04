@@ -25,7 +25,7 @@ Local browser storage (IndexedDB) retains drafts asynchronously for the active a
 
 ## Supported Editors and Features
 
-**Account deletion.** In Profile & Settings, open Danger Zone and confirm with your password or a recent Google/GitHub sign-in. Deletion removes the account and its owned documents, including shared documents, from the live database. Offline copies on other devices and retained backups may remain. [Deletion and recovery details](docs/collaboration.md#account-deletion).
+**Account deletion.** While signed in, open Profile & Settings → Danger Zone and type `DELETE` to confirm. Deletion removes the account and its owned documents, including shared documents, from the live database. Offline copies on other devices and retained backups may remain. [Deletion and recovery details](docs/collaboration.md#account-deletion).
 
 All five document kinds are accessible from **Sidebar → New** and support live collaboration, role-based sharing (**Owner**, **Editor**, **Viewer**), manual version snapshots (**History**), soft deletion (**Trash / Restore**), **Focus mode**, **Light / Dark** themes, and **Per-Document Chat**.
 

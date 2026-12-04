@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { API_URL } from "@/lib/config";
 import { useAuth } from "@/context/AuthContext";
 
 export function DeleteAccountDialog({ isLight, onClose }: { isLight: boolean; onClose: () => void }) {
@@ -9,10 +8,8 @@ export function DeleteAccountDialog({ isLight, onClose }: { isLight: boolean; on
   const dialog = useRef<HTMLDialogElement>(null);
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
-  const provider = user?.provider === "google" || user?.provider === "github" ? user.provider : null;
 
   useEffect(() => {
     const element = dialog.current!;
@@ -27,14 +24,14 @@ export function DeleteAccountDialog({ isLight, onClose }: { isLight: boolean; on
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current || confirmation !== "DELETE" || (!provider && !password)) return;
+    if (submitting.current || confirmation !== "DELETE") return;
     submitting.current = true;
     setBusy(true);
     setError("");
-    try { await deleteAccount(confirmation, provider ? undefined : password); }
+    try { await deleteAccount(confirmation); }
     catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account deletion could not be confirmed");
-      setPassword("");
+      setConfirmation("");
       setBusy(false);
       submitting.current = false;
     }
@@ -49,14 +46,6 @@ export function DeleteAccountDialog({ isLight, onClose }: { isLight: boolean; on
     <p className="mt-3 text-sm leading-relaxed">This browser will clear your offline drafts. Backups, exports and offline copies on other devices may remain. This action cannot be undone.</p>
     <p className="mt-3 break-all text-sm font-medium">{user?.email}</p>
     <form onSubmit={submit} aria-busy={busy} className="mt-4 space-y-4">
-      {provider ? <p className="text-sm leading-relaxed">
-        Deletion requires a {provider === "google" ? "Google" : "GitHub"} sign-in within the last five minutes.
-        {!busy && <> <a className="underline" href={API_URL + "/api/auth/" + provider}>Sign in again</a> and return to Profile.</>}
-      </p> : <label className="block text-sm font-medium">
-        Current password
-        <input type="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
-          value={password} onChange={event => setPassword(event.target.value)} className={field} />
-      </label>}
       <label className="block text-sm font-medium">
         Type DELETE to confirm
         <input type="text" autoComplete="off" spellCheck={false} required maxLength={6} disabled={busy}
@@ -65,7 +54,7 @@ export function DeleteAccountDialog({ isLight, onClose }: { isLight: boolean; on
       {error && <p role="alert" className={isLight ? "text-sm text-[#A32626]" : "text-sm text-[#FFA5A5]"}>{error}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button data-cancel type="button" disabled={busy} onClick={onClose} className="min-h-11 rounded-xl border border-current/20 px-4 text-sm">Cancel</button>
-        <button type="submit" disabled={busy || confirmation !== "DELETE" || (!provider && !password)}
+        <button type="submit" disabled={busy || confirmation !== "DELETE"}
           className="min-h-11 rounded-xl bg-[#A32626] px-4 text-sm font-semibold text-white hover:bg-[#861E1E] disabled:opacity-50">
           {busy ? "Deleting account…" : "Delete account permanently"}
         </button>
