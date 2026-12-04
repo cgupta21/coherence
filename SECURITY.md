@@ -6,8 +6,8 @@ Only the current controlled release is supported for security fixes:
 
 | Version | Supported |
 | --- | --- |
-| `v0.2.0` | Yes |
-| `< v0.2.0` | No (superseded by `v0.2.0`) |
+| `v0.2.1` | Yes |
+| `< v0.2.1` | No (superseded by `v0.2.1`) |
 
 ---
 
@@ -42,5 +42,6 @@ To protect users and hosted infrastructure, security research and testing must f
 
 ## Account Deletion & Data Retention Boundaries
 
-- **Permanent account deletion**: Authenticated users can permanently delete their account and owned documents (including shared documents) from **Profile → Danger Zone** (`POST /api/me/delete-account`). Active WebSocket sessions are closed and the initiating browser attempts to clear that account's IndexedDB offline data.
+- **Permanent account deletion**: Authenticated users (email/password, Google, and GitHub) can permanently delete their account and owned documents (including shared documents) from **Profile → Danger Zone** by typing `DELETE`. On submit, the client requests a two-minute, single-use, session-bound challenge (`POST /api/me/delete-account/challenge`, expiring in two minutes or on session expiry/backend restart) and sends it with the confirmation (`POST /api/me/delete-account`). Active WebSocket sessions are closed and the initiating browser attempts to clear that account's IndexedDB offline data.
+- **Session-only authorization trade-off**: Because account deletion does not require re-entering a password or repeating an OAuth login, anyone with control of an active session (such as an unattended signed-in browser or stolen session cookie) can request a fresh challenge and delete the account. The single-use challenge prevents replay of a prior confirmation and does not provide additional identity verification beyond the active session.
 - **Data retention limitations**: Other devices' previously cached offline copies, exported files, hosting/service logs, and database backups follow their own retention or cleanup processes and are not remotely erased. Shared edits entered by other collaborators may remain in their copies. Self-service password reset is not available.

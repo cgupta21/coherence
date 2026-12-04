@@ -7,7 +7,7 @@
 Coherence is a real-time and offline-first collaborative workspace for rich documents, quick notes, code workspaces, presentations, and spreadsheets, paired with persistent per-document chat.
 
 - **Live Demo**: https://coherence-dev.vercel.app
-- **Current Release**: `v0.2.0` (controlled pre-release; see [Development History](docs/development-history.md), [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md), and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
+- **Current Release**: `v0.2.1` (controlled pre-release; see [Development History](docs/development-history.md), [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md), and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
 
 <p align="center">
   <img src="docs/audit/screenshots/landing-1536.png" alt="Coherence landing page" width="760" />
@@ -261,8 +261,8 @@ Deploy the **backend first**, then the **frontend**:
 
 ## Known Limitations
 
-- **Operator & Recovery Gaps (`RELEASE-BLOCKERS.md`)**: As an independently developed `v0.2.0` pre-release, published operator identity, dedicated support/privacy contacts, legal review (`AUD-011`), and self-service password reset are not yet established.
-- **Account Deletion & Data Retention Limitations**: Profile's Danger Zone supports permanent self-service account deletion (`POST /api/me/delete-account`), deleting the account, owned documents (including shared ones), uploaded media, snapshots, messages, memberships, and activity from the live database and clearing the initiating browser's IndexedDB data. Offline copies on other devices, exported files, service logs, and hosting backups follow separate retention, and shared edits entered by other collaborators may remain.
+- **Operator & Recovery Gaps (`RELEASE-BLOCKERS.md`)**: As an independently developed `v0.2.1` pre-release, published operator identity, dedicated support/privacy contacts, legal review (`AUD-011`), and self-service password reset are not yet established.
+- **Account Deletion, Challenge & Session-Only Trade-off**: Profile's Danger Zone supports permanent self-service account deletion for email/password and OAuth users via exact `DELETE` confirmation and a two-minute, single-use, session-bound challenge (`POST /api/me/delete-account/challenge` followed by `POST /api/me/delete-account`). Because authorization is session-only (no separate password or provider re-authentication), anyone holding a valid session or unattended signed-in browser can initiate deletion; the challenge prevents replay of a prior confirmation rather than providing additional identity proof. Deletion removes the account, owned documents (including shared ones), uploaded media, snapshots, messages, memberships, and activity from the live database and clears the initiating browser's IndexedDB data, while offline copies on other devices, exports, service logs, hosting backups, and collaborator edits may remain.
 - **Backend Rollback Restrictions**: `v0.2.0` introduces backend schema and session/deletion-handling updates for permanent account deletion; rolling back the backend to `v0.1.0` without accounting for schema/session compatibility is restricted, and Render Free rollback availability is limited to the two most recent previous deployments (see [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md)).
 - **No End-to-End Encryption**: Data in browser IndexedDB and on the server is not end-to-end encrypted.
 - **Single-Instance Scale Envelope**: Live rooms and in-memory state run on one backend process per database. Full-state snapshots and `16 MiB` WebSocket frame/buffer caps bound document scale (see [Performance Limits](docs/performance.md)).
