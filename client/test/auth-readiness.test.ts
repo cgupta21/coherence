@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:http";
-import { readinessUrl, warmServer } from "../src/lib/readiness";
+import { readinessMessage, readinessUrl, warmServer } from "../src/lib/readiness";
 import { api, ApiError, NetworkError, request, setUnauthorizedHandler } from "../src/lib/api";
 import { authenticationFeedback } from "../src/lib/authFeedback";
 
@@ -42,6 +42,11 @@ test("readiness routing, coalescing, failure, retry, offline and bounded body re
     } finally { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); }
     globalThis.fetch = async () => new Response("ok");
     assert.equal((await warmServer({ force: true })).state, "ready");
+    assert.equal(readinessMessage("checking"), "Getting things ready…");
+    assert.equal(readinessMessage("ready"), "");
+    assert.equal(readinessMessage("unavailable"), "Unable to connect. Please try again.");
+    assert.equal(readinessMessage("timeout"), "Unable to connect. Please try again.");
+    assert.equal(readinessMessage("network-error"), "Unable to connect. Please try again.");
   } finally {
     globalThis.fetch = original;
     if (navigatorDescriptor) Object.defineProperty(globalThis, "navigator", navigatorDescriptor);

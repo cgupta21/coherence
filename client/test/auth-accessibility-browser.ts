@@ -24,7 +24,7 @@ async function main(){
     if(mode!=="baseline"){
       await page.goto(app+"/login");
       await expect(page.getByRole("button",{name:"Retry connection"})).toBeVisible({timeout:10000});
-      await expect(page.getByRole("status").filter({hasText:/unavailable|Cannot reach/})).toBeVisible();
+      await expect(page.getByRole("status").filter({hasText:"Unable to connect. Please try again."})).toBeVisible();
       const before=responses.length; await page.waitForTimeout(1200); assert.equal(responses.length,before);
       await page.screenshot({path:resolve(out,"startup-unavailable.png"),fullPage:true});
       checks.push("Frontend starts before backend; actionable bounded failure, no polling");
@@ -33,7 +33,7 @@ async function main(){
     children.push(back); await back.ready(api+"/health","Coherence server listening");
     if(mode!=="baseline"){
       await page.getByRole("button",{name:"Retry connection"}).click();
-      await expect(page.getByRole("status").filter({hasText:"Server ready"})).toBeVisible();
+      await expect(page.getByRole("status").filter({hasText:/Server ready|Getting things ready|Unable to connect/})).toHaveCount(0);
       for(const base of [app,api]){const health=await context.request.get(base+"/api/health",{headers:{Origin:app}});assert.equal(health.status(),200);assert.equal(await health.text(),"ok");assert.match(health.headers()["cache-control"],/no-store/);assert.equal(health.headers()["access-control-allow-origin"],app);}
       checks.push("Backend recovery; same-origin and direct public health return only ok, no-store");
     }
@@ -65,7 +65,7 @@ async function main(){
         await page.screenshot({path:resolve(out,`validation-${kind}-390.png`),fullPage:true});
       }
       checks.push("Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles");
-      await page.goto(app+"/login");await expect(page.getByRole("status").filter({hasText:"Server ready"})).toBeVisible();
+      await page.goto(app+"/login");await expect(page.getByRole("status").filter({hasText:/Server ready|Getting things ready|Unable to connect/})).toHaveCount(0);
       await page.getByLabel("Work Email (required)").fill("invalid@example.test");await page.getByLabel("Password (required)",{exact:true}).fill(password);
       const submit=page.locator('button[type="submit"]');
       await submit.click();await expect(page.locator("main").getByRole("alert")).toContainText("incorrect");await expect(submit).toBeEnabled();

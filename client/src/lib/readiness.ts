@@ -24,10 +24,10 @@ export function warmServer(options: { force?: boolean; timeoutMs?: number } = {}
 }
 
 export const readinessMessage = (state: ReadinessState | "checking") => ({
-  checking: "Checking server connection…",
-  ready: "Server ready. You can sign in or create an account.",
+  checking: "Getting things ready…",
+  ready: "",
   offline: "You’re offline. Connect to sign in. Previously opened drafts remain on this device for their account.",
-  unavailable: "The server is starting or temporarily unavailable. Wait a moment, then retry.",
-  timeout: "The server did not respond in time. Check your connection, then retry.",
-  "network-error": "Cannot reach the server. Check your connection, then retry.",
+  unavailable: "Unable to connect. Please try again.",
+  timeout: "Unable to connect. Please try again.",
+  "network-error": "Unable to connect. Please try again.",
 })[state];
