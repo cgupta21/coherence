@@ -1,4 +1,4 @@
-﻿# Phase 02C â€” WebSocket session expiry and authentication integrity
+# Phase 02C â€” WebSocket session expiry and authentication integrity
 
 Verified locally on 2 December 2026. Scope: AUD-003 and its authentication, draft
 recovery and authorization lifecycle requirements. No Phase 03 remediation.
@@ -257,12 +257,12 @@ checks retained the worker allowlist/private-response policy and account boundar
 [Before reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/reproduction-before.txt) Â·
 [After reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-evidence/reproduction-after.txt)
 
-[Expired local draft](phase-02c-screenshots/expired-local-draft.png) Â·
-[Other account isolated](phase-02c-screenshots/other-account-isolated.png) Â·
-[Same-account recovery](phase-02c-screenshots/same-account-recovered.png) Â·
-[Expired code draft](phase-02c-screenshots/code-expired-local.png) Â·
-[Recovered code](phase-02c-screenshots/code-recovered.png) Â·
-[Offline expiry](phase-02c-screenshots/offline-expired-draft.png)
+[Expired local draft](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/expired-local-draft.png) Â·
+[Other account isolated](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/other-account-isolated.png) Â·
+[Same-account recovery](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/same-account-recovered.png) Â·
+[Expired code draft](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/code-expired-local.png) Â·
+[Recovered code](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/code-recovered.png) Â·
+[Offline expiry](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02c-screenshots/offline-expired-draft.png)
 
 ## Security/lifecycle review and limits
 

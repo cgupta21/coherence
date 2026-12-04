@@ -1,4 +1,4 @@
-﻿# Phase 03B â€” CSP and Awareness security hardening
+# Phase 03B â€” CSP and Awareness security hardening
 
 2 December 2026. Scope: AUD-005 and AUD-006 only.
 
@@ -322,7 +322,7 @@ rate defense, arbitrary Office-file capacity or new parser functionality is clai
 - [Static inline-script hash inventory](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/inline-script-inventory.json): 10 generated HTML files, 90 inline script elements in the measured build; hashes are inventory, not an installed allowlist.
 - [Before Awareness reproduction](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/reproduction-before-isolated.txt), [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/reproduction-after.txt), [16-test boundary log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/awareness-final.txt).
 - [Security browser/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/security-browser.json), [Office/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/office-browser.json), [session/SQL evidence](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/session-browser.json), [offline cache/cold-reload log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/offline-browser-rollout.txt) and [code/ZIP recovery log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/code-browser-rollout.txt).
-- [Ten production collaborators](phase-03b-screenshots/security-ten-collaborators.png), [code](phase-03b-screenshots/security-code.png), [sheet](phase-03b-screenshots/security-sheet.png), [slides](phase-03b-screenshots/security-slides.png), with additional offline/session/Office screenshots in phase-03b-screenshots/.
+- [Ten production collaborators](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-screenshots/security-ten-collaborators.png), [code](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-screenshots/security-code.png), [sheet](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-screenshots/security-sheet.png), [slides](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-screenshots/security-slides.png), with additional offline/session/Office screenshots in phase-03b-screenshots/.
 - [Baseline preservation](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/baseline-preservation.json) and [dependency integrity](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03b-evidence/dependency-integrity.json). Individual raw completed audit JSON files are retained alongside them.
 
 The ignored .cache/phase03b directory retains baseline copies, complete original

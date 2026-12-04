@@ -310,21 +310,21 @@ Representative pairs (all other full-size captures remain in ignored evidence):
 
 | View / width | Before | After |
 | --- | --- | --- |
-| home / 1440px | [before](phase-04c-screenshots/before-home-1440.png) | [after](phase-04c-screenshots/after-home-1440.png) |
-| login / 390px | [before](phase-04c-screenshots/before-login-390.png) | [after](phase-04c-screenshots/after-login-390.png) |
-| signup / 320px | [before](phase-04c-screenshots/before-signup-320.png) | [after](phase-04c-screenshots/after-signup-320.png) |
-| privacy-policy / 768px | [before](phase-04c-screenshots/before-privacy-policy-768.png) | [after](phase-04c-screenshots/after-privacy-policy-768.png) |
-| terms-of-service / 768px | [before](phase-04c-screenshots/before-terms-of-service-768.png) | [after](phase-04c-screenshots/after-terms-of-service-768.png) |
-| cookie-policy / 390px | [before](phase-04c-screenshots/before-cookie-policy-390.png) | [after](phase-04c-screenshots/after-cookie-policy-390.png) |
-| profile / 390px | [before](phase-04c-screenshots/before-profile-390.png) | [after](phase-04c-screenshots/after-profile-390.png) |
-| app / 1440px | [before](phase-04c-screenshots/before-app-1440.png) | [after](phase-04c-screenshots/after-app-1440.png) |
-| doc / 1440px | [before](phase-04c-screenshots/before-doc-1440.png) | [after](phase-04c-screenshots/after-doc-1440.png) |
-| note / 390px | [before](phase-04c-screenshots/before-note-390.png) | [after](phase-04c-screenshots/after-note-390.png) |
-| code / 1440px | [before](phase-04c-screenshots/before-code-1440.png) | [after](phase-04c-screenshots/after-code-1440.png) |
-| sheet / 1440px | [before](phase-04c-screenshots/before-sheet-1440.png) | [after](phase-04c-screenshots/after-sheet-1440.png) |
-| slides / 1440px | [before](phase-04c-screenshots/before-slides-1440.png) | [after](phase-04c-screenshots/after-slides-1440.png) |
+| home / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-home-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-home-1440.png) |
+| login / 390px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-login-390.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-login-390.png) |
+| signup / 320px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-signup-320.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-signup-320.png) |
+| privacy-policy / 768px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-privacy-policy-768.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-privacy-policy-768.png) |
+| terms-of-service / 768px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-terms-of-service-768.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-terms-of-service-768.png) |
+| cookie-policy / 390px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-cookie-policy-390.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-cookie-policy-390.png) |
+| profile / 390px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-profile-390.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-profile-390.png) |
+| app / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-app-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-app-1440.png) |
+| doc / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-doc-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-doc-1440.png) |
+| note / 390px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-note-390.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-note-390.png) |
+| code / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-code-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-code-1440.png) |
+| sheet / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-sheet-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-sheet-1440.png) |
+| slides / 1440px | [before](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/before-slides-1440.png) | [after](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/after-slides-1440.png) |
 
-[Cold offline upgrade/draft recovery](phase-04c-screenshots/upgrade-offline.png).
+[Cold offline upgrade/draft recovery](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04c-screenshots/upgrade-offline.png).
 
 Compact records and representative before/after screenshots are delivered under
 `phase-04c-evidence/` and `phase-04c-screenshots/`. Full 52-case captures, failed logs,

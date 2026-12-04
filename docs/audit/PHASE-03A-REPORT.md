@@ -1,4 +1,4 @@
-﻿# Phase 03A â€” Dependency security remediation and lockfile integrity
+# Phase 03A â€” Dependency security remediation and lockfile integrity
 
 2 December 2026 Â· Scope: AUD-004 only.
 
@@ -340,8 +340,8 @@ See the per-asset inventories and npm-bundle-comparison.json for hashes and tota
   [npm office/SQL observations](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-npm.json),
   [Bun final browser log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-browser-final.txt),
   [npm final browser log](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-browser-npm.txt),
-  [presentation screenshot](phase-03a-screenshots/presentation.png) and
-  [spreadsheet screenshot](phase-03a-screenshots/spreadsheet.png).
+  [presentation screenshot](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-screenshots/presentation.png) and
+  [spreadsheet screenshot](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-screenshots/spreadsheet.png).
 - Actual downloaded [PPTX](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.pptx),
   [XLSX](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.xlsx) and
   [CSV](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-03a-evidence/office-bun-browser-export.csv), with npm counterparts.

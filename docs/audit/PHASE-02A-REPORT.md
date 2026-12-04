@@ -52,11 +52,11 @@ The targeted production-build run passed 9 checks. Each sample below followed br
 
 | Case | File ID | Persisted path and evidence |
 | --- | --- | --- |
-| Original two-browser reproduction | `legacy:text:README.md` | `RENAMED.md` contains `ConcurrentRenameMarker`, 408-byte document state. [Offline edit](phase-02a-screenshots/legacy-offline-draft.png) · [After reconnect](phase-02a-screenshots/legacy-rename-reconnect.png) |
-| Offline nested editor and folder rename | `legacy:text:project/lib/main.ts` | `moved/lib/main.ts` contains `NestedOfflineEdit`, 555 bytes. [After folder rename](phase-02a-screenshots/nested-rename-reconnect.png) |
-| Ten browser contexts | `text:readme` | `TEAM.md` contains all `Editor0Marker`–`Editor9Marker`, 737 bytes. [Ten editors](phase-02a-screenshots/ten-collaborators.png) |
+| Original two-browser reproduction | `legacy:text:README.md` | `RENAMED.md` contains `ConcurrentRenameMarker`, 408-byte document state. [Offline edit](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02a-screenshots/legacy-offline-draft.png) · [After reconnect](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02a-screenshots/legacy-rename-reconnect.png) |
+| Offline nested editor and folder rename | `legacy:text:project/lib/main.ts` | `moved/lib/main.ts` contains `NestedOfflineEdit`, 555 bytes. [After folder rename](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02a-screenshots/nested-rename-reconnect.png) |
+| Ten browser contexts | `text:readme` | `TEAM.md` contains all `Editor0Marker`–`Editor9Marker`, 737 bytes. [Ten editors](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02a-screenshots/ten-collaborators.png) |
 | Move, second tab and backend restart | `text:readme` | `src/TEAM.md` contains `SecondTabEdit` after the move and retains it alongside `RestartOfflineEdit` after restart, 823 bytes. |
-| Legacy recovery | Device-only draft | Chrome displayed **Code sync blocked**, retained `RecoverableLocalMarker` locally and did not persist it to the PostgreSQL preview. [Recovery screen](phase-02a-screenshots/legacy-recovery.png) |
+| Legacy recovery | Device-only draft | Chrome displayed **Code sync blocked**, retained `RecoverableLocalMarker` locally and did not persist it to the PostgreSQL preview. [Recovery screen](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02a-screenshots/legacy-recovery.png) |
 
 ## Changes by area
 

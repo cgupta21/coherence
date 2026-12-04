@@ -249,15 +249,15 @@ Phase 04A's original evidence and limitations remain preserved. No Phase 04C beg
 
 Representative sanitized screenshots use synthetic data only:
 
-- [Before mobile login](phase-04b-screenshots/before-login-390.png) and
-  [after mobile login](phase-04b-screenshots/after-login-390.png).
-- [Before desktop home](phase-04b-screenshots/before-home-1440.png) and
-  [after desktop home](phase-04b-screenshots/after-home-1440.png).
-- [Signup validation/focus](phase-04b-screenshots/signup-validation-390.png),
-  [loading](phase-04b-screenshots/login-loading-390.png),
-  [unavailable feedback](phase-04b-screenshots/login-unavailable-390.png),
-  [privacy](phase-04b-screenshots/privacy-390.png) and
-  [profile](phase-04b-screenshots/profile-390.png).
+- [Before mobile login](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/before-login-390.png) and
+  [after mobile login](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/after-login-390.png).
+- [Before desktop home](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/before-home-1440.png) and
+  [after desktop home](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/after-home-1440.png).
+- [Signup validation/focus](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/signup-validation-390.png),
+  [loading](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/login-loading-390.png),
+  [unavailable feedback](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/login-unavailable-390.png),
+  [privacy](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/privacy-390.png) and
+  [profile](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-04b-screenshots/profile-390.png).
 
 Compact verification, baseline/final browser, failed-attempt, audit and preservation
 records are in `phase-04b-evidence/`. Full logs, generated builds, screenshots and

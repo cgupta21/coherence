@@ -57,7 +57,7 @@ Deletion waits for native IndexedDB success and Cache Storage cleanup. A persist
 - A held IndexedDB handle caused the settings UI to say cleanup was incomplete. After closing the blocker and retrying, the UI confirmed completion, A's target database was absent, and B's shared-document database remained.
 - Phase 02A's production-browser regression passed all nine checkpoints. Ten collaborators retained all markers under one stable file ID in PostgreSQL, and the blocked code draft remained locally recoverable. The browser downloaded its project ZIP and the extracted draft contained the expected local marker.
 
-[Account A offline draft](phase-02b-screenshots/account-a-offline.png) · [Account B offline shared document](phase-02b-screenshots/account-b-shared-offline.png) · [Blocked cleanup](phase-02b-screenshots/blocked-clear.png) · [Completed cleanup](phase-02b-screenshots/completed-clear.png)
+[Account A offline draft](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02b-screenshots/account-a-offline.png) · [Account B offline shared document](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02b-screenshots/account-b-shared-offline.png) · [Blocked cleanup](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02b-screenshots/blocked-clear.png) · [Completed cleanup](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/phase-02b-screenshots/completed-clear.png)
 
 ## Changed files
 
