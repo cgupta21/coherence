@@ -17,6 +17,12 @@ The random identity identifies one build and is not a nonce or an authorization
 secret. Hash generation is deterministic for the exact parsed script texts;
 whole-build byte reproducibility is not claimed.
 
+Global Tailwind discovery is limited to the client application source tree.
+Phase 05 linked a stray utility to a changed stylesheet filename embedded in
+Flight scripts. Keep build and test artifacts outside that source scope. If a
+new UI source location is needed, register it explicitly and reverify the build
+matrix and browser rendering. [Phase 05 qualification](audit/PHASE-05-REPORT.md).
+
 `client/security/.generated/csp-policy.json` and `csp-verification.json` are ignored,
 build-owned artifacts. Deploy them with the matching complete `.next` output.
 They are included in `outputFileTracingIncludes`; confirm the hosting adapter

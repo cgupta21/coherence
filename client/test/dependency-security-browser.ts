@@ -16,7 +16,7 @@ import { buildPptx, parsePptx } from "../src/lib/slides/pptx";
 import { elementFromData, getSlides, readDeck, slideFromData } from "../src/lib/slides/model";
 import { readPlain } from "../src/lib/sheet/xlsx";
 
-const app="http://localhost:4650", api="http://localhost:4651", serverDir=resolve("../server");
+const app="http://localhost:4650", api="http://localhost:4651", serverDir=resolve(process.env.DEPENDENCY_TEST_SERVER_DIR??"../server");
 const database=process.env.DEPENDENCY_TEST_DATABASE_URL??"";
 const output=resolve(process.env.DEPENDENCY_TEST_EVIDENCE??"../.cache/phase03a/office-browser");
 const frontendDirectory=resolve(process.env.DEPENDENCY_TEST_CLIENT_DIR??process.cwd());

@@ -6,7 +6,7 @@ import { TestProcess, portAvailable } from "./process-support";
 /** Corrupt only disposable build fixtures, and restore their exact bytes after every probe. */
 async function main() {
   const directory = resolve(process.env.CSP_TEST_CLIENT_DIR || ""), output = resolve(process.env.CSP_TEST_OUTPUT || "");
-  const owned = ["phase03b1", "phase04d"].map(phase => resolve("../.cache", phase) + sep);
+  const owned = ["phase03b1", "phase04d", "phase05"].map(phase => resolve("../.cache", phase) + sep);
   assert.ok(owned.some(root => directory.startsWith(root)), "Use an owned isolated phase checkout");
   assert.ok(owned.some(root => output.startsWith(root)));
   await portAvailable(4691); mkdirSync(output, { recursive: true });

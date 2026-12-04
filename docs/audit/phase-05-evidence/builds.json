@@ -1,0 +1,266 @@
+{
+  "baseline": [
+    {
+      "label": "bun-1",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "afe652bb7b035da8f090e582ed8e3c55",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284
+    },
+    {
+      "label": "bun-2",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "7aa1ef7ff63d35799cea3799ef5df5b9",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284
+    },
+    {
+      "label": "bun-3",
+      "exit": 1,
+      "state": "failed",
+      "buildId": "776f971e67cced17969632aba087f53d",
+      "error": "AssertionError [ERR_ASSERTION]: Final HTML has an unauthorized script: server/app/app.html"
+    },
+    {
+      "label": "npm-1",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "d5e4042645a1d75d4ab816adc05189b5",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284
+    }
+  ],
+  "scoped": [
+    {
+      "label": "bun-1",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "69055a031cc5b49edf611698d12cb32f",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284,
+      "seconds": 31.2753927,
+      "requests": 0,
+      "fonts": [
+        {
+          "path": ".next/static/media/Inter_variable-s.p.09m7xj1uhpz8r.woff2",
+          "bytes": 236444,
+          "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494"
+        },
+        {
+          "path": ".next/static/media/Sora_variable-s.p.1dqu7j4y26z7u.woff2",
+          "bytes": 49240,
+          "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7"
+        }
+      ],
+      "cssAssets": [
+        {
+          "file": "0591--owdj7qu.css",
+          "sha256": "22ddac6a1091328af5e53fcc407575e224f31f48421c81e53ae5de024becb179"
+        }
+      ]
+    },
+    {
+      "label": "bun-2",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "07d5b264d323e1f61d52a44130704e44",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284,
+      "seconds": 29.893624199999998,
+      "requests": 0,
+      "fonts": [
+        {
+          "path": ".next/static/media/Inter_variable-s.p.09m7xj1uhpz8r.woff2",
+          "bytes": 236444,
+          "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494"
+        },
+        {
+          "path": ".next/static/media/Sora_variable-s.p.1dqu7j4y26z7u.woff2",
+          "bytes": 49240,
+          "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7"
+        }
+      ],
+      "cssAssets": [
+        {
+          "file": "0591--owdj7qu.css",
+          "sha256": "22ddac6a1091328af5e53fcc407575e224f31f48421c81e53ae5de024becb179"
+        }
+      ]
+    },
+    {
+      "label": "bun-3",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "8ee8e1f2a4aeac54d84b1621542a55d6",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284,
+      "seconds": 34.9444084,
+      "requests": 0,
+      "fonts": [
+        {
+          "path": ".next/static/media/Inter_variable-s.p.09m7xj1uhpz8r.woff2",
+          "bytes": 236444,
+          "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494"
+        },
+        {
+          "path": ".next/static/media/Sora_variable-s.p.1dqu7j4y26z7u.woff2",
+          "bytes": 49240,
+          "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7"
+        }
+      ],
+      "cssAssets": [
+        {
+          "file": "0591--owdj7qu.css",
+          "sha256": "22ddac6a1091328af5e53fcc407575e224f31f48421c81e53ae5de024becb179"
+        }
+      ]
+    },
+    {
+      "label": "npm-1",
+      "exit": 0,
+      "state": "verified",
+      "buildId": "8ed5b8a68df97d6c33db73aab6e87821",
+      "hashes": 71,
+      "pages": 12,
+      "headerBytes": 4284,
+      "seconds": 64.6249073,
+      "requests": 0,
+      "fonts": [
+        {
+          "path": ".next/static/media/Inter_variable-s.p.09m7xj1uhpz8r.woff2",
+          "bytes": 236444,
+          "sha256": "b33cb85c06adfd76d777d9de472c8a33b85154e2e7e686af467387e1e43ed494"
+        },
+        {
+          "path": ".next/static/media/Sora_variable-s.p.1dqu7j4y26z7u.woff2",
+          "bytes": 49240,
+          "sha256": "0e65a6701cc0d013c8fed9904787fdbf64dd9014c4c0736f7c732eb978a528a7"
+        }
+      ],
+      "cssAssets": [
+        {
+          "file": "0591--owdj7qu.css",
+          "sha256": "22ddac6a1091328af5e53fcc407575e224f31f48421c81e53ae5de024becb179"
+        }
+      ]
+    }
+  ],
+  "scanner": {
+    "autoDetectionDisabled": true,
+    "insideUtilityRetained": true,
+    "outsideUtilitiesExcluded": true
+  },
+  "phase04dFlight": [
+    {
+      "file": "app/app.html",
+      "samePayload": false,
+      "sameChunkSet": true,
+      "sameFragmentSequence": false,
+      "sameRowMultiset": false,
+      "firstBytes": 7082,
+      "secondBytes": 7082,
+      "firstParts": 7,
+      "secondParts": 7,
+      "onlyFirstChunks": [],
+      "onlySecondChunks": []
+    },
+    {
+      "file": "app/index.html",
+      "samePayload": false,
+      "sameChunkSet": true,
+      "sameFragmentSequence": false,
+      "sameRowMultiset": false,
+      "firstBytes": 6203,
+      "secondBytes": 6203,
+      "firstParts": 7,
+      "secondParts": 7,
+      "onlyFirstChunks": [],
+      "onlySecondChunks": []
+    },
+    {
+      "file": "app/login.html",
+      "samePayload": false,
+      "sameChunkSet": true,
+      "sameFragmentSequence": false,
+      "sameRowMultiset": false,
+      "firstBytes": 6459,
+      "secondBytes": 6459,
+      "firstParts": 7,
+      "secondParts": 7,
+      "onlyFirstChunks": [],
+      "onlySecondChunks": []
+    },
+    {
+      "file": "pages/404.html",
+      "samePayload": false,
+      "sameChunkSet": true,
+      "sameFragmentSequence": false,
+      "sameRowMultiset": false,
+      "firstBytes": 6209,
+      "secondBytes": 6209,
+      "firstParts": 7,
+      "secondParts": 7,
+      "onlyFirstChunks": [],
+      "onlySecondChunks": []
+    }
+  ],
+  "localPackaging": {
+    "results": {
+      "bun-3": {
+        "buildId": "8ee8e1f2a4aeac54d84b1621542a55d6",
+        "metadataState": "verified",
+        "canonicalPages": 12,
+        "headerBytes": 4284,
+        "tracesWithBothMetadata": [
+          "server/app/app/page.js.nft.json",
+          "server/app/cookie-policy/page.js.nft.json",
+          "server/app/favicon.ico/route.js.nft.json",
+          "server/app/login/page.js.nft.json",
+          "server/app/page.js.nft.json",
+          "server/app/privacy-policy/page.js.nft.json",
+          "server/app/profile/page.js.nft.json",
+          "server/app/signup/page.js.nft.json",
+          "server/app/terms-of-service/page.js.nft.json",
+          "server/app/_global-error/page.js.nft.json",
+          "server/app/_not-found/page.js.nft.json"
+        ],
+        "metadataSha256": [
+          "201c2d103c74613013ed6cfd9ec42b7a44b738ef9e09273b1f7bc6f727ab205f",
+          "f4392b4ff953849e5e171d76b9036f2a45dd04bef60016a61ab2a3b3a5de5592"
+        ]
+      },
+      "npm-1": {
+        "buildId": "8ed5b8a68df97d6c33db73aab6e87821",
+        "metadataState": "verified",
+        "canonicalPages": 12,
+        "headerBytes": 4284,
+        "tracesWithBothMetadata": [
+          "server/app/app/page.js.nft.json",
+          "server/app/cookie-policy/page.js.nft.json",
+          "server/app/favicon.ico/route.js.nft.json",
+          "server/app/login/page.js.nft.json",
+          "server/app/page.js.nft.json",
+          "server/app/privacy-policy/page.js.nft.json",
+          "server/app/profile/page.js.nft.json",
+          "server/app/signup/page.js.nft.json",
+          "server/app/terms-of-service/page.js.nft.json",
+          "server/app/_global-error/page.js.nft.json",
+          "server/app/_not-found/page.js.nft.json"
+        ],
+        "metadataSha256": [
+          "9a819726fa712f31956cd7ed678d361f69147eb4a596aed0cde2a50bfdc1f08f",
+          "cea8d72b36efe8df69228684c467bfa3a0e414c6da346c11db8acc3be4e1ea72"
+        ]
+      }
+    },
+    "scope": "Local final-pass output traced after the outer build returns. Does not attest hosted adapter capture."
+  }
+}

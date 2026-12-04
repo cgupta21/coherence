@@ -1,0 +1,473 @@
+{
+  "stockDevelopment": {
+    "completed": true,
+    "checkpoints": 12,
+    "finalStateEquality": true,
+    "readyFailures": [
+      {
+        "category": "presence",
+        "status": 500,
+        "requestEpoch": 1,
+        "responseEpoch": 1,
+        "requestStartedDuringDowntime": false
+      },
+      {
+        "category": "collaborators",
+        "status": 500,
+        "requestEpoch": 1,
+        "responseEpoch": 1,
+        "requestStartedDuringDowntime": false
+      },
+      {
+        "category": "activity",
+        "status": 500,
+        "requestEpoch": 1,
+        "responseEpoch": 1,
+        "requestStartedDuringDowntime": false
+      },
+      {
+        "category": "presence",
+        "status": 500,
+        "requestEpoch": 1,
+        "responseEpoch": 1,
+        "requestStartedDuringDowntime": false
+      },
+      {
+        "category": "activity",
+        "status": 500,
+        "requestEpoch": 1,
+        "responseEpoch": 1,
+        "requestStartedDuringDowntime": false
+      }
+    ],
+    "observedDuringDowntime": 13
+  },
+  "full": {
+    "planned": 24,
+    "unexecuted": [
+      "code-browser"
+    ],
+    "checks": [
+      {
+        "name": "server-embedded",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 62.672,
+        "testCases": {
+          "passed": 288,
+          "failed": 0,
+          "skipped": 11
+        },
+        "expectCalls": 2681,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "server-postgres",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 77.814,
+        "testCases": {
+          "passed": 298,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": 2746,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "server-types",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 2.879,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "client-build",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 21.781,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": 2,
+        "failedChecks": 0
+      },
+      {
+        "name": "client-types",
+        "status": "failed",
+        "exit": 2,
+        "seconds": 7.283,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "client-lint",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 23.513,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "infrastructure",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 3.004,
+        "testCases": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "passedChecks": 1,
+        "failedChecks": 2
+      },
+      {
+        "name": "logic",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 12.913,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "collab",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 16.232,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "sync",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 8.006,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "history",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 2.305,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": 6,
+        "failedChecks": 0
+      },
+      {
+        "name": "mentions",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 2.072,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "timeline",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 8.265,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "dom",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 85.583,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "code-identity",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.644,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "offline-storage",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.707,
+        "testCases": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "dependencies",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 2.421,
+        "testCases": {
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "csp",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 0.513,
+        "testCases": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "stock-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 78.28,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "code-browser",
+        "status": "failed",
+        "unexecuted": true
+      },
+      {
+        "name": "offline-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 27.009,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "session-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 32.148,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "dependency-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 2.184,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "security-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 34.116,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      }
+    ],
+    "databasesDropped": 5,
+    "automaticRetries": 0
+  },
+  "supplements": [
+    {
+      "name": "auth",
+      "exit": 0,
+      "databaseDropped": true
+    },
+    {
+      "name": "font",
+      "exit": 0,
+      "databaseDropped": true
+    },
+    {
+      "name": "typography",
+      "exit": 0
+    },
+    {
+      "name": "worker",
+      "exit": 0,
+      "databaseDropped": true
+    },
+    {
+      "name": "startup-guard",
+      "exit": 0
+    },
+    {
+      "name": "transport",
+      "exit": 0
+    },
+    {
+      "name": "office-npm",
+      "exit": 0,
+      "databaseDropped": true
+    }
+  ],
+  "fixtureRechecks": {
+    "initial": {
+      "http": 1,
+      "types": 0,
+      "lint": 0
+    },
+    "final": {
+      "lint": 0,
+      "types": 0
+    }
+  },
+  "buildRecheck": {
+    "exit": 0,
+    "checks": [
+      {
+        "name": "stock-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 118.69,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "client-build",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 32.677,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": 6,
+        "failedChecks": 0
+      },
+      {
+        "name": "code-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 35.203,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "offline-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 54.172,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "session-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 45.648,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "dependency-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 26.178,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "security-browser",
+        "status": "passed",
+        "exit": 0,
+        "seconds": 32.999,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      }
+    ],
+    "unexecuted": [],
+    "databasesDropped": 5
+  },
+  "initialBuildRecheck": {
+    "exit": 1,
+    "checks": [
+      {
+        "name": "stock-browser",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 114.064,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": null,
+        "failedChecks": null
+      },
+      {
+        "name": "client-build",
+        "status": "failed",
+        "exit": 1,
+        "seconds": 13.865,
+        "testCases": null,
+        "expectCalls": null,
+        "passedChecks": 1,
+        "failedChecks": 0
+      },
+      {
+        "name": "orchestration",
+        "status": "failed"
+      }
+    ],
+    "unexecuted": [
+      "code-browser",
+      "offline-browser",
+      "session-browser",
+      "dependency-browser",
+      "security-browser"
+    ],
+    "databasesDropped": 0
+  }
+}

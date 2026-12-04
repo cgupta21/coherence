@@ -1,0 +1,106 @@
+{
+  "audits": [
+    {
+      "graph": "bun-client",
+      "exit": 0,
+      "findings": 0
+    },
+    {
+      "graph": "npm-client",
+      "exit": 0,
+      "findings": 0
+    },
+    {
+      "graph": "bun-server",
+      "exit": 0,
+      "findings": 0
+    }
+  ],
+  "advisories": [
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-37g9-w4hg-h9qr",
+      "cve_id": "CVE-2026-140009",
+      "severity": "high",
+      "updated_at": "2026-12-01T18:12:49Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-96hv-2xvq-fx4p",
+      "cve_id": "CVE-2026-48779",
+      "severity": "high",
+      "updated_at": "2026-07-13T15:31:39Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-58qx-3vcg-4xpx",
+      "cve_id": "CVE-2026-45736",
+      "severity": "medium",
+      "updated_at": "2026-05-18T19:02:42Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-3h5v-q93c-6h6q",
+      "cve_id": "CVE-2024-37890",
+      "severity": "high",
+      "updated_at": "2026-05-13T15:25:52Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-6fc8-4gx4-v693",
+      "cve_id": "CVE-2021-32640",
+      "severity": "medium",
+      "updated_at": "2023-02-03T05:02:42Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-5v72-xg48-5rpm",
+      "cve_id": null,
+      "severity": "high",
+      "updated_at": "2026-07-17T18:28:07Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-6663-c963-2gqg",
+      "cve_id": "CVE-2016-10542",
+      "severity": "high",
+      "updated_at": "2023-01-09T05:02:43Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "ws",
+      "ghsa_id": "GHSA-2mhh-w6q8-5hxw",
+      "cve_id": "CVE-2016-10518",
+      "severity": "low",
+      "updated_at": "2023-09-18T21:26:42Z",
+      "withdrawn_at": null
+    },
+    {
+      "package": "uuid",
+      "ghsa_id": "GHSA-qmq6-f8pr-cx5x",
+      "cve_id": null,
+      "severity": "low",
+      "updated_at": "2026-05-05T12:59:19Z",
+      "withdrawn_at": "2026-05-05T12:59:17Z"
+    },
+    {
+      "package": "uuid",
+      "ghsa_id": "GHSA-w5hq-g745-h8pq",
+      "cve_id": "CVE-2026-41907",
+      "severity": "medium",
+      "updated_at": "2026-05-21T18:25:57Z",
+      "withdrawn_at": null
+    }
+  ],
+  "bundleSha256": {
+    "ExcelJS browser": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9",
+    "Next compiled ws": "af354cb13a11abe910cdbcb70943cb450b01b24f322026ae3f88d428d148395d",
+    "Playwright Core": "897440163be29ea4c73c6203ce2fc244aebb2916839d37b8591a94b72d929a0a"
+  }
+}

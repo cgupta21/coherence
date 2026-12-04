@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Only application sources can contribute utilities to the stylesheet referenced by Flight. */
+@import "tailwindcss" source(none);
+@source "../";
 
 /* Focus and motion treatment for public/authentication surfaces, without changing editor behavior. */
 :is(.auth-page, .public-page, .landing-page, .profile-page) :is(a, button, input, textarea, select):focus-visible {
