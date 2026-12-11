@@ -8,6 +8,7 @@ Coherence is a real-time and offline-first collaborative workspace for rich docu
 
 - **Live Demo**: https://coherence-dev.vercel.app
 - **Current Release**: `v0.2.1` (controlled pre-release; see [Development History](docs/development-history.md), [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md), and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
+- **Prepared candidate** `v0.3.0` for isolated preview qualification. [SC-07A candidate manifest](docs/sc07a-hosted-preview-preparation.md#release-candidate-manifest)
 
 <p align="center">
   <img src="docs/audit/screenshots/landing-1536.png" alt="Coherence landing page" width="760" />

@@ -1,4 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
+import {
+  acknowledgeCommandWriter, AUTHORITY_REQUEST_BYTES, captureCommandSnapshot, commandCheckpoint, commandHistory, commandSocketAccess,
+  CommandAuthorityError, historySnapshot, migrateLegacyDocument, originalLegacyCheckpoint, permanentlyDeleteDocument,
+  readCommandArchive, registerCommandWriter, restoreCommandArchive, restoreCommandSnapshot, restoreTrashedDocument, updateCommandMetadata,
+  sealCommandGeneration, submitCommand, trashCommandDocument, writeCommandMedia,
+} from "./commandAuthority";
+import { COMMAND_DOCUMENT_FORMAT, LEGACY_DOCUMENT_FORMAT } from "./documentFormat";
+import { authorityPreview, authorityProduction, experimentalAuthorityEnabled, experimentalMigrationEnabled, previewSignupAuthorized } from "./authorityPreview";
+import { publishCommandEvent } from "./commandEvents";
+import { evictAuthorityReplay } from "./authorityCompiler";
 import { db, now, uid } from "./db";
 import {
   checkPassword,
@@ -30,6 +40,7 @@ import {
   kickUser,
   liveState,
   updateRole,
+  withLegacyMigrationFence,
 } from "./sync";
 import { isCategory, isRich, type Category } from "./kinds";
 import { CODE_FORMAT } from "./codeWorkspace";
@@ -37,7 +48,7 @@ import { parseTrustedProxies, resolveClientIp } from "./clientip";
 import { BodyTooLargeError, ByteBudget, matchesDeclaredType, readBodyBytes, reservationBytes } from "./upload";
 import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
-import { createWsTicket } from "./ticket";
+import { createCommandWsTicket, createWsTicket } from "./ticket";
 import { sessionFresh, type Session } from "./session";
 import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
 import { retainActivityDay, timelineDayStart } from "./activityRetention";
@@ -152,12 +163,13 @@ function validateOrigin(req: Request, method: string, isAuthenticated: boolean):
 const LIMITS = resolveUploadLimits(process.env);
 const MAX_JSON_BODY_BYTES = LIMITS.json;
 
-async function readBodyWithLimit(req: Request): Promise<string> {
+async function readBodyWithLimit(req: Request, maximum = MAX_JSON_BODY_BYTES): Promise<string> {
   try {
-    return new TextDecoder().decode(await readBodyBytes(req, MAX_JSON_BODY_BYTES));
+    return new TextDecoder().decode(await readBodyBytes(req, maximum));
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
-      throw new HttpError(413, `Request body too large (max ${MAX_JSON_BODY_BYTES / 1024 / 1024} MB)`);
+      const limit = maximum === MAX_JSON_BODY_BYTES ? `${maximum / 1024 / 1024} MB` : `${maximum} bytes`;
+      throw new HttpError(413, `Request body too large (max ${limit})`);
     }
     throw e;
   }
@@ -206,6 +218,7 @@ interface DocRow {
   owner_name: string;
   title: string;
   category: string;
+  content_format: string;
   workspace: string;
   tags: string;
   cover_image: string | null;
@@ -222,6 +235,13 @@ const serializeDoc = (r: DocRow) => ({
   id: r.id,
   title: r.title,
   category: r.category,
+  ...(r.content_format !== LEGACY_DOCUMENT_FORMAT ? { contentFormat: r.content_format } : {}),
+  ...(experimentalAuthorityEnabled && isRich(r.category) ? {
+    experimentalAuthority: true,
+    ...(authorityPreview ? { authorityPreviewApproval: authorityPreview.approval } : {}),
+    ...(authorityProduction ? { authorityProductionApproval: authorityProduction.approval } : {}),
+    ...(experimentalMigrationEnabled ? { experimentalMigration: true } : {}),
+  } : {}),
   workspace: r.workspace,
   tags: JSON.parse(r.tags || "[]") as string[],
   // Stop sending the former default cover, including for existing welcome documents.
@@ -237,7 +257,8 @@ const serializeDoc = (r: DocRow) => ({
 });
 
 const DOC_SELECT = `
-  SELECT d.*, u.name AS owner_name,
+  SELECT d.id, d.title, d.category, d.owner_id, d.content_format, d.workspace, d.tags,
+         d.cover_image, d.content_text, d.word_count, d.updated_at, d.deleted_at, u.name AS owner_name,
          CASE WHEN d.owner_id = $1 THEN 'owner' ELSE c.role END AS role,
          EXISTS(SELECT 1 FROM favorites s WHERE s.doc_id = d.id AND s.user_id = $1) AS starred,
          (SELECT COUNT(*)::int FROM document_collaborators collaborators
@@ -340,6 +361,7 @@ type Handler = (c: Ctx) => unknown | Promise<unknown>;
 interface RouteOpts {
   /** body is not JSON (file upload): the handler reads req itself */
   raw?: boolean;
+  authority?: boolean;
 }
 const routes: { method: string; re: RegExp; auth: boolean; fn: Handler; opts: RouteOpts }[] = [];
 const route = (method: string, path: string, auth: boolean, fn: Handler, opts: RouteOpts = {}) =>
@@ -367,6 +389,10 @@ async function runMutation(epoch: number, work: () => unknown | Promise<unknown>
   finally { mutations.delete(pending); finish(); }
 }
 
+export async function runSocketCommand<T>(work: () => Promise<T>): Promise<T> {
+  return await runMutation(deletionEpoch, work) as T;
+}
+
 async function drainMutations() {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -380,7 +406,10 @@ async function drainMutations() {
 }
 
 // --- auth ---
-route("POST", "/api/auth/signup", false, async ({ body }) => {
+route("POST", "/api/auth/signup", false, async ({ body, req }) => {
+  if (authorityPreview && !previewSignupAuthorized(authorityPreview, req.headers.get("X-Coherence-Preview-Key"))) {
+    throw new HttpError(403, "Preview accounts must be provisioned by the operator");
+  }
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
@@ -727,6 +756,8 @@ route("POST", DELETE_ACCOUNT, true, async ({ user, session, body }) => {
     await drainMutations();
     const owned = await db.query<{ id: string }>("SELECT id FROM documents WHERE owner_id = $1", [id]);
     unfence = fenceAccountSockets(id, owned.map(row => row.id));
+    publishCommandEvent({ kind: "access", userId: id });
+    for (const row of owned) publishCommandEvent({ kind: "access", docId: row.id });
     await db.transaction(async query => {
       const [account] = await query<{ token_version: number | string }>(
         "SELECT token_version FROM users WHERE id = $1 FOR UPDATE", [id]);
@@ -742,6 +773,7 @@ route("POST", DELETE_ACCOUNT, true, async ({ user, session, body }) => {
       await query("DELETE FROM users WHERE id = $1", [id]);
     });
     committed = true;
+    await evictAuthorityReplay();
   } catch (error) {
     if (error instanceof HttpError) throw error;
     console.error("[account deletion] database operation failed");
@@ -834,8 +866,8 @@ route("POST", "/api/ws-ticket", true, async ({ user, session, body }) => {
   const docId = String(body?.docId ?? body?.doc ?? "").trim();
   if (!docId) throw bad("Document ID required");
   const role = await roleFor(docId, user!.id);
-  const deleted = await db.get<{ deleted_at: number | null; category: string }>(
-    "SELECT deleted_at, category FROM documents WHERE id = $1",
+  const deleted = await db.get<{ deleted_at: number | null; category: string; content_format: string }>(
+    "SELECT deleted_at, category, content_format FROM documents WHERE id = $1",
     [docId]
   );
   if (!role || !deleted || deleted.deleted_at) {
@@ -845,6 +877,10 @@ route("POST", "/api/ws-ticket", true, async ({ user, session, body }) => {
   if (!session || !sessionFresh(session) || !verifyTokenVersion(current, session.tokenVersion)) {
     throw new HttpError(401, "Please sign in again");
   }
+  if (deleted.content_format === COMMAND_DOCUMENT_FORMAT) {
+    throw new CommandAuthorityError(409, "legacy-migrated", "This document uses the new format. Keep your local draft for reconciliation.");
+  }
+  requireLegacyFormat(deleted);
   const ticket = createWsTicket(session, docId);
   return { ticket, ...(deleted.category === "code" ? { codeFormat: CODE_FORMAT } : {}) };
 });
@@ -1011,10 +1047,49 @@ route("GET", "/api/docs/:id", true, async ({ user, params }) => ({
   doc: serializeDoc(await getDocFor(params[0], user!.id)),
 }));
 
+const commandRoute = { authority: true };
+route("POST", "/api/docs/:id/authority/ticket", true, async ({ params, session }) => {
+  const { generation } = await commandSocketAccess(params[0], session!);
+  return { ticket: createCommandWsTicket(session!, params[0], generation) };
+}, commandRoute);
+route("GET", "/api/docs/:id/authority", true, ({ params, session }) => commandCheckpoint(params[0], session!), commandRoute);
+route("PATCH", "/api/docs/:id/authority/metadata", true,
+  ({ params, session, body }) => updateCommandMetadata(params[0], session!, body), commandRoute);
+route("POST", "/api/docs/:id/authority/writers", true,
+  ({ params, session, body }) => registerCommandWriter(params[0], session!, body), commandRoute);
+route("POST", "/api/docs/:id/authority/commands", true,
+  async ({ params, session, body }) => (await submitCommand(params[0], session!, body)).reply, commandRoute);
+route("POST", "/api/docs/:id/authority/acknowledge", true,
+  ({ params, session, body }) => acknowledgeCommandWriter(params[0], session!, body), commandRoute);
+route("POST", "/api/docs/:id/authority/seal", true,
+  ({ params, session, body }) => sealCommandGeneration(params[0], session!, body), commandRoute);
+route("GET", "/api/docs/:id/authority/history", true,
+  ({ params, session, url }) => commandHistory(params[0], session!, Number(url.searchParams.get("offset") ?? 0)), commandRoute);
+route("GET", "/api/docs/:id/authority/history/:generation", true,
+  ({ params, session }) => readCommandArchive(params[0], params[1], session!), commandRoute);
+route("POST", "/api/docs/:id/authority/history/:generation/restore", true,
+  ({ params, session, body }) => restoreCommandArchive(params[0], params[1], session!, body), commandRoute);
+route("POST", "/api/docs/:id/authority/snapshots", true, async ({ params, session, body }) => ({
+  id: await captureCommandSnapshot(params[0], session!, String(body.name ?? "").trim().slice(0, 80) || "Saved version"),
+}), commandRoute);
+route("POST", "/api/docs/:id/authority/snapshots/:sid/restore", true,
+  ({ params, session, body }) => restoreCommandSnapshot(params[0], params[1], session!, body), commandRoute);
+route("POST", "/api/docs/:id/authority/migrate", true,
+  ({ params, session, body }) => migrateLegacyDocument(params[0], session!, body, withLegacyMigrationFence), commandRoute);
+route("GET", "/api/docs/:id/authority/migration", true,
+  ({ params, session }) => originalLegacyCheckpoint(params[0], session!), commandRoute);
+
+function requireLegacyFormat(document: { content_format: string }) {
+  if (document.content_format !== LEGACY_DOCUMENT_FORMAT) {
+    throw new HttpError(409, "This document uses experimental command admission");
+  }
+}
+
 route("PATCH", "/api/docs/:id", true, async ({ user, params, body }) => {
   const u = user!;
   const id = params[0];
   const doc = await getDocFor(id, u.id);
+  if (body.category !== undefined) requireLegacyFormat(doc);
   if (body.starred !== undefined) {
     if (body.starred)
       await db.run(
@@ -1026,8 +1101,9 @@ route("PATCH", "/api/docs/:id", true, async ({ user, params, body }) => {
   }
   if (body.workspace !== undefined || body.category !== undefined) {
     if (doc.role !== "owner") throw forbidden("Only the owner can move a document");
-    await db.run(
-      "UPDATE documents SET workspace = $1, category = $2 WHERE id = $3",
+    const updated = await db.run(
+      `UPDATE documents SET workspace = $1, category = CASE WHEN $4 THEN $2 ELSE category END
+       WHERE id = $3 AND (NOT $4 OR content_format = $5)`,
       [
         body.workspace !== undefined ? String(body.workspace).slice(0, 60) : doc.workspace,
         // code workspaces and presentations keep their kind; docs and notes can swap
@@ -1035,38 +1111,53 @@ route("PATCH", "/api/docs/:id", true, async ({ user, params, body }) => {
           ? body.category
           : doc.category,
         id,
+        body.category !== undefined,
+        LEGACY_DOCUMENT_FORMAT,
       ]
     );
+    if (!updated) throw new HttpError(409, "The document format changed");
   }
   return { doc: serializeDoc(await getDocFor(id, u.id)) };
 });
 
 // soft delete -> trash
-route("DELETE", "/api/docs/:id", true, async ({ user, params }) => {
+route("DELETE", "/api/docs/:id", true, async ({ user, session, params }) => {
   const id = params[0];
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can delete a document");
-  await db.run("UPDATE documents SET deleted_at = $1 WHERE id = $2", [now(), id]);
+  const doc = await getDocFor(id, user!.id);
+  if (doc.content_format === LEGACY_DOCUMENT_FORMAT) {
+    const changed = await db.run("UPDATE documents SET deleted_at = $1 WHERE id = $2 AND content_format = $3", [now(), id, LEGACY_DOCUMENT_FORMAT]);
+    if (!changed) throw new HttpError(409, "The document changed. Review its current format and retry.");
+  } else await trashCommandDocument(id, session!);
   kickUser(id);
+  publishCommandEvent({ kind: "access", docId: id });
   return { ok: true };
 });
 
-route("POST", "/api/docs/:id/restore", true, async ({ user, params }) => {
+route("POST", "/api/docs/:id/restore", true, async ({ user, session, params }) => {
   const id = params[0];
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can restore a document");
-  await db.run("UPDATE documents SET deleted_at = NULL WHERE id = $1", [id]);
+  const doc = await getDocFor(id, user!.id);
+  if (doc.content_format === LEGACY_DOCUMENT_FORMAT) {
+    const changed = await db.run("UPDATE documents SET deleted_at = NULL WHERE id = $1 AND content_format = $2", [id, LEGACY_DOCUMENT_FORMAT]);
+    if (!changed) throw new HttpError(409, "The document changed. Review its current format and retry.");
+  } else await restoreTrashedDocument(id, session!);
   return { doc: serializeDoc(await getDocFor(id, user!.id)) };
 });
 
-route("DELETE", "/api/docs/:id/permanent", true, async ({ user, params }) => {
+route("DELETE", "/api/docs/:id/permanent", true, async ({ user, session, params }) => {
   const id = params[0];
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can delete a document");
-  const row = await db.get<{ deleted_at: number | null }>(
-    "SELECT deleted_at FROM documents WHERE id = $1",
+  const row = await db.get<{ deleted_at: number | null; content_format: string }>(
+    "SELECT deleted_at, content_format FROM documents WHERE id = $1",
     [id]
   );
   if (!row?.deleted_at) throw bad("Move the document to Trash first");
   kickUser(id);
-  await db.run("DELETE FROM documents WHERE id = $1", [id]);
+  if (row.content_format === LEGACY_DOCUMENT_FORMAT) {
+    const changed = await db.run("DELETE FROM documents WHERE id = $1 AND content_format = $2", [id, LEGACY_DOCUMENT_FORMAT]);
+    if (!changed) throw new HttpError(409, "The document changed. Review its current format and retry.");
+  } else await permanentlyDeleteDocument(id, session!);
   return { ok: true };
 });
 
@@ -1100,13 +1191,24 @@ route("POST", "/api/docs/:id/collaborators", true, async ({ user, params, body }
   );
   if (!target) throw notFound("No Coherence account uses that email yet - ask them to sign up first");
   if (target.id === user!.id) throw bad("You already own this document");
-  await db.run(
-    `INSERT INTO document_collaborators (doc_id, user_id, role, created_at)
+  const share = `INSERT INTO document_collaborators (doc_id, user_id, role, created_at)
      VALUES ($1, $2, $3, $4)
-     ON CONFLICT (doc_id, user_id) DO UPDATE SET role = EXCLUDED.role`,
-    [id, target.id, role, now()]
-  );
+     ON CONFLICT (doc_id, user_id) DO UPDATE SET role = EXCLUDED.role`;
+  // An anchored document keeps its format during a gated rollback. Retire its
+  // old write leases on permission changes even while command serving is off.
+  if (role === "viewer") {
+    await db.transaction(async query => {
+      const [document] = await query<{ content_format: string; owner_id: string }>(
+        "SELECT content_format, owner_id FROM documents WHERE id = $1 FOR UPDATE", [id]);
+      if (document?.owner_id !== user!.id) throw forbidden("Only the owner can share this document");
+      await query(share, [id, target.id, role, now()]);
+      if (document.content_format === COMMAND_DOCUMENT_FORMAT) {
+        await query("DELETE FROM document_command_writers WHERE doc_id = $1 AND user_id = $2", [id, target.id]);
+      }
+    });
+  } else await db.run(share, [id, target.id, role, now()]);
   updateRole(id, target.id, role);
+  publishCommandEvent({ kind: "access", docId: id, userId: target.id });
   await logActivity(id, user!.id, `${target.name} invited as ${role}`);
   return { ok: true };
 });
@@ -1114,8 +1216,18 @@ route("POST", "/api/docs/:id/collaborators", true, async ({ user, params, body }
 route("DELETE", "/api/docs/:id/collaborators/:userId", true, async ({ user, params }) => {
   const [id, targetId] = params;
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can manage collaborators");
-  await db.run("DELETE FROM document_collaborators WHERE doc_id = $1 AND user_id = $2", [id, targetId]);
+  const remove = "DELETE FROM document_collaborators WHERE doc_id = $1 AND user_id = $2";
+  await db.transaction(async query => {
+    const [document] = await query<{ content_format: string; owner_id: string }>(
+      "SELECT content_format, owner_id FROM documents WHERE id = $1 FOR UPDATE", [id]);
+    if (document?.owner_id !== user!.id) throw forbidden("Only the owner can manage collaborators");
+    await query(remove, [id, targetId]);
+    if (document.content_format === COMMAND_DOCUMENT_FORMAT) {
+      await query("DELETE FROM document_command_writers WHERE doc_id = $1 AND user_id = $2", [id, targetId]);
+    }
+  });
   kickUser(id, targetId);
+  publishCommandEvent({ kind: "access", docId: id, userId: targetId });
   return { ok: true };
 });
 
@@ -1125,7 +1237,8 @@ route("GET", "/api/docs/:id/snapshots", true, async ({ user, params }) => {
   await getDocFor(id, user!.id);
   return {
     snapshots: await db.query(
-      `SELECT s.id, s.name, s.created_at AS "createdAt", u.name AS "createdBy", length(s.text) AS size
+      `SELECT s.id, s.name, s.created_at AS "createdAt", u.name AS "createdBy", length(s.text) AS size,
+              COALESCE(s.content_format, CASE WHEN s.document_state IS NULL THEN 'legacy-markdown' ELSE 'legacy-yjs' END) AS format
          FROM snapshots s
          JOIN users u ON u.id = s.created_by
         WHERE s.doc_id = $1
@@ -1134,6 +1247,9 @@ route("GET", "/api/docs/:id/snapshots", true, async ({ user, params }) => {
     ),
   };
 });
+
+route("GET", "/api/docs/:id/snapshots/:sid", true,
+  ({ params, session }) => historySnapshot(params[0], params[1], session!), commandRoute);
 
 async function createSnapshot(docId: string, userId: string, name: string) {
   const { text, title, state } = await liveState(docId);
@@ -1147,28 +1263,40 @@ async function createSnapshot(docId: string, userId: string, name: string) {
   return sid;
 }
 
-route("POST", "/api/docs/:id/snapshots", true, async ({ user, params, body }) => {
+route("POST", "/api/docs/:id/snapshots", true, async ({ user, session, params, body }) => {
   const id = params[0];
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can save versions");
   const name = String(body.name ?? "").trim().slice(0, 80) || `Saved version ${new Date().toLocaleString("en-GB")}`;
+  const doc = await getDocFor(id, user!.id);
+  if (doc.content_format === COMMAND_DOCUMENT_FORMAT && experimentalMigrationEnabled) {
+    return { ok: true, id: await captureCommandSnapshot(id, session!, name) };
+  }
+  requireLegacyFormat(doc);
   await createSnapshot(id, user!.id, name);
   await logActivity(id, user!.id, `${user!.name} created snapshot "${name}"`);
   return { ok: true };
 });
 
-route("POST", "/api/docs/:id/snapshots/:sid/restore", true, async ({ user, params }) => {
+route("POST", "/api/docs/:id/snapshots/:sid/restore", true, async ({ user, session, params, body }) => {
   const [id, sid] = params;
   if ((await roleFor(id, user!.id)) !== "owner") throw forbidden("Only the owner can restore versions");
+  const doc = await getDocFor(id, user!.id);
+  if (doc.content_format === COMMAND_DOCUMENT_FORMAT && experimentalMigrationEnabled) {
+    return restoreCommandSnapshot(id, sid, session!, body);
+  }
+  requireLegacyFormat(doc);
   const snap = await db.get<{
     name: string;
     title: string;
     text: string;
     document_state: Uint8Array | null;
+    content_format: string | null;
   }>(
-    "SELECT name, title, text, document_state FROM snapshots WHERE id = $1 AND doc_id = $2",
+    "SELECT name, title, text, document_state, content_format FROM snapshots WHERE id = $1 AND doc_id = $2",
     [sid, id]
   );
   if (!snap) throw notFound("Saved version not found");
+  if (snap.content_format === COMMAND_DOCUMENT_FORMAT) throw new HttpError(409, "Snapshot format is incompatible");
   await createSnapshot(id, user!.id, `Backup before restoring "${snap.name}"`);
   await applySnapshot(id, snap);
   await logActivity(id, user!.id, `${user!.name} restored "${snap.name}"`);
@@ -1201,7 +1329,7 @@ route(
   "POST",
   "/api/docs/:id/media",
   true,
-  async ({ req, user, params }) => {
+  async ({ req, user, session, params }) => {
     const id = params[0];
     const role = await roleFor(id, user!.id);
     if (!role) throw notFound("Document not found");
@@ -1213,8 +1341,12 @@ route(
     if (Number.isFinite(declared) && declared > MAX_MEDIA_BYTES) throw tooBig();
 
     // Cheap early refusal when the document is already full (the real check is atomic, below).
-    const used = (await db.get<{ n: number }>("SELECT media_bytes AS n FROM documents WHERE id = $1", [id]))?.n ?? 0;
-    if (used >= MAX_DOC_MEDIA_BYTES) throw new HttpError(413, quotaMsg);
+    const assetTarget = await db.get<{ media_bytes: number; content_format: string; deleted_at: number | null }>(
+      "SELECT media_bytes, content_format, deleted_at FROM documents WHERE id = $1", [id]);
+    if (!assetTarget) throw notFound("Document not found");
+    const commandMedia = assetTarget.content_format !== LEGACY_DOCUMENT_FORMAT;
+    if (commandMedia && (assetTarget.deleted_at !== null || !experimentalAuthorityEnabled)) throw notFound("Document not found");
+    if (assetTarget.media_bytes >= MAX_DOC_MEDIA_BYTES) throw new HttpError(413, quotaMsg);
 
     // Reserve the memory this upload can occupy, and hold it until EVERYTHING memory-heavy is done:
     // reading the body, combining chunks, validating, and the database write. The finally block
@@ -1248,16 +1380,19 @@ route(
       //    the DATABASE (across processes and server instances) and each re-checks the committed counter;
       //  - the INSERT only runs if the reservation succeeded;
       //  - if anything fails the whole statement rolls back, so a failed upload never keeps quota.
-      const inserted = await db.run(
-        `WITH reserved AS (
+      const sql = `WITH reserved AS (
            UPDATE documents SET media_bytes = media_bytes + $5::bigint
-            WHERE id = $2::text AND media_bytes + $5::bigint <= $9::bigint
+            WHERE id = $2::text AND media_bytes + $5::bigint <= $9::bigint AND content_format = $10
         RETURNING id)
          INSERT INTO media (id, doc_id, name, mime, size, data, created_by, created_at)
-         SELECT $1::text, reserved.id, $3::text, $4::text, $5::int, $6::bytea, $7::text, $8::bigint FROM reserved`,
-        // no extra Buffer copy: view the same memory
-        [mid, id, name, mime, bytes.length, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), user!.id, now(), MAX_DOC_MEDIA_BYTES]
-      );
+         SELECT $1::text, reserved.id, $3::text, $4::text, $5::int, $6::bytea, $7::text, $8::bigint FROM reserved
+         RETURNING id`;
+      // No extra Buffer copy. The database receives a view of the same bytes.
+      const args = [mid, id, name, mime, bytes.length, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+        user!.id, now(), MAX_DOC_MEDIA_BYTES, assetTarget.content_format];
+      const inserted = commandMedia
+        ? await writeCommandMedia(id, session!, async query => (await query(sql, args)).length)
+        : await db.run(sql, args);
       if (!inserted) throw new HttpError(413, quotaMsg);
       return { media: { id: mid, name, mime, size: bytes.length, url: `/api/media/${mid}` } };
     } finally {
@@ -1282,12 +1417,17 @@ route(
       `SELECT m.doc_id, m.name, m.mime, m.size, m.data
          FROM media m
          JOIN documents d ON d.id = m.doc_id
-        WHERE m.id = $1 AND d.deleted_at IS NULL`,
-      [params[0]]
+        WHERE m.id = $1 AND d.deleted_at IS NULL
+          AND (d.owner_id = $2 OR EXISTS (
+            SELECT 1 FROM document_collaborators c WHERE c.doc_id = d.id AND c.user_id = $2
+          ))`,
+      [params[0], user!.id]
     );
+    // The SQL scope keeps unauthorized blobs out of the process. Recheck
+    // membership after the potentially large transfer before serving bytes.
     if (!row || !(await roleFor(row.doc_id, user!.id))) throw notFound("File not found");
 
-    const inline = INLINE_MIME.test(row.mime);
+    const inline = new URL(req.url).searchParams.get("download") !== "1" && INLINE_MIME.test(row.mime);
     const headers: Record<string, string> = {
       "Content-Type": inline ? row.mime : "application/octet-stream",
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.name)}`,
@@ -1669,10 +1809,14 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
     });
 
   try {
+    if (authorityPreview && /^\/api\/auth\/(google|github)(\/callback)?$/.test(url.pathname)) {
+      return json({ error: "Not found" }, 404);
+    }
     for (const r of routes) {
       if (r.method !== req.method) continue;
       const m = url.pathname.match(r.re);
       if (!m) continue;
+      if (r.opts.authority && !experimentalAuthorityEnabled) return json({ error: "Not found" }, 404);
 
       let user: UserRow | null = null;
       let session: ApiSession | null = null;
@@ -1704,6 +1848,10 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
 
       // --- Rate limiting for sensitive unauthenticated/authenticated routes ---
       const path = url.pathname;
+      if (r.opts.authority && (!checkRateLimit("authority:user", session!.userId, 240).allowed ||
+          !checkRateLimit("authority:ip", ip, 600).allowed)) {
+        throw new HttpError(429, "Too many command authority requests");
+      }
       if (path === DELETE_ACCOUNT || path === DELETE_ACCOUNT_CHALLENGE) {
         if (req.headers.get("origin") !== ORIGIN) throw new HttpError(403, "Cross-origin request not allowed");
         if (!checkRateLimit(path + ":user", session!.userId, 5).allowed ||
@@ -1737,7 +1885,7 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
 
       let body: any = {};
       if (req.method !== "GET" && req.method !== "DELETE" && !r.opts.raw) {
-        const text = await readBodyWithLimit(req);
+        const text = await readBodyWithLimit(req, r.opts.authority ? Math.min(MAX_JSON_BODY_BYTES, AUTHORITY_REQUEST_BYTES) : undefined);
         if (text) {
           try {
             body = JSON.parse(text);
@@ -1761,6 +1909,11 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
     }
     return json({ error: "Not found" }, 404);
   } catch (err) {
+    if (err instanceof CommandAuthorityError) {
+      const response = json({ error: err.message, code: err.code, retryAfterMs: err.retryAfterMs }, err.status);
+      if (err.retryAfterMs) response.headers.set("Retry-After", String(Math.ceil(err.retryAfterMs / 1000)));
+      return response;
+    }
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
     console.error("[api]", err);
     return json({ error: "Something went wrong" }, 500);

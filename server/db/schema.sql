@@ -63,6 +63,128 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE INDEX IF NOT EXISTS idx_documents_owner   ON documents(owner_id);
 CREATE INDEX IF NOT EXISTS idx_documents_updated ON documents(updated_at DESC);
 
+-- A format is assigned only on explicit provisioning. Existing rows stay legacy.
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS content_format TEXT NOT NULL DEFAULT 'legacy-yjs'
+  CHECK (content_format IN ('legacy-yjs', 'anchored-slices/1'));
+
+CREATE TABLE IF NOT EXISTS document_command_heads (
+  doc_id       TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+  generation   TEXT NOT NULL,
+  revision     INTEGER NOT NULL CHECK (revision >= 0),
+  digest       TEXT NOT NULL,
+  base_digest  TEXT NOT NULL,
+  base_state   BYTEA NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS document_command_writers (
+  doc_id       TEXT NOT NULL REFERENCES document_command_heads(doc_id) ON DELETE CASCADE,
+  id           TEXT NOT NULL,
+  user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  binding      TEXT NOT NULL,
+  token_version INTEGER NOT NULL,
+  generation   TEXT NOT NULL,
+  client_id    TEXT NOT NULL,
+  actor        BIGINT GENERATED ALWAYS AS IDENTITY (START WITH 4294975488) UNIQUE,
+  acknowledged_revision INTEGER,
+  PRIMARY KEY (doc_id, id),
+  UNIQUE (doc_id, generation, user_id, binding, client_id)
+);
+CREATE INDEX IF NOT EXISTS idx_command_writers_user ON document_command_writers(user_id);
+ALTER TABLE document_command_writers ADD COLUMN IF NOT EXISTS acknowledged_digest TEXT;
+ALTER TABLE document_command_writers ADD COLUMN IF NOT EXISTS acknowledged_at BIGINT;
+
+-- Journal actors are numeric CRDT identities with no account foreign key.
+-- Deleting a contributor erases writer leases and receipts, not shared text.
+CREATE TABLE IF NOT EXISTS document_command_entries (
+  doc_id       TEXT NOT NULL REFERENCES document_command_heads(doc_id) ON DELETE CASCADE,
+  generation   TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  actor        BIGINT NOT NULL,
+  action       TEXT NOT NULL,
+  PRIMARY KEY (doc_id, generation, revision)
+);
+
+CREATE TABLE IF NOT EXISTS document_command_receipts (
+  doc_id       TEXT NOT NULL,
+  writer_id    TEXT NOT NULL,
+  request_id   TEXT NOT NULL,
+  fingerprint  TEXT NOT NULL,
+  generation   TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  digest       TEXT NOT NULL,
+  PRIMARY KEY (doc_id, writer_id, request_id),
+  FOREIGN KEY (doc_id, writer_id) REFERENCES document_command_writers(doc_id, id) ON DELETE CASCADE
+);
+
+-- Private authorship chain. A rejected branch edit can still be needed to
+-- reconstruct the original positions of a subsequent, independent edit.
+CREATE TABLE IF NOT EXISTS document_offline_authorship (
+  doc_id      TEXT NOT NULL,
+  writer_id   TEXT NOT NULL,
+  request_id  TEXT NOT NULL,
+  ordinal     INTEGER NOT NULL CHECK (ordinal BETWEEN 1 AND 4095),
+  base_revision INTEGER NOT NULL,
+  base_digest TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  authored    TEXT NOT NULL,
+  rejection   TEXT,
+  PRIMARY KEY (doc_id, writer_id, request_id),
+  UNIQUE (doc_id, writer_id, ordinal),
+  FOREIGN KEY (doc_id, writer_id) REFERENCES document_command_writers(doc_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS document_command_archives (
+  doc_id       TEXT NOT NULL REFERENCES document_command_heads(doc_id) ON DELETE CASCADE,
+  generation   TEXT NOT NULL,
+  revision     INTEGER NOT NULL,
+  digest       TEXT NOT NULL,
+  checkpoint   BYTEA NOT NULL,
+  base_digest  TEXT NOT NULL,
+  base_state   BYTEA NOT NULL,
+  PRIMARY KEY (doc_id, generation)
+);
+
+-- Deduplicate exact checkpoint bytes within a document. The original raw
+-- archive rows are still readable after upgrading the schema.
+CREATE TABLE IF NOT EXISTS document_command_checkpoint_blobs (
+  doc_id       TEXT NOT NULL REFERENCES document_command_heads(doc_id) ON DELETE CASCADE,
+  digest       TEXT NOT NULL,
+  size_bytes   INTEGER NOT NULL CHECK (size_bytes > 0),
+  payload      BYTEA NOT NULL,
+  PRIMARY KEY (doc_id, digest)
+);
+
+CREATE TABLE IF NOT EXISTS document_command_seals (
+  doc_id             TEXT NOT NULL,
+  generation         TEXT NOT NULL,
+  successor          TEXT NOT NULL,
+  reason             TEXT NOT NULL CHECK (reason IN ('capacity','owner','restore','trash')),
+  sealed_at          BIGINT NOT NULL,
+  title              TEXT NOT NULL,
+  checkpoint_digest  TEXT NOT NULL,
+  base_digest        TEXT NOT NULL,
+  registered_writers INTEGER NOT NULL,
+  acknowledged_writers INTEGER NOT NULL,
+  PRIMARY KEY (doc_id, generation),
+  FOREIGN KEY (doc_id, generation) REFERENCES document_command_archives(doc_id, generation) ON DELETE CASCADE,
+  FOREIGN KEY (doc_id, checkpoint_digest) REFERENCES document_command_checkpoint_blobs(doc_id, digest),
+  FOREIGN KEY (doc_id, base_digest) REFERENCES document_command_checkpoint_blobs(doc_id, digest)
+);
+
+-- Only explicitly converted documents get an original, immutable checkpoint.
+CREATE TABLE IF NOT EXISTS document_legacy_migrations (
+  doc_id         TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+  request_id     TEXT NOT NULL,
+  generation     TEXT NOT NULL,
+  digest         TEXT NOT NULL,
+  original_format TEXT NOT NULL CHECK (original_format IN ('legacy-yjs', 'legacy-markdown')),
+  original_state BYTEA,
+  original_text  TEXT NOT NULL,
+  original_title TEXT NOT NULL,
+  original_digest TEXT NOT NULL,
+  CHECK ((original_format = 'legacy-markdown') = (original_state IS NULL))
+);
+
 -- document_collaborators (collaborates_on: M:N with attribute role) --------
 CREATE TABLE IF NOT EXISTS document_collaborators (
   doc_id     TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
@@ -99,6 +221,10 @@ CREATE TABLE IF NOT EXISTS snapshots (
   created_by      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at      BIGINT NOT NULL
 );
+-- NULL identifies pre-existing versions, whose format is inferred from the
+-- presence of a binary update. Their original text and bytes stay untouched.
+ALTER TABLE snapshots ADD COLUMN IF NOT EXISTS content_format TEXT
+  CHECK (content_format IN ('legacy-yjs', 'legacy-markdown', 'anchored-slices/1'));
 CREATE INDEX IF NOT EXISTS idx_snapshots_doc ON snapshots(doc_id, created_at DESC);
 
 -- media (images, video, audio, PDF and any uploaded file) -------------------

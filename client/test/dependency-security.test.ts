@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { Readable } from "node:stream";
 import { Worker } from "node:worker_threads";
 import { test } from "node:test";
 import { DOMParser } from "@xmldom/xmldom";
@@ -29,13 +30,35 @@ function packageVersion(name:string, from = require) {
 test("security overrides resolve in the actual consumer paths; old minimatch majors remain compatible",()=>{
   const pptx = createRequire(require.resolve("pptxgenjs"));
   const excel = createRequire(require.resolve("exceljs"));
+  const eslint = createRequire(require.resolve("eslint"));
   const estree=createRequire(require.resolve("@typescript-eslint/typescript-estree"));
   assert.equal(packageVersion("image-size",pptx),"2.0.3");
   assert.equal(packageVersion("uuid",excel),"11.1.1");
-  assert.equal(packageVersion("minimatch",estree),"11.0.8");
-  for(const [name,version]of Object.entries({"cross-spawn":"7.1.0",zod:"4.6.6",ws:"8.23.0","typescript-eslint":"8.74.0"})) assert.equal(packageVersion(name),version);
+  assert.equal(packageVersion("unzipper",excel),"0.12.5");
+  assert.equal(packageVersion("cross-spawn",eslint),"7.1.2");
+  assert.equal(packageVersion("minimatch",estree),"11.0.12");
+  for(const [name,version]of Object.entries({zod:"4.6.6",ws:"8.23.0","typescript-eslint":"8.74.0"})) assert.equal(packageVersion(name),version);
   const glob=createRequire(require.resolve("glob"));
   assert.match(packageVersion("minimatch",glob),/^3\./,"glob 7 retains its supported callable minimatch API");
+});
+
+test("the patched unzipper still supports ExcelJS's Node stream reader", async () => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet("Inventory").addRows([["Item", "Count"], ["Coherence", 2]]);
+  const files = unzipSync(new Uint8Array(await workbook.xlsx.writeBuffer()));
+  // ExcelJS's stream reader expects workbook metadata before worksheets.
+  const sheetPrefix = "xl/worksheets/";
+  const ordered = Object.fromEntries(Object.entries(files).sort(([first], [second]) =>
+    Number(first.startsWith(sheetPrefix)) - Number(second.startsWith(sheetPrefix))));
+  const archive = zipSync(ordered);
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([Buffer.from(archive)]), {
+    worksheets: "emit", sharedStrings: "cache",
+  });
+  const rows = [];
+  for await (const sheet of reader) {
+    for await (const row of sheet) rows.push([row.getCell(1).value, row.getCell(2).value]);
+  }
+  assert.deepEqual(rows, [["Item", "Count"], ["Coherence", 2]]);
 });
 
 test("patched UUID preserves ExcelJS v4 usage and rejects undersized v3/v5 output buffers",async()=>{

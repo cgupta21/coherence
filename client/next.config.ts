@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { resolve } from "node:path";
 import { contentSecurityPolicy } from "./security/csp";
 import { loadBuildPolicy } from "./security/build-policy";
+import { authorityPreviewBuild, authorityProductionBuild } from "./security/authority-preview";
 
 const isProd = process.env.NODE_ENV === "production";
 const apiProxyTarget = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
@@ -16,9 +17,20 @@ export default function configure(phase: string): NextConfig {
   const buildPolicy = loadBuildPolicy(phase, __dirname);
   const collecting = buildPolicy?.state === "collecting";
   const reportHashes = process.env.COHERENCE_CSP_STAGE === "report";
+  const preview = authorityPreviewBuild(process.env, apiProxyTarget);
+  const production = authorityProductionBuild(process.env, apiProxyTarget);
   if (isProd && process.env.CSP_ROLLOUT_MODE === "report-only") throw new Error("The legacy unsafe-eval rollout mode is retired");
   const nextConfig: NextConfig = {
+    env: {
+      NEXT_PUBLIC_COHERENCE_AUTHORITY_PREVIEW_APPROVAL: preview.approval,
+      NEXT_PUBLIC_COHERENCE_AUTHORITY_PREVIEW_ORIGIN: preview.origin,
+      NEXT_PUBLIC_COHERENCE_AUTHORITY_PRODUCTION_APPROVAL: production.approval,
+      NEXT_PUBLIC_COHERENCE_AUTHORITY_PRODUCTION_ORIGIN: production.origin,
+    },
     ...(buildPolicy ? { generateBuildId: async () => buildPolicy.buildId } : {}),
+    // Development route compilation can recreate Webpack's SSR module cache.
+    // Keep Yjs constructors in Node's process-wide module cache for SSR.
+    ...(!isProd ? { serverExternalPackages: ["yjs"] } : {}),
     outputFileTracingIncludes: { "/*": ["./security/.generated/csp-policy.json", "./security/.generated/csp-verification.json"] },
     cacheComponents: true,
     partialPrefetching: true,
@@ -34,6 +46,16 @@ export default function configure(phase: string): NextConfig {
           as: "*.css",
         },
       },
+    },
+    webpack(config, { dev, isServer, webpack }) {
+      if (dev && !isServer) {
+        // Match PptxGenJS's browser map for Node imports in its server-only branches.
+        config.plugins.push(new webpack.IgnorePlugin({
+          resourceRegExp: /^node:(?:fs|https)$/,
+          contextRegExp: /[\\/]pptxgenjs[\\/]dist$/,
+        }));
+      }
+      return config;
     },
     experimental: {
       agentUpgrade: "security",

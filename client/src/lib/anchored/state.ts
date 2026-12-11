@@ -1,0 +1,19 @@
+import type { Fence, Status } from "../../../test/prototypes/sc05b/command-client";
+import type { Peer } from "@/lib/sync/useCollabDoc";
+
+export type AnchoredState = {
+  status: Status | "Already open";
+  canEdit: boolean;
+  connected: boolean;
+  pending: number;
+  nearCheckpointLimit?: boolean;
+  recovery: boolean;
+  downloadable: boolean;
+  canDiscard: boolean;
+  head?: Fence;
+  peers: Peer[];
+};
+export const initialAnchoredState: AnchoredState = {
+  status: "Connecting", canEdit: false, connected: false, pending: 0,
+  recovery: false, downloadable: false, canDiscard: false, peers: [],
+};

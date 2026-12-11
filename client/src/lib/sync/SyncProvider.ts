@@ -4,6 +4,7 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { CODE_FORMAT_CLOSE } from "../../../../server/src/codeWorkspace";
+import { LEGACY_MIGRATED_CLOSE } from "../../../../server/src/documentFormat";
 import { MAX_SYNC_FRAME_BYTES, MAX_SYNC_PAYLOAD_BYTES } from "../../../../server/src/syncLimits";
 
 const MSG_SYNC = 0;
@@ -40,8 +41,9 @@ export interface ChatBroadcastEvent {
  * blocked    – this code draft requires a compatible server or manual recovery
  * oversized  – synchronization exceeded the frame limit; export/reduce and retry explicitly
  */
-export type SyncStatus = "offline" | "connecting" | "syncing" | "synced" | "blocked" | "auth-required" | "oversized";
+export type SyncStatus = "offline" | "connecting" | "syncing" | "synced" | "blocked" | "auth-required" | "oversized" | "legacy-recovery";
 export class IncompatibleCodeWorkspace extends Error {}
+export class LegacyDraftRequiresRecovery extends Error {}
 export class AuthenticationRequired extends Error {}
 export class CollaborationAccessDenied extends Error {}
 
@@ -78,6 +80,7 @@ export class SyncProvider {
   private wantConnection = false;
   private forcedOffline = false;
   private blocked = false;
+  private legacyRecovery = false;
   private sizeBlocked = false;
   private authenticationRequired = false;
   private retry = 0;
@@ -243,6 +246,7 @@ export class SyncProvider {
   }
 
   private refreshStatus() {
+    if (this.legacyRecovery) return this.setStatus("legacy-recovery");
     if (this.blocked) return this.setStatus("blocked");
     if (this.authenticationRequired) return this.setStatus("auth-required");
     if (this.sizeBlocked) return this.setStatus("oversized");
@@ -298,7 +302,7 @@ export class SyncProvider {
   }
 
   private async open(immediate = false) {
-    if (this.destroyed || this.blocked || this.sizeBlocked || this.authenticationRequired || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
+    if (this.destroyed || this.blocked || this.legacyRecovery || this.sizeBlocked || this.authenticationRequired || !this.wantConnection || this.forcedOffline || !this.browserOnline) {
       this.refreshStatus();
       return;
     }
@@ -339,6 +343,10 @@ export class SyncProvider {
       }
       if (error instanceof IncompatibleCodeWorkspace) {
         this.blockCodeSync();
+        return;
+      }
+      if (error instanceof LegacyDraftRequiresRecovery) {
+        this.preserveLegacyDraft();
         return;
       }
       this.opening = false;
@@ -479,6 +487,7 @@ export class SyncProvider {
         this.blockCodeSync();
         return;
       }
+      if (ev.code === LEGACY_MIGRATED_CLOSE) { this.preserveLegacyDraft(); return; }
       if (ev.code === 1009) { this.blockOversized(); return; }
       this.closeSocket();
       if (ev.code === 4401 || ev.code === 4403) {
@@ -500,6 +509,14 @@ export class SyncProvider {
 
   private blockCodeSync() {
     this.blocked = true;
+    this.synced = false;
+    this.pendingLocal = true;
+    this.closeSocket();
+    this.refreshStatus();
+  }
+
+  private preserveLegacyDraft() {
+    this.legacyRecovery = true;
     this.synced = false;
     this.pendingLocal = true;
     this.closeSocket();

@@ -20,8 +20,8 @@ export const CoherenceLogo: React.FC<CoherenceLogoProps> = ({
       <Image
         src="/logos/Coherence_Logo_Icon.svg"
         alt={showText ? "" : "Coherence"}
-        width={600}
-        height={600}
+        width={isSm ? 24 : 32}
+        height={isSm ? 24 : 32}
         unoptimized
         className={cn(
           "shrink-0",

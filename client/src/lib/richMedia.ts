@@ -1,5 +1,5 @@
 import { Node, type NodeViewRenderer } from "@tiptap/core";
-import { formatBytes, resolveSrc } from "./media";
+import { formatBytes, mediaPath, resolveSrc } from "./media";
 import { mediaWidth, resizableMediaView, widthAttribute } from "./resizableMediaView";
 import { mediaMoveHandle } from "./mediaMoveHandle";
 
@@ -102,8 +102,16 @@ export const MediaAttachment = Node.create({
       dom.contentEditable = "false";
       const a = document.createElement("a");
       a.className = "coh-attachment";
-      a.href = resolveSrc(String(node.attrs.src));
-      a.target = "_blank";
+      const source = String(node.attrs.src);
+      const href = resolveSrc(source);
+      if (source.startsWith(mediaPath(""))) {
+        const asset = new URL(href, location.href);
+        asset.searchParams.set("download", "1");
+        a.href = asset.href;
+      } else {
+        a.href = href;
+        a.target = "_blank";
+      }
       a.rel = "noopener";
       a.download = String(node.attrs.name || "file");
       const name = document.createElement("strong");

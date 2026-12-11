@@ -1,7 +1,16 @@
 export type DocCategory = "doc" | "note" | "code" | "slides" | "sheet";
 export type DocRole = "owner" | "editor" | "viewer";
+export type DocumentFormat = "legacy-yjs" | "anchored-slices/1";
 
-export interface DocumentItem {
+export interface DocumentEditingFormat {
+  contentFormat?: DocumentFormat;
+  experimentalAuthority?: boolean;
+  experimentalMigration?: boolean;
+  authorityPreviewApproval?: string;
+  authorityProductionApproval?: string;
+}
+
+export interface DocumentItem extends DocumentEditingFormat {
   id: string;
   title: string;
   category: DocCategory;

@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
-import { AuthenticationRequired, CollaborationAccessDenied, IncompatibleCodeWorkspace, SyncProvider } from "./SyncProvider";
+import { AuthenticationRequired, CollaborationAccessDenied, IncompatibleCodeWorkspace, LegacyDraftRequiresRecovery, SyncProvider } from "./SyncProvider";
 import { CODE_FORMAT } from "../../../../server/src/codeWorkspace";
 import { WS_URL } from "@/lib/config";
 import { ApiError, api, reportSessionExpired } from "@/lib/api";
@@ -20,6 +20,7 @@ async function collaborationUrl(docId: string, codeWorkspace?: boolean) {
   // The provider checks the connection generation before handling a ticket 401.
   try { response = await api.getWsTicket(docId, { skipUnauthorizedHandler: true }); }
   catch (error) {
+    if (error instanceof ApiError && error.status === 409 && error.code === "legacy-migrated") throw new LegacyDraftRequiresRecovery();
     if (error instanceof ApiError && error.status === 401) throw new AuthenticationRequired();
     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw new CollaborationAccessDenied();
     throw error;

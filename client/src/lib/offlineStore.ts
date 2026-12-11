@@ -6,6 +6,7 @@ import { ownedDraftDatabases } from "./offlineDrafts";
 
 const key = (userId: string, name: string) => `coherence_${name}_${userId}`;
 export const chatCachePrefix = (userId: string) => `coherence_chat_v2:${encodeURIComponent(userId)}:`;
+export const commandOutboxPrefix = (userId: string) => `coherence_command_outbox_v1:${encodeURIComponent(userId)}:`;
 
 function read<T>(k: string, fallback: T): T {
   try {
@@ -192,6 +193,9 @@ export async function wipeLocalData(account: string, waitMs = 3500): Promise<Wip
       ]);
       if (localStorage.getItem(keyName) !== pending) return "incomplete";
       for (const name of ["docs", "workspaces", "pending"]) localStorage.removeItem(key(account, name));
+      for (const name of Object.keys(localStorage)) {
+        if (name.startsWith(commandOutboxPrefix(account))) localStorage.removeItem(name);
+      }
       localStorage.setItem(keyName, "cleared:" + pending.slice(8));
       window.dispatchEvent(new Event(WIPE_EVENT));
       return "cleared";

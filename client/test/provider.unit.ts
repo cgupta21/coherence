@@ -3,8 +3,9 @@ import * as Y from "yjs";
 import * as sync from "y-protocols/sync";
 import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
-import { AuthenticationRequired, IncompatibleCodeWorkspace, SyncProvider } from "../src/lib/sync/SyncProvider";
+import { AuthenticationRequired, IncompatibleCodeWorkspace, LegacyDraftRequiresRecovery, SyncProvider } from "../src/lib/sync/SyncProvider";
 import { CODE_FORMAT_CLOSE } from "../../server/src/codeWorkspace";
+import { LEGACY_MIGRATED_CLOSE } from "../../server/src/documentFormat";
 import { MAX_SYNC_FRAME_BYTES } from "../../server/src/syncLimits";
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +32,36 @@ const acks = (socket: Socket) => socket.sent.flatMap((data) => {
 });
 
 async function main() {
+  for (const fromTicket of [false, true]) {
+    const draft = new Y.Doc();
+    const socket = new Socket();
+    draft.getText("fixture").insert(0, "Unsent legacy draft");
+    const original = Y.encodeStateAsUpdate(draft);
+    let attempts = 0;
+    const provider = new SyncProvider(draft, {
+      getUrl: () => {
+        attempts++;
+        if (fromTicket) throw new LegacyDraftRequiresRecovery();
+        return "ws://test";
+      },
+      createSocket: () => socket as unknown as WebSocket,
+    });
+    try {
+      provider.connect();
+      await tick();
+      if (!fromTicket) {
+        socket.open();
+        socket.onclose?.({ code: LEGACY_MIGRATED_CLOSE });
+      }
+      assert.equal(provider.status, "legacy-recovery");
+      assert.equal(provider.pendingLocal, true);
+      provider.disconnect();
+      provider.connect();
+      await tick();
+      assert.equal(attempts, 1);
+      assert.deepEqual(Y.encodeStateAsUpdate(draft), original);
+    } finally { provider.destroy(); draft.destroy(); }
+  }
   const retiredDoc = new Y.Doc();
   let rejectTicket!: (error: Error) => void;
   let expiredEvents = 0;

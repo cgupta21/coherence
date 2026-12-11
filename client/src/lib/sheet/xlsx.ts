@@ -81,7 +81,8 @@ function nfFromExcel(code?: string): SheetStyle["nf"] | undefined {
 
 /** Build an .xlsx file (formulas stay formulas; bold/italic/colours/alignment/number formats are kept). */
 export async function exportXlsx(sheets: PlainSheet[], evaluator: Evaluator): Promise<Blob> {
-  const ExcelJS = (await import("exceljs")).default;
+  // Both the browser and Next's SSR bundle only need the in-memory API.
+  const ExcelJS = (await import("exceljs/dist/exceljs.min.js")).default;
   const wb = new ExcelJS.Workbook();
   wb.creator = "Coherence";
   for (const s of sheets) {
@@ -126,7 +127,7 @@ export interface ImportResult {
 
 /** Read an .xlsx file: values, formulas, basic styles and column widths. */
 export async function importXlsx(data: ArrayBuffer | Uint8Array): Promise<ImportResult> {
-  const ExcelJS = (await import("exceljs")).default;
+  const ExcelJS = (await import("exceljs/dist/exceljs.min.js")).default;
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(data as never);
   const warnings = new Set<string>();

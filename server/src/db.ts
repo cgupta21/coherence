@@ -3,6 +3,7 @@ import pg from "pg";
 import { PGlite } from "@electric-sql/pglite";
 import { acquirePgliteDirLock, acquirePostgresInstanceLock, guardEnabled, sessionConnectionString } from "./instanceLock";
 import { shutdown } from "./shutdown";
+import { experimentalAuthorityEnabled } from "./authorityPreview";
 
 /**
  * PostgreSQL data layer.
@@ -215,6 +216,12 @@ if (clientOrigin === "*" || clientOrigin === "") {
 }
 
 export const dbEngine: "postgres" | "pglite" = databaseUrl ? "postgres" : "pglite";
+
+// Preflight before a replacement can ask the healthy owner to drain or run DDL.
+if (experimentalAuthorityEnabled) {
+  const { loadAuthorityCompiler } = await import("./authorityCompiler");
+  await loadAuthorityCompiler();
+}
 
 if (!databaseUrl) {
   const isMemory = pgliteDir === "" || /^(:memory:|memory:\/\/|memory)$/i.test(pgliteDir);

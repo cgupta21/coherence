@@ -1,5 +1,10 @@
 # Phase 06 controlled deployment runbook
 
+For the v0.3.0 upgrade, the owner approved reusing the existing Render, Neon
+and Vercel resources. Follow the SC-07B.1 gate-off deployment order, recovery
+point and production activation controls. The preview steps below document
+the earlier Phase 06 qualification. [SC-07B.1 production upgrade](../sc07b1-production-upgrade-preparation.md)
+
 Use this runbook after an owner approves a controlled deployment of the Phase 05
 candidate. Record the exact candidate commit, selected lock graph, runtime versions,
 database target, participating operators and decision for each release condition.
@@ -33,6 +38,19 @@ only. [Phase 05 qualification](https://github.com/cgupta21/coherence/blob/v0.1.0
 [Render deploy settings](https://render.com/docs/deploys) ·
 [Render Bun version](https://render.com/docs/bun-version) ·
 [Neon branch management](https://neon.com/docs/manage/branches).
+
+For the SC-06D.2 candidate, use the same Render `server` root and append
+`&& bun --no-env-file run build` to its frozen install command. This checks
+the pinned compiler, Bun and Yjs versions and release notices before startup.
+The matching runtime files ship inside `server/`. The SC-06D.2 report specifies
+the format-aware rollback procedure and the separate hosted preview gates.
+[SC-06D.2 packaging and recovery](../sc06d2-security-recovery-packaging.md)
+
+SC-06E defines a separate approved synthetic preview with production-mode
+authentication and CSP. Preview identity, anchored admission and synthetic
+migration have separate controls. Follow its provider, rollback and qualification
+instructions for that service pair.
+[SC-06E isolated preview](../sc06e-independent-final-verification.md#isolated-hosted-preview-configuration)
 
 | Scope | Variables and checks |
 | --- | --- |

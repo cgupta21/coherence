@@ -1,9 +1,9 @@
 import { API_URL } from "./config";
-import type { DocCategory } from "@/types/workspace";
+import type { DocCategory, DocumentEditingFormat } from "@/types/workspace";
 import type { MediaProgress } from "./media";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
@@ -118,7 +118,7 @@ export async function request<T>(
       onUnauthorized?.();
     }
     const errorMsg = (typeof data?.error === "string" ? data.error : null) ?? `Request failed (${res.status})`;
-    throw new ApiError(res.status, errorMsg);
+    throw new ApiError(res.status, errorMsg, typeof data?.code === "string" ? data.code : undefined);
   }
   if (options?.binary) options.onUploadProgress?.({ loaded: (body as Blob).size, total: (body as Blob).size, phase: "complete" });
   return data as T;
@@ -136,7 +136,7 @@ export interface User {
   provider?: string;
 }
 export type Role = "owner" | "editor" | "viewer";
-export interface ApiDoc {
+export interface ApiDoc extends DocumentEditingFormat {
   id: string;
   title: string;
   category: DocCategory;

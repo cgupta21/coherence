@@ -9,7 +9,7 @@ const w = dom.window as unknown as Window & typeof globalThis;
 const g = globalThis as Record<string, unknown>;
 
 for (const k of [
-  "window", "document", "navigator", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "Element", "Node", "NodeFilter",
+  "window", "document", "location", "navigator", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "Element", "Node", "NodeFilter",
   "Text", "Range", "Selection", "MutationObserver", "getComputedStyle", "KeyboardEvent", "MouseEvent", "PointerEvent", "InputEvent", "Event",
   "CustomEvent", "DOMParser", "XMLSerializer", "DocumentFragment", "FileReader", "requestAnimationFrame", "cancelAnimationFrame",
   "Window", "ClipboardEvent", "DataTransfer", "DragEvent", "FocusEvent", "HTMLButtonElement", "HTMLDivElement", "HTMLImageElement", "SVGElement", "CSSStyleDeclaration",

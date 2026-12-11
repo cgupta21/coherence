@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import * as Y from "yjs";
 import { readTextField, textField } from "@/lib/sync/textFields";
 import { CollaborativeInput } from "./CollaborativeInput";
@@ -32,6 +33,10 @@ import { readDeck } from "@/lib/slides/model";
 import { ShareDialog } from "./ShareDialog";
 import { HistoryDialog } from "./HistoryDialog";
 import { RichEditor } from "./RichEditor";
+import { canUseAuthority, workspaceEditor } from "@/lib/anchored/format";
+import { anchoredApi } from "@/lib/anchored/api";
+import { initialAnchoredState, type AnchoredState } from "@/lib/anchored/state";
+import { useAppDialog } from "@/components/common/AppDialog";
 import { CodeWorkspace } from "./CodeWorkspace";
 import { SlideEditor } from "./SlideEditor";
 import { SheetEditor } from "./SheetEditor";
@@ -40,6 +45,7 @@ import { makeEvaluator } from "@/lib/sheet/model";
 
 /** Transaction origin for edits typed by this user (title / tags). */
 const LOCAL = "local-edit";
+const AnchoredRichEditor = dynamic(() => import("./AnchoredRichEditor").then(module => module.AnchoredRichEditor), { ssr: false });
 
 interface DocumentEditorProps {
   document: DocumentItem | null;
@@ -56,6 +62,10 @@ interface DocumentEditorProps {
   currentUserName: string;
   emptyMessage: string;
   onMembersChanged: () => void;
+  forcedOffline?: boolean;
+  onFormatChanged?: (id: string) => Promise<void>;
+  onAnchoredState?: (id: string, value: AnchoredState) => void;
+  onAnchoredTyping?: (handler: (value: boolean) => void) => void;
 }
 
 export const DocumentEditor: React.FC<DocumentEditorProps> = ({
@@ -73,6 +83,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   currentUserName,
   emptyMessage,
   onMembersChanged,
+  forcedOffline = false,
+  onFormatChanged,
+  onAnchoredState,
+  onAnchoredTyping,
 }) => {
   const [tagInput, setTagInput] = useState("");
   const [title, setTitle] = useState("");
@@ -83,6 +97,11 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const [exportOpen, setExportOpen] = useState(false);
   const [sheetName, setSheetName] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [anchored, setAnchored] = useState(initialAnchoredState);
+  const [migrating, setMigrating] = useState(false);
+  const migrationId = useRef<string>(undefined);
+  const { confirmDialog, dialog } = useAppDialog(isLight);
+  const editorKind = workspaceEditor(document);
 
   const updateRef = useRef(onUpdateDocument);
   useEffect(() => {
@@ -90,7 +109,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   });
 
   const { ydoc, provider, meta, status, hasState, localLoaded, markEditing } = collab;
-  const bound = !!document && collab.docId === document.id && !!ydoc && !!provider;
+  const bound = editorKind === "legacy" && !!document && collab.docId === document.id && !!ydoc && !!provider;
 
   // ---- title + tags live in a shared Y.Map ----
   useEffect(() => {
@@ -120,7 +139,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   }, [meta]);
 
   const canEdit =
-    !!document && document.role !== "viewer" && bound && localLoaded && (hasState || status === "synced");
+    !!document && document.role !== "viewer" && bound && localLoaded && status !== "legacy-recovery" && (hasState || status === "synced");
 
   useEffect(() => {
     setTitleText(meta && canEdit ? textField(meta, "title") : undefined);
@@ -149,8 +168,34 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
   const shownTitle = bound ? title : document.title;
   const shownTags = bound ? tags : document.tags;
+  const metadataEditable = editorKind === "anchored" && anchored.canEdit && anchored.connected && isOnline && document.role !== "viewer";
+  const canMigrate = editorKind === "legacy" && canUseAuthority(document) && document.role === "owner" &&
+    document.experimentalMigration && (document.category === "doc" || document.category === "note");
+
+  async function migrate() {
+    if (!document || !canMigrate || migrating || collab.pendingLocal || status !== "synced") return;
+    const sourceId = document.id;
+    setMigrating(true);
+    try {
+      if (!(await confirmDialog({ title: "Enable the experimental editor?",
+        description: "Coherence will retain the original version. Anyone with an unsynced legacy draft can still download it for review.",
+        confirmLabel: "Migrate document" }))) return;
+      await anchoredApi.migrate(sourceId, migrationId.current ??= crypto.randomUUID());
+      await onFormatChanged?.(sourceId);
+      onTriggerToast("Document migrated to the experimental editor.");
+    } catch (error) {
+      onTriggerToast(error instanceof Error ? error.message : "Could not migrate this document.");
+    } finally { setMigrating(false); }
+  }
+
+  async function saveMetadata(value: { title?: string; tags?: string[] }) {
+    if (!document || !metadataEditable) return;
+    try { updateRef.current(await anchoredApi.metadata(document.id, value)); }
+    catch (error) { onTriggerToast(error instanceof Error ? error.message : "Could not save document details."); }
+  }
 
   const setTagList = (next: string[]) => {
+    if (editorKind === "anchored") { void saveMetadata({ tags: next }); return; }
     if (!meta || !ydoc || !canEdit) return;
     setTags(next);
     ydoc.transact(() => meta.set("tags", next), LOCAL);
@@ -167,6 +212,16 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   const handleRemoveTag = (tag: string) => setTagList(shownTags.filter((t) => t !== tag));
 
   const handleSave = () => {
+    if (editorKind === "anchored") {
+      onTriggerToast(anchored.recovery ? "Review the draft saved on this device." :
+        anchored.status === "Synced" && !anchored.pending ? "All changes are saved and synced." :
+          anchored.pending ? "Pending edits are saved on this device." : "Document synchronization is unavailable.");
+      return;
+    }
+    if (status === "legacy-recovery") {
+      onTriggerToast("Download this device’s legacy draft for reconciliation.");
+      return;
+    }
     if (status === "oversized") {
       onTriggerToast("Sync size limit reached. Export your local draft, reduce it, then choose Retry sync.");
       return;
@@ -239,17 +294,23 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       ? [["xlsx", "Excel (.xlsx) — all sheets"], ["csv", "CSV — current sheet"]]
       : [["pdf", "PDF (print)"], ["docx", "Word (.docx)"], ["md", "Markdown (.md)"], ["txt", "Plain text (.txt)"]];
 
-  const syncLabel = {
+  const syncLabel = editorKind === "anchored" ? {
+    text: anchored.status === "Synced" && !anchored.pending ? "Synced" :
+      anchored.status === "Offline" ? "Offline — changes saved locally" : anchored.status,
+    color: anchored.status === "Synced" ? "#7A8B6F" : "#B86B3C",
+    Icon: anchored.status === "Synced" ? CheckCircle2 : RefreshCw,
+  } : {
     offline: { text: "Offline — changes saved locally", color: "#B86B3C", Icon: CloudOff },
     connecting: { text: "Connecting…", color: "#D8C7A5", Icon: RefreshCw },
     syncing: { text: "Syncing…", color: "#D8C7A5", Icon: RefreshCw },
     synced: { text: "Synced", color: "#7A8B6F", Icon: CheckCircle2 },
     blocked: { text: "Code sync blocked", color: "#B86B3C", Icon: CloudOff },
+    "legacy-recovery": { text: "Legacy draft requires reconciliation", color: "#B86B3C", Icon: CloudOff },
     oversized: { text: "Sync size limit — export local changes", color: "#B86B3C", Icon: CloudOff },
     "auth-required": { text: "Session expired — sign in to sync local changes", color: "#B86B3C", Icon: CloudOff },
   }[bound ? status : "connecting"];
 
-  const readOnlyReason = !bound
+  const readOnlyReason = editorKind === "unavailable" ? "The editor for this document format is unavailable." : !bound
     ? null
     : document.role === "viewer"
     ? "View only — you can read live changes but not edit."
@@ -305,7 +366,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             }`}
           >
             #{tag}
-            {canEdit && (
+            {(canEdit || metadataEditable) && (
               <button
                 onClick={() => handleRemoveTag(tag)}
                 className="hover:text-red-500 ml-0.5 text-[11px]"
@@ -328,7 +389,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleAddTag}
             placeholder="Add tag + Enter"
-            disabled={!canEdit}
+            disabled={!(canEdit || metadataEditable)}
             className={`bg-transparent text-[11px] outline-none w-[110px] ${
               isLight
                 ? "text-[#1E1F1D] placeholder-[#6B685F]/60"
@@ -346,6 +407,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         isLight ? "bg-[#FAF8F5] text-[#1E1F1D]" : "bg-[#121311] text-[#F1EBDD]"
       }`}
     >
+      {dialog}
       {/* Header */}
       <div
         className={`min-h-[54px] border-b px-3 xl:px-5 gap-2 py-2 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between shrink-0 ${
@@ -353,7 +415,12 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         }`}
       >
         <div className="flex items-center gap-3 min-w-0 sm:flex-1">
-          <CollaborativeInput
+          {editorKind === "anchored" ? <input key={shownTitle} defaultValue={shownTitle} readOnly={!metadataEditable}
+            aria-label="Document title" maxLength={300}
+            onBlur={e => { if (e.currentTarget.value !== shownTitle) void saveMetadata({ title: e.currentTarget.value }); }}
+            onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            className="sora text-[15.5px] font-bold bg-transparent border-none outline-none focus:ring-1 focus:ring-[#B86B3C]/50 rounded px-1.5 py-0.5 truncate min-w-0 flex-1 max-w-[420px]"
+          /> : <CollaborativeInput
             text={titleText}
             type="text"
             value={titleText ? undefined : shownTitle}
@@ -364,7 +431,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             className={`sora text-[15.5px] font-bold bg-transparent border-none outline-none focus:ring-1 focus:ring-[#B86B3C]/50 rounded px-1.5 py-0.5 truncate min-w-0 flex-1 max-w-[420px] ${
               isLight ? "text-[#1E1F1D]" : "text-[#F1EBDD]"
             }`}
-          />
+          />}
           <div
             className="flex items-center gap-1.5 text-[11px] shrink-0"
             style={{ color: syncLabel.color }}
@@ -393,6 +460,10 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
             <History className="h-3.5 w-3.5 text-[#B86B3C]" />
             <span className="hidden 2xl:inline">History</span>
           </button>
+          {canMigrate && <button type="button" className={topButton} onClick={() => void migrate()}
+            disabled={migrating || !isOnline || status !== "synced" || collab.pendingLocal}>
+            {migrating ? "Migrating…" : "Migrate editor"}
+          </button>}
 
           <div className="relative">
             <button
@@ -481,6 +552,15 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           This code draft could not sync. Export the local project ZIP before reopening or importing it into a new workspace.
         </div>
       )}
+      {bound && status === "legacy-recovery" && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px]">
+          <span>This document switched formats. This device’s legacy copy is still available for reconciliation.</span>
+          {localLoaded && ydoc && <button type="button" className="underline" onClick={() => {
+            const bytes = Y.encodeStateAsUpdate(ydoc);
+            download("coherence-legacy-draft.yjs", new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }));
+          }}>Download legacy draft</button>}
+        </div>
+      )}
       {bound && status === "offline" && (
         <div className="flex items-center gap-2 border-b border-[#B86B3C]/30 bg-[#B86B3C]/10 px-3 py-2 text-[12px] text-[#B86B3C] shrink-0 font-medium">
           <CloudOff className="h-3.5 w-3.5 shrink-0" />
@@ -489,7 +569,15 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       )}
 
       {/* Toolbar + writing surface */}
-      {bound && ydoc && provider && category === "code" ? (
+      {editorKind === "anchored" ? (
+        <AnchoredRichEditor key={document.id} docId={document.id} account={currentUserId} offline={forcedOffline}
+          isLight={isLight} onState={value => { setAnchored(value); onAnchoredState?.(document.id, value); }}
+          onEditor={setEditor} onContent={(text, words) => handleContent(text, words, false)}
+          onMetadata={value => updateRef.current(value, { touch: false })}
+          onTyping={handler => onAnchoredTyping?.(handler)} toast={onTriggerToast}>
+          {aboveText}
+        </AnchoredRichEditor>
+      ) : bound && ydoc && provider && category === "code" ? (
         <CodeWorkspace
           key={document.id}
           docId={document.id}
@@ -566,7 +654,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex items-center gap-1 font-medium" style={{ color: syncLabel.color }}>
             <CheckCircle2 className="h-3 w-3" />
-            {status === "synced" ? "Saved on this device & synced" : "Saved on this device"}
+            {editorKind === "anchored" ? syncLabel.text : status === "synced" ? "Saved on this device & synced" : "Saved on this device"}
           </span>
           <span>•</span>
           <span>{category === "code" ? "Code workspace" : category === "slides" ? "Presentation" : category === "sheet" ? "Spreadsheet" : "Rich text"}</span>
@@ -596,6 +684,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
           role={document.role}
           isLight={isLight}
           isOnline={isOnline}
+          anchored={editorKind === "anchored" ? anchored : undefined}
           onClose={() => setHistoryOpen(false)}
           toast={onTriggerToast}
         />

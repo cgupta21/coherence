@@ -16,6 +16,8 @@ import { onSessionInvalidated, sessionFresh } from "./session";
 import { AWARENESS_MAX_BYTES, sanitizeAwareness, takeAwarenessToken, type AwarenessBudget } from "./awareness";
 import { shutdown } from "./shutdown";
 import { MAX_SYNC_FRAME_BYTES } from "./syncLimits";
+import { LEGACY_DOCUMENT_FORMAT, LEGACY_MIGRATED_CLOSE } from "./documentFormat";
+import { CommandAuthorityError } from "./commandAuthority";
 
 const MSG_SYNC = 0;
 const MSG_AWARENESS = 1;
@@ -101,6 +103,10 @@ onSessionInvalidated(kickAllForUser);
 interface StoredDoc {
   document_state: Uint8Array | null;
   category: string;
+  content_format: string;
+  content_text: string;
+  title: string;
+  tags: string;
 }
 
 class Room {
@@ -115,6 +121,11 @@ class Room {
   constructor(public id: string, row: StoredDoc | null) {
     this.category = row?.category ?? "doc";
     if (row?.document_state) Y.applyUpdate(this.doc, row.document_state);
+    else if (row && (row.category === "doc" || row.category === "note")) {
+      this.doc.getMap("meta").set("title", row.title);
+      this.doc.getMap("meta").set("tags", JSON.parse(row.tags));
+      if (row.content_text) markdownToFragment(row.content_text, this.doc.getXmlFragment(FRAGMENT));
+    }
     this.saver = new SerialSaver<RoomSnapshot>({
       snapshot: () => this.snapshot(),
       write: (snap) => this.write(snap),
@@ -209,8 +220,8 @@ class Room {
       `UPDATE documents
           SET document_state = $1, content_text = $2, word_count = $3,
               title = $4, tags = $5, updated_at = $6
-        WHERE id = $7`,
-      [Buffer.from(s.state), s.text, s.words, s.title, JSON.stringify(s.tags), now(), this.id]
+        WHERE id = $7 AND content_format = $8`,
+      [Buffer.from(s.state), s.text, s.words, s.title, JSON.stringify(s.tags), now(), this.id, LEGACY_DOCUMENT_FORMAT]
     );
     if (affected !== 1) throw new Error("Document disappeared before persistence");
   }
@@ -262,6 +273,32 @@ interface RoomSnapshot {
 
 const rooms = new Map<string, Room>();
 const roomLoads = new Map<string, Promise<Room>>();
+const migrating = new Set<string>();
+
+function requireLegacyRoomAvailable(id: string) {
+  if (migrating.has(id)) throw new CommandAuthorityError(409, "migration-in-progress", "Legacy writes are temporarily paused");
+}
+
+/** Freeze admission synchronously, then flush every already applied edit. */
+export async function withLegacyMigrationFence<T>(id: string, convert: () => Promise<{ result: T; migrated: boolean }>) {
+  requireLegacyRoomAvailable(id);
+  migrating.add(id);
+  try {
+    await roomLoads.get(id)?.catch(() => {});
+    await rooms.get(id)?.persist();
+    const { result, migrated } = await convert();
+    if (migrated) {
+      for (const conn of connections) {
+        if (conn.data.docId === id) endConnection(conn, LEGACY_MIGRATED_CLOSE, "Legacy draft requires reconciliation");
+      }
+      const room = rooms.get(id);
+      if (room?.closeTimer) clearTimeout(room.closeTimer);
+      rooms.delete(id);
+      room?.dispose();
+    }
+    return result;
+  } finally { migrating.delete(id); }
+}
 
 let deletingAccount: { userId: string; documents: Set<string> } | undefined;
 
@@ -286,6 +323,7 @@ export function fenceAccountSockets(userId: string, ids: string[]) {
 }
 
 export async function getRoom(id: string): Promise<Room> {
+  requireLegacyRoomAvailable(id);
   const existing = rooms.get(id);
   if (existing) {
     if (existing.closeTimer) {
@@ -299,9 +337,13 @@ export async function getRoom(id: string): Promise<Room> {
   if (!loading) {
     loading = (async () => {
       const row = await db.get<StoredDoc>(
-        "SELECT document_state, category FROM documents WHERE id = $1",
+        "SELECT document_state, category, content_format, content_text, title, tags FROM documents WHERE id = $1",
         [id]
       );
+      if (!row) throw new CommandAuthorityError(404, "document-not-found", "Document not found");
+      if (row.content_format !== LEGACY_DOCUMENT_FORMAT) {
+        throw new CommandAuthorityError(409, "legacy-migrated", "Command documents cannot open a legacy room");
+      }
       const room = new Room(id, row);
       rooms.set(id, room);
       return room;
@@ -311,6 +353,7 @@ export async function getRoom(id: string): Promise<Room> {
   }
 
   const room = await loading;
+  requireLegacyRoomAvailable(id);
   if (room.closeTimer) {
     clearTimeout(room.closeTimer);
     room.closeTimer = null;
@@ -342,6 +385,7 @@ export async function applySnapshot(
   snap: { title: string; text: string; document_state: Uint8Array | null }
 ) {
   const room = await getRoom(docId);
+  requireLegacyRoomAvailable(docId);
   room.doc.transact(() => {
     if (snap.document_state) {
       const old = new Y.Doc();
@@ -369,6 +413,7 @@ export async function applySnapshot(
 /** Read the live (possibly not yet persisted) text, title and full CRDT state of a document. */
 export async function liveState(docId: string) {
   const room = await getRoom(docId);
+  requireLegacyRoomAvailable(docId);
   const { text } = summarize(room.doc, room.category);
   const title = readTextField(room.doc.getMap("meta"), "title") || "Untitled Document";
   const state = Y.encodeStateAsUpdate(room.doc);
@@ -445,8 +490,8 @@ async function sweepConnections(): Promise<number> {
       const batch = entries.slice(i, i + 128);
       try {
         sweepStats.queries++;
-        const rows = await db.query<{ doc_id: string; user_id: string; document_id: string | null; deleted_at: number | null; token_version: number | null; role: Role | null }>(
-          `/* authorization sweep */ SELECT p.doc_id,p.user_id,d.id AS document_id,d.deleted_at,u.token_version,
+        const rows = await db.query<{ doc_id: string; user_id: string; document_id: string | null; deleted_at: number | null; content_format: string | null; token_version: number | null; role: Role | null }>(
+          `/* authorization sweep */ SELECT p.doc_id,p.user_id,d.id AS document_id,d.deleted_at,d.content_format,u.token_version,
              CASE WHEN d.owner_id=p.user_id THEN 'owner' ELSE c.role END AS role
            FROM unnest($1::text[],$2::text[]) AS p(doc_id,user_id)
            LEFT JOIN documents d ON d.id=p.doc_id
@@ -458,7 +503,7 @@ async function sweepConnections(): Promise<number> {
         for (const pair of batch) for (const { c, revision } of pair.sockets) {
           if (!freshConnection(c)) continue;
           const row = byPair.get(JSON.stringify([pair.doc, pair.user]));
-          if (!row?.document_id || row.deleted_at || !row.role) close(c, 4403, "access revoked");
+          if (!row?.document_id || row.deleted_at || !row.role || row.content_format !== LEGACY_DOCUMENT_FORMAT) close(c, 4403, "access revoked");
           else if (row.token_version === null || row.token_version !== c.data.tokenVersion) close(c, 4401, "session ended");
           else if (revision === c.data.authorizationRevision) c.data.role = row.role;
         }
@@ -497,7 +542,7 @@ const CLOSE_AFTER_MS = 30_000;
 const CLOSE_RETRY_MS = 5_000;
 
 function scheduleClose(room: Room, delay = CLOSE_AFTER_MS) {
-  if (room.closeTimer) return;
+  if (room.closeTimer || rooms.get(room.id) !== room) return;
   room.closeTimer = setTimeout(async () => {
     room.closeTimer = null;
     if (room.conns.size > 0) return; // someone rejoined
@@ -542,21 +587,37 @@ export async function onOpen(ws: Conn) {
   if (authorizationUnavailable) { endConnection(ws, 1011, "Authorization unavailable"); return; }
   armExpiry(ws);
   if (!freshConnection(ws)) return;
-  const room = await getRoom(ws.data.docId);
+  if (migrating.has(ws.data.docId)) { endConnection(ws, 1013, "Migration in progress"); return; }
+  let room: Room;
+  try { room = await getRoom(ws.data.docId); }
+  catch (error) {
+    if (error instanceof CommandAuthorityError && error.code === "migration-in-progress") {
+      endConnection(ws, 1013, "Migration in progress");
+      return;
+    }
+    if (error instanceof CommandAuthorityError && error.code === "legacy-migrated") {
+      endConnection(ws, LEGACY_MIGRATED_CLOSE, "Legacy draft requires reconciliation");
+      return;
+    }
+    throw error;
+  }
   try {
     const revision = ws.data.authorizationRevision;
     const user = await getUser(ws.data.userId);
     const role = await roleFor(ws.data.docId, ws.data.userId);
-    const doc = await db.get<{ deleted_at: number | null }>("SELECT deleted_at FROM documents WHERE id = $1", [ws.data.docId]);
+    const doc = await db.get<{ deleted_at: number | null; content_format: string }>(
+      "SELECT deleted_at, content_format FROM documents WHERE id = $1", [ws.data.docId]);
     if (!freshConnection(ws)) { if (!room.conns.size) scheduleClose(room); return; }
     if (!user || user.token_version !== ws.data.tokenVersion) endConnection(ws, 4401, "session ended");
     else if (!role || !doc || doc.deleted_at) endConnection(ws, 4403, "access revoked");
+    else if (doc.content_format !== LEGACY_DOCUMENT_FORMAT) endConnection(ws, LEGACY_MIGRATED_CLOSE, "Legacy draft requires reconciliation");
     else {
       ws.data.userName = user.name;
       ws.data.userAvatar = user.avatar;
       if (revision === ws.data.authorizationRevision) ws.data.role = role;
     }
   } catch { endConnection(ws, 1011, "Authorization unavailable"); }
+  if (migrating.has(ws.data.docId)) { endConnection(ws, 1013, "Migration in progress"); return; }
   if (!freshConnection(ws)) {
     if (!room.conns.size) scheduleClose(room);
     return;
@@ -592,6 +653,7 @@ export function onMessage(ws: Conn, data: ArrayBuffer | Uint8Array | string) {
   // Synchronous acceptance boundary: once applied, an edit persists even if the deadline
   // passes during the asynchronous saver. Every later frame and send checks again.
   if (!freshConnection(ws)) return;
+  if (migrating.has(ws.data.docId)) { endConnection(ws, 1013, "Migration in progress"); return; }
   if (typeof data === "string") return;
   if (data.byteLength > MAX_SYNC_FRAME_BYTES) { endConnection(ws, 1009, "Synchronization message exceeds limit"); return; }
   if (ws.data.opening) {

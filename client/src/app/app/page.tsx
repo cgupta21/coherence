@@ -23,8 +23,24 @@ import { accountStorageState, docCache, pendingCreates, watchAccountStorage, wsC
 import { dailyTimeline, relativeTime, timelineDayStart } from "@/lib/time";
 import { useCollabDoc } from "@/lib/sync/useCollabDoc";
 import { useWorkspacePresence } from "@/lib/sync/useWorkspacePresence";
+import { workspaceEditor } from "@/lib/anchored/format";
+import type { AnchoredState } from "@/lib/anchored/state";
 
 type WsInfo = { id: string; name: string; color: string };
+
+function pollWorkspace(refresh: () => void, period: number, stagger: boolean) {
+  if (!stagger) {
+    const timer = window.setInterval(refresh, period);
+    return () => window.clearInterval(timer);
+  }
+  // Tabs that opened together keep the same interval with independent phases.
+  let repeating: number | undefined;
+  const first = window.setTimeout(() => {
+    refresh();
+    repeating = window.setInterval(refresh, period);
+  }, Math.random() * period);
+  return () => { window.clearTimeout(first); window.clearInterval(repeating); };
+}
 
 function mergeActivity(previous: ActivityEntry[], incoming: ActivityEntry[]) {
   const entries = new Map<string, ActivityEntry>();
@@ -49,6 +65,11 @@ const toItem = (d: LocalDoc, now: number): DocumentItem => ({
   collaboratorCount: d.collaboratorCount,
   deletedAt: d.deletedAt,
   pendingCreate: d.pendingCreate,
+  contentFormat: d.contentFormat,
+  experimentalAuthority: d.experimentalAuthority,
+  experimentalMigration: d.experimentalMigration,
+  authorityPreviewApproval: d.authorityPreviewApproval,
+  authorityProductionApproval: d.authorityProductionApproval,
 });
 
 /**
@@ -94,6 +115,8 @@ function WorkspaceApp() {
   const [currentTab, setCurrentTab] = useState<string>("all");
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("");
   const [selectedDocId, setSelectedDocId] = useState<string>("");
+  const [anchoredPresence, setAnchoredPresence] = useState<{ id: string; state: AnchoredState }>();
+  const anchoredTyping = useRef<(value: boolean) => void>(() => {});
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
@@ -205,9 +228,14 @@ function WorkspaceApp() {
       if (!queue.length) return;
       for (const item of queue) {
         try {
-          await api.createDoc({ ...item, clientInitialized: true });
+          const { doc } = await api.createDoc({ ...item, clientInitialized: true });
           pendingCreates.save(user.id, pendingCreates.load(user.id).filter((q) => q.id !== item.id));
-          setDocs((prev) => prev.map((d) => (d.id === item.id ? { ...d, pendingCreate: false } : d)));
+          setDocs((prev) => prev.map((d) => (d.id === item.id ? {
+            ...d, pendingCreate: false, contentFormat: doc.contentFormat,
+            experimentalAuthority: doc.experimentalAuthority, experimentalMigration: doc.experimentalMigration,
+            authorityPreviewApproval: doc.authorityPreviewApproval,
+            authorityProductionApproval: doc.authorityProductionApproval,
+          } : d)));
         } catch (e) {
           if (e instanceof NetworkError) return; // still offline — keep the queue
           // A gateway error or expired session must never erase a locally created document.
@@ -239,7 +267,7 @@ function WorkspaceApp() {
         const merged: LocalDoc[] = d.docs.map((sd: ApiDoc) => {
           const mine = local.get(sd.id);
           // the open document is driven by the CRDT — don't let a list refresh flicker it
-          if (mine && sd.id === openDocRef.current) {
+          if (mine && sd.id === openDocRef.current && workspaceEditor(sd) === "legacy" && workspaceEditor(mine) === "legacy") {
             return { ...sd, title: mine.title, tags: mine.tags, content: mine.content, wordCount: mine.wordCount, updatedAt: Math.max(mine.updatedAt, sd.updatedAt) };
           }
           return sd;
@@ -273,6 +301,7 @@ function WorkspaceApp() {
   // initial load (falls back to the on-device cache when offline), then refresh when
   // connectivity returns, on tab focus and every 30 s
   const loadedRef = useRef(false);
+  const staggerWorkspacePolling = docs.some(doc => doc.experimentalAuthority);
   useEffect(() => {
     loadedRef.current = loaded;
   });
@@ -280,14 +309,13 @@ function WorkspaceApp() {
     if (!user) return;
     if (isOnline || !loadedRef.current) loadRef.current();
     if (!isOnline) return;
-    const t = setInterval(() => loadRef.current(), 30_000);
     const onFocus = () => loadRef.current();
     window.addEventListener("focus", onFocus);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener("focus", onFocus);
-    };
+    return () => window.removeEventListener("focus", onFocus);
   }, [user, isOnline]);
+  useEffect(() => {
+    if (user && isOnline) return pollWorkspace(() => { void loadRef.current(); }, 30_000, staggerWorkspacePolling);
+  }, [user, isOnline, staggerWorkspacePolling]);
 
   // cache for the next offline start (debounced)
   useEffect(() => {
@@ -351,6 +379,8 @@ function WorkspaceApp() {
   }, [documents, selectedDocId, filteredDocuments, inTrash]);
 
   const activeId = activeDocument?.id ?? null;
+  const editorKind = workspaceEditor(activeDocument);
+  const anchoredState = anchoredPresence?.id === activeId ? anchoredPresence.state : undefined;
   const workspacePeers = useWorkspacePresence(user?.id ?? null, activeId, isOnline);
   useEffect(() => {
     openDocRef.current = activeId;
@@ -358,10 +388,10 @@ function WorkspaceApp() {
 
   // ---- real-time document (Yjs + IndexedDB + WebSocket) ----
   const collab = useCollabDoc({
-    docId: activeId,
+    docId: editorKind === "legacy" ? activeId : null,
     codeWorkspace: activeDocument?.category === "code",
     user,
-    enabled: !!activeDocument && !activeDocument.pendingCreate,
+    enabled: editorKind === "legacy" && !activeDocument?.pendingCreate,
     forcedOffline: sessionOffline,
     seed: activeDocument?.pendingCreate
       ? { title: activeDocument.title, tags: activeDocument.tags }
@@ -372,6 +402,14 @@ function WorkspaceApp() {
       setDocs((prev) => prev.filter((d) => d.id !== activeId));
     },
   });
+  const refreshDocument = useCallback(async (id: string) => {
+    const { doc } = await api.getDoc(id);
+    setDocs(current => current.map(item => item.id === id ? doc : item));
+  }, []);
+  useEffect(() => {
+    if (!activeId || !isOnline || collab.status !== "legacy-recovery") return;
+    void refreshDocument(activeId).catch(() => {});
+  }, [activeId, collab.status, isOnline, refreshDocument]);
 
   // activity + member list for the open document
   useEffect(() => {
@@ -414,12 +452,12 @@ function WorkspaceApp() {
     }
   }, [activeId, isOnline, activeDocument?.pendingCreate, activityDayStart]);
 
+  const staggerSidePolling = activeDocument?.experimentalAuthority === true;
   useEffect(() => {
     setMembers([]);
     refreshSide();
-    const t = setInterval(refreshSide, 20_000);
-    return () => clearInterval(t);
-  }, [refreshSide]);
+    return pollWorkspace(refreshSide, 20_000, staggerSidePolling);
+  }, [refreshSide, staggerSidePolling]);
 
   const loadOlderActivity = useCallback(async () => {
     if (!activeId || !isOnline || !activityHasMore || activityLoadingEpoch.current !== null) return;
@@ -800,6 +838,7 @@ function WorkspaceApp() {
 
         <div className="flex min-h-0 min-w-0 flex-1" inert={compact && compactPanel !== null}>
         <DocumentEditor
+          key={activeId}
           document={activeDocument}
           onUpdateDocument={handleUpdateDocument}
           onTriggerToast={showToast}
@@ -818,6 +857,10 @@ function WorkspaceApp() {
               : "Select an existing document or create a new one."
           }
           onMembersChanged={refreshSide}
+          forcedOffline={sessionOffline}
+          onFormatChanged={refreshDocument}
+          onAnchoredState={(id, state) => setAnchoredPresence({ id, state })}
+          onAnchoredTyping={handler => { anchoredTyping.current = handler; }}
         />
         </div>
         <WorkspacePanel label="People & chat" side="right" open={compactPanel === "people"} compact={compact} isLight={isLight} onClose={() => setCompactPanel(null)}>
@@ -826,8 +869,8 @@ function WorkspaceApp() {
           isLight={isLight}
           collapsed={compact ? false : collabCollapsed}
           onToggleCollapse={() => compact ? setCompactPanel(null) : setCollabCollapsed(!collabCollapsed)}
-          status={collab.status}
-          peers={collab.peers}
+          status={editorKind === "anchored" ? anchoredState?.connected ? "synced" : "offline" : collab.status}
+          peers={editorKind === "anchored" ? anchoredState?.peers ?? [] : collab.peers}
           workspacePeers={workspacePeers}
           members={members}
           currentUserId={user.id}
@@ -840,7 +883,7 @@ function WorkspaceApp() {
           docId={activeDocument?.id}
           role={activeDocument?.role}
           provider={collab.provider}
-          setTyping={collab.setTyping}
+          setTyping={editorKind === "anchored" ? (value => anchoredTyping.current(value)) : collab.setTyping}
           unreadCount={unreadChatCount}
           activeTab={rightPanelTab}
           onTabChange={setRightPanelTab}

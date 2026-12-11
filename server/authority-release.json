@@ -1,0 +1,11 @@
+{
+  "abi": 1,
+  "format": "anchored-slices/1",
+  "bun": "1.4.4",
+  "yjs": "13.6.33",
+  "sha256": "f4dd111e7b534353fd6dce275211cf51dd87db96a04b92e94ddca05f48d1d911",
+  "bytes": 877829,
+  "clientLockSha256": "6fb457a08f73cba9595ea876ac5bd0f9257420028a172c14f1e46e379c27f284",
+  "serverLockSha256": "3fcc6c07f060436f465cd9046130059cdfbcc084fa525b5a759bbc537abc7013",
+  "noticesSha256": "6c784e181d87ffa4d26c3c08e0fec341f8e970a41aaa3bb041c33252f1037ea6"
+}

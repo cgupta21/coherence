@@ -45,6 +45,21 @@ describe("bounded Awareness schema", () => {
     expect(sanitizeAwareness(input, c)?.cursor).not.toBeNull(); c.doc.getMap(CODE_PATHS).set(id, "renamed.ts"); expect(sanitizeAwareness(input, c)?.file).toBe(id);
     expect(sanitizeAwareness({ ...input, file: "renamed.ts" }, c)?.file).toBeUndefined(); c.doc.getMap(CODE_REMOVED).set(id, true); expect(sanitizeAwareness(input, c)?.cursor).toBeNull(); c.doc.destroy();
   });
+  test("code cursor positions remain directly resolvable after JSON transport", () => {
+    const c = context("code"), id = "text:cursor";
+    c.doc.getMap(CODE_PATHS).set(id, "cursor.txt");
+    const text = codeText(c.doc, id);
+    text.insert(0, "abc");
+    try {
+      const cursor = { anchor: { tname: position(text).tname, item: position(text).item },
+        head: { tname: position(text, 3).tname } };
+      const state = JSON.parse(JSON.stringify(sanitizeAwareness({ file: id, cursor }, c)));
+      expect(state.cursor.anchor.type).toBeNull();
+      expect(state.cursor.head.item).toBeNull();
+      expect(Y.createAbsolutePositionFromRelativePosition(state.cursor.anchor, c.doc)?.index).toBe(0);
+      expect(Y.createAbsolutePositionFromRelativePosition(state.cursor.head, c.doc)?.index).toBe(3);
+    } finally { c.doc.destroy(); }
+  });
   test("legacy code text IDs remain supported by format 2", () => {
     const c = context("code"); c.doc.getMap("files").set("README.md", new Y.Text("legacy")); expect(sanitizeAwareness({ file: "legacy:text:README.md" }, c)?.file).toBe("legacy:text:README.md"); c.doc.destroy();
   });

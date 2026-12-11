@@ -1,11 +1,14 @@
 {
   "name": "server",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "module": "src/index.ts",
   "type": "module",
   "private": true,
   "packageManager": "bun@1.4.4",
   "scripts": {
+    "build": "bun --no-env-file scripts/build-authority.ts --verify",
+    "package:authority": "bun --no-env-file scripts/build-authority.ts --write",
+    "check:authority-source": "bun --no-env-file scripts/build-authority.ts --check-source",
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "test": "bun test"

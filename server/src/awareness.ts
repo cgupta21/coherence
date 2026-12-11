@@ -40,6 +40,28 @@ function relative(value: unknown) {
   if ((value.type == null) === (value.tname == null)) return null;
   return Y.createRelativePositionFromJSON(value);
 }
+
+export function sanitizeCommandAwareness(value: unknown, user: { id: string; name: string; avatar?: string | null },
+  resolve: (point: { source: string; cut: unknown }) => boolean) {
+  if (value === null) return null;
+  if (!record(value) || !ownKeys(value, ["away", "typing", "selection"])) throw new Error("Invalid awareness state");
+  const point = (input: unknown) => {
+    if (!record(input) || !ownKeys(input, ["source", "cut"]) || !id(input.source)) return null;
+    const cut = relative(input.cut);
+    if (!cut || cut.tname) return null;
+    const value = { source: input.source, cut: Y.relativePositionToJSON(cut) };
+    return resolve(value) ? value : null;
+  };
+  let selection = null;
+  if (value.away !== true && value.selection != null) {
+    if (!record(value.selection) || !ownKeys(value.selection, ["anchor", "head"])) throw new Error("Invalid anchored selection");
+    const anchor = point(value.selection.anchor), head = point(value.selection.head);
+    if (!anchor || !head) throw new Error("Anchored selection does not resolve in this document");
+    selection = { anchor, head };
+  }
+  return { user: { id: user.id, name: user.name.slice(0, 120) || "Collaborator", avatar: safeAvatar(user.avatar),
+    color: presenceColor(user.id) }, selection, away: value.away === true, typing: value.away !== true && value.typing === true };
+}
 function validFile(doc: Y.Doc, value: unknown): value is string {
   if (!id(value) || doc.getMap(CODE_REMOVED).get(value)) return false;
   // Format 2 IDs survive rename; never accept a path as an entry identity.
@@ -65,7 +87,11 @@ function cursor(value: unknown, doc: Y.Doc, category: string, file?: string) {
       if (type !== doc.getXmlFragment("default")) return null;
     }
   }
-  return { anchor: Y.relativePositionToJSON(anchor), head: Y.relativePositionToJSON(head) };
+  // CodeMirror resolves received positions directly. Preserve their explicit
+  // null fields so Yjs can distinguish a root or end position from an ID.
+  return category === "code" ? { anchor, head } : {
+    anchor: Y.relativePositionToJSON(anchor), head: Y.relativePositionToJSON(head),
+  };
 }
 function findMap(doc: Y.Doc, root: string, value: unknown) {
   if (!id(value)) return undefined;

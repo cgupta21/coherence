@@ -217,6 +217,7 @@ h2,
 .coh-dark { --coh-text: #F1EBDD; --coh-muted: #98958A; --coh-code-bg: rgba(241, 235, 221, 0.09); --coh-line: rgba(241, 235, 221, 0.14); --coh-media-control-bg: #24251F; }
 
 .coh-prose { outline: none; min-height: 55vh; color: var(--coh-text); font-size: 16px; line-height: 1.75; user-select: text; -webkit-user-select: text; caret-color: #B86B3C; }
+[data-editor-format="anchored-slices/1"] .coh-prose { white-space: pre-wrap; overflow-wrap: break-word; }
 .coh-prose p { margin: 0 0 0.75em; }
 .coh-prose h1 { font-size: 1.95em; font-weight: 700; line-height: 1.25; margin: 1em 0 0.4em; }
 .coh-prose h2 { font-size: 1.5em; font-weight: 700; line-height: 1.3; margin: 0.9em 0 0.4em; }
@@ -279,3 +280,16 @@ h2,
 .coh-prose .coh-attachment:hover { border-color: #B86B3C; }
 .coh-prose .coh-attachment span { color: var(--coh-muted); font-size: 12px; }
 .coh-prose .ProseMirror-selectednode, .coh-prose img.ProseMirror-selectednode { outline: 2px solid #B86B3C; outline-offset: 2px; }
+.coh-prose .coh-remote-caret { position: relative; pointer-events: none; }
+.coh-prose .coh-remote-caret > span {
+  position: absolute;
+  z-index: 1;
+  top: -1.25em;
+  left: -2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--coh-code-bg);
+  color: var(--coh-text);
+  font: 11px/1.3 sans-serif;
+  white-space: nowrap;
+}

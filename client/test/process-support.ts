@@ -41,10 +41,10 @@ export class TestProcess {
     }
     throw new Error(`${this.name} readiness deadline (${timeoutMs}ms): ${redact(this.stderr.slice(-3000), this.secrets)}`);
   }
-  async stop() {
+  async stop({ direct = false } = {}) {
     this.expectedExit = true;
     if (this.exit) return;
-    if (process.platform === "win32" && this.child.pid) {
+    if (process.platform === "win32" && this.child.pid && !direct) {
       await new Promise<void>((resolve, reject) => execFile("taskkill.exe", ["/PID", String(this.child.pid), "/T", "/F"], { windowsHide: true, timeout: 5000 }, error => {
         if (error && this.child.exitCode === null && this.child.signalCode === null) reject(error); else resolve();
       }));

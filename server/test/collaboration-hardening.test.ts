@@ -58,19 +58,24 @@ describe("workspace presence leases", () => {
 
 describe("Awareness ownership and socket lifecycle", () => {
   test("a missing database row cannot be acknowledged as durably saved", async () => {
-    const room = await getRoom(uid());
-    room.doc.getMap("meta").set("title", "Unsaved");
-    await expect(room.whenDurable()).rejects.toThrow("disappeared");
-    expect(room.dirty).toBe(true);
-    // Recover the fixture's row, persist its retained state and let normal idle
-    // cleanup retire the room rather than leave a dirty disposed room in the map.
-    const owner = uid();
+    const id = uid(), owner = uid();
+    await expect(getRoom(id)).rejects.toThrow("Document not found");
     await db.run("INSERT INTO users (id, name, email, created_at) VALUES ($1, 'Recovery', $2, $3)", [owner, `${owner}@presence.test`, now()]);
-    await db.run(`INSERT INTO documents (id, owner_id, title, category, workspace, tags, document_state, content_text, word_count, created_at, updated_at)
-      VALUES ($1, $2, 'Recovery', 'doc', '', '[]', NULL, '', 0, $3, $3)`, [room.id, owner, now()]);
-    await room.persist();
+    const create = () => db.run(`INSERT INTO documents (id, owner_id, title, category, created_at, updated_at)
+      VALUES ($1, $2, 'Recovery', 'doc', $3, $3)`, [id, owner, now()]);
+    await create();
+    const room = await getRoom(id);
+    await db.run("DELETE FROM documents WHERE id = $1", [id]);
+    try {
+      room.doc.getMap("meta").set("title", "Unsaved");
+      await expect(room.whenDurable()).rejects.toThrow("disappeared");
+      expect(room.dirty).toBe(true);
+    } finally {
+      await create();
+      await room.persist();
+      onClose({ data: { docId: id, controlled: new Set<number>() } } as Parameters<typeof onClose>[0]);
+    }
     expect(room.dirty).toBe(false);
-    onClose({ data: { docId: room.id, controlled: new Set<number>() } } as Parameters<typeof onClose>[0]);
   });
   async function fixture() {
     // A room without persisted changes is sufficient to exercise transport ownership.

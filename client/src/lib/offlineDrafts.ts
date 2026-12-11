@@ -107,3 +107,13 @@ export async function ownedDraftDatabases(account: string) {
   return names;
 }
 
+export async function readOwnedLegacyDraft(account: string, docId: string) {
+  const db = await openDocument(documentDatabaseName(account, docId), false);
+  if (!db) return null;
+  try {
+    if (!db.objectStoreNames.contains("updates")) return null;
+    const updates: Uint8Array[] = await value(db.transaction("updates", "readonly").objectStore("updates").getAll());
+    return updates.length ? Y.mergeUpdates(updates) : null;
+  } finally { db.close(); }
+}
+

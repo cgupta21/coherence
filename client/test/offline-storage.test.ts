@@ -4,6 +4,8 @@ import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { documentDatabaseName, hasQuarantinedDrafts, legacyOwnerKey, legacyOwnerProof, migrateOwnedDraft } from "../src/lib/offlineDrafts";
+import { commandOutboxPrefix, wipeDeletedAccount } from "../src/lib/offlineStore";
+import { LegacyDraftRequiresRecovery, SyncProvider } from "../src/lib/sync/SyncProvider";
 
 const read = async (name: string) => {
   const doc = new Y.Doc();
@@ -55,5 +57,58 @@ test("cancelled recovery is retryable and an absent legacy store is never create
   assert.equal(await migrateOwnedDraft("owner", "interrupted", signal), "cancelled");
   assert.equal(await migrateOwnedDraft("owner", "interrupted"), "migrated");
   assert.equal(await read(documentDatabaseName("owner", "interrupted")), "offline draft");
+});
+
+test("account deletion wipes only that account's command outbox", async () => {
+  class LocalStorage {
+    getItem(key: string) { return (this as Record<string, unknown>)[key] as string ?? null; }
+    setItem(key: string, value: string) { Object.defineProperty(this, key, { value, enumerable: true, configurable: true }); }
+    removeItem(key: string) { Reflect.deleteProperty(this, key); }
+  }
+  const local = new LocalStorage();
+  const session = new LocalStorage();
+  const globals = { window: new EventTarget(), localStorage: local, sessionStorage: session };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    for (const [name, value] of Object.entries(globals)) {
+      Object.defineProperty(globalThis, name, { value, configurable: true });
+    }
+    const ours = commandOutboxPrefix("scope") + "document";
+    const theirs = commandOutboxPrefix("scope:second") + "document";
+    local.setItem(ours, "owned recovery");
+    local.setItem(theirs, "different account");
+    assert.equal(await wipeDeletedAccount("scope"), "cleared");
+    assert.equal(local.getItem(ours), null);
+    assert.equal(local.getItem(theirs), "different account");
+  } finally {
+    for (const name of Object.keys(globals)) {
+      if (Object.hasOwn(previous, name)) Object.defineProperty(globalThis, name, previous[name]);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
+});
+
+test("a disconnected legacy draft reopens in its original account store after migration", async () => {
+  const name = documentDatabaseName("legacy-editor", "migrated-fixture");
+  const first = new Y.Doc();
+  const original = await new IndexeddbPersistence(name, first).whenSynced;
+  first.getText("test").insert(0, "Unsent legacy copy");
+  await original.destroy();
+  first.destroy();
+  const reopened = new Y.Doc();
+  const storage = await new IndexeddbPersistence(name, reopened).whenSynced;
+  const provider = new SyncProvider(reopened, { getUrl: () => { throw new LegacyDraftRequiresRecovery(); } });
+  try {
+    provider.connect();
+    assert.equal(provider.status, "legacy-recovery");
+    assert.equal(provider.pendingLocal, true);
+    assert.equal(reopened.getText("test").toString(), "Unsent legacy copy");
+    assert.equal(await read(documentDatabaseName("other-editor", "migrated-fixture")), "");
+  } finally {
+    provider.destroy();
+    await storage.destroy();
+    reopened.destroy();
+  }
+  assert.equal(await read(name), "Unsent legacy copy");
 });
 

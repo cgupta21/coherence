@@ -114,8 +114,6 @@ export const RichEditor: React.FC<Props> = ({
   toast,
 }) => {
   const [stats, setStats] = useState({ words: 0, chars: 0 });
-  const { transfers, startTransfer } = useFileTransfers();
-  const fileInput = useRef<HTMLInputElement>(null);
   // editor props are created once; they call through this ref to always reach the latest upload function
   const uploadRef = useRef<(files: File[]) => void>(() => {});
 
@@ -208,6 +206,28 @@ export const RichEditor: React.FC<Props> = ({
     };
   }, [ydoc, onContent]);
 
+
+  return (
+    <RichSurface editor={editor} canEdit={canEdit} isLight={isLight} docId={docId} toast={toast}
+      stats={stats} uploadRef={uploadRef}>
+      {children}
+    </RichSurface>
+  );
+};
+
+interface RichSurfaceProps extends Pick<Props, "canEdit" | "isLight" | "children" | "docId" | "toast"> {
+  editor: Editor | null;
+  stats: { words: number; chars: number };
+  uploadRef: React.RefObject<(files: File[]) => void>;
+  surface?: React.ReactNode;
+  uploadAvailable?: boolean;
+  history?: (redo: boolean) => void;
+}
+
+export function RichSurface({ editor, canEdit, isLight, docId, toast, children, stats, uploadRef, surface,
+  uploadAvailable = true, history }: RichSurfaceProps) {
+  const { transfers, startTransfer } = useFileTransfers();
+  const fileInput = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) =>
@@ -245,13 +265,15 @@ export const RichEditor: React.FC<Props> = ({
   const insertFiles = useCallback(
     async (files: File[]) => {
       if (!editor || !canEdit || !files.length) return;
+      if (!uploadAvailable) { toast("Connect before adding files."); return; }
       for (const [index, file] of files.entries()) {
         const transfer = startTransfer(`${file.name}${files.length > 1 ? ` (${index + 1}/${files.length})` : ""}`);
         try {
           const ref = await uploadMedia(docId, file, transfer.upload);
+          if (editor.isDestroyed || !editor.isEditable) return;
           const kind = kindOf(file.type || ref.mime, file.name);
           const src = `/api/media/${ref.id}`;
-          const type = kind === "image" ? "image" : kind === "video" ? "video" : "attachment";
+          const type = kind === "image" || kind === "video" || kind === "audio" ? kind : "attachment";
           editor
             .chain()
             .focus()
@@ -264,11 +286,11 @@ export const RichEditor: React.FC<Props> = ({
         }
       }
     },
-    [editor, canEdit, docId, toast, startTransfer]
+    [editor, canEdit, docId, toast, startTransfer, uploadAvailable]
   );
   useEffect(() => {
     uploadRef.current = insertFiles;
-  }, [insertFiles]);
+  }, [insertFiles, uploadRef]);
 
   const pick = (accept: string) => {
     if (!fileInput.current || off) return;
@@ -291,10 +313,10 @@ export const RichEditor: React.FC<Props> = ({
           isLight ? "border-[rgba(0,0,0,0.06)] bg-[#F4F1EA]" : "border-[rgba(241,235,221,0.06)] bg-[#141513]"
         }`}
       >
-        <Btn isLight={isLight} title="Undo (Ctrl+Z)" disabled={off} onClick={() => run((c) => c.undo())}>
+        <Btn isLight={isLight} title="Undo (Ctrl+Z)" disabled={off} onClick={() => history ? history(false) : run((c) => c.undo())}>
           <Undo2 className={icon} />
         </Btn>
-        <Btn isLight={isLight} title="Redo (Ctrl+Y)" disabled={off} onClick={() => run((c) => c.redo())}>
+        <Btn isLight={isLight} title="Redo (Ctrl+Y)" disabled={off} onClick={() => history ? history(true) : run((c) => c.redo())}>
           <Redo2 className={icon} />
         </Btn>
         <Divider isLight={isLight} />
@@ -348,13 +370,13 @@ export const RichEditor: React.FC<Props> = ({
           <AlignRight className={icon} />
         </Btn>
         <Divider isLight={isLight} />
-        <Btn isLight={isLight} title="Insert image" disabled={off} onClick={() => pick("image/*")}>
+        <Btn isLight={isLight} title="Insert image" disabled={off || !uploadAvailable} onClick={() => pick("image/*")}>
           <ImageIcon className={icon} />
         </Btn>
-        <Btn isLight={isLight} title="Insert video" disabled={off} onClick={() => pick("video/*")}>
+        <Btn isLight={isLight} title="Insert video" disabled={off || !uploadAvailable} onClick={() => pick("video/*")}>
           <Video className={icon} />
         </Btn>
-        <Btn isLight={isLight} title="Attach any file (PDF, ZIP, Word…)" disabled={off} onClick={() => pick("*/*")}>
+        <Btn isLight={isLight} title="Attach any file (PDF, ZIP, Word…)" disabled={off || !uploadAvailable} onClick={() => pick("*/*")}>
           <Paperclip className={icon} />
         </Btn>
         <input
@@ -381,9 +403,9 @@ export const RichEditor: React.FC<Props> = ({
       <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 ${isLight ? "coh-light" : "coh-dark"}`}>
         <div className="max-w-[760px] w-full mx-auto select-text">
           {children}
-          <EditorContent editor={editor} />
+          {surface ?? <EditorContent editor={editor} />}
         </div>
       </div>
     </>
   );
-};
+}
