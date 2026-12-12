@@ -23,6 +23,7 @@ import { accountStorageState, docCache, pendingCreates, watchAccountStorage, wsC
 import { dailyTimeline, relativeTime, timelineDayStart } from "@/lib/time";
 import { useCollabDoc } from "@/lib/sync/useCollabDoc";
 import { useWorkspacePresence } from "@/lib/sync/useWorkspacePresence";
+import { connectSessionChat, onSessionChat } from "@/lib/sessionChat";
 import { workspaceEditor } from "@/lib/anchored/format";
 import type { AnchoredState } from "@/lib/anchored/state";
 
@@ -505,6 +506,9 @@ function WorkspaceApp() {
 
   const activeDocId = activeDocument?.id;
   useEffect(() => {
+    if (user && activeDocId && isOnline) return connectSessionChat(user.id, activeDocId);
+  }, [user, activeDocId, isOnline]);
+  useEffect(() => {
     if (!activeDocId) {
       setUnreadChatCount(0);
       return;
@@ -516,13 +520,13 @@ function WorkspaceApp() {
   }, [activeDocId]);
 
   useEffect(() => {
-    if (!collab.provider || !user) return;
-    return collab.provider.onChat((ev) => {
+    if (!user) return;
+    return onSessionChat(user.id, (ev) => {
       if (ev.type === "message" && ev.message?.userId !== user.id) {
         setUnreadChatCount((prev) => (rightPanelTab === "chat" && !collabCollapsed ? 0 : prev + 1));
       }
     });
-  }, [collab.provider, user, rightPanelTab, collabCollapsed]);
+  }, [user, rightPanelTab, collabCollapsed]);
 
   // ---- actions ----
   const handleCreateDocument = (category: DocCategory = "doc") => {

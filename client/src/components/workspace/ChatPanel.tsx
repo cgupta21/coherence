@@ -12,16 +12,14 @@ import {
   X,
   MessageSquare,
 } from "lucide-react";
-import { api, type ChatMessage, type ChatMember } from "@/lib/api";
+import { api, type ChatMember } from "@/lib/api";
 import { MentionTextarea } from "./MentionTextarea";
-import type { SyncProvider, ChatBroadcastEvent } from "@/lib/sync/SyncProvider";
+import type { SyncProvider } from "@/lib/sync/SyncProvider";
 import { colorFor, type Peer } from "@/lib/sync/useCollabDoc";
 import { useAppDialog } from "@/components/common/AppDialog";
-import { accountStoragePaused, accountStorageState, chatCachePrefix } from "@/lib/offlineStore";
+import { getSessionChat, setSessionChat, onSessionChat, type ClientMessage } from "@/lib/sessionChat";
 
-export interface ClientMessage extends ChatMessage {
-  localStatus?: "sending" | "sent" | "failed";
-}
+export { getSessionChat, setSessionChat, type ClientMessage } from "@/lib/sessionChat";
 
 export interface ChatPanelProps {
   docId: string;
@@ -38,28 +36,6 @@ export interface ChatPanelProps {
 }
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/g;
-
-const chatCacheKey = (account: string, docId: string) =>
-  chatCachePrefix(account) + encodeURIComponent(accountStorageState(account)) + ":" + encodeURIComponent(docId);
-
-export function getSessionChat(account: string, docId: string): ClientMessage[] {
-  if (typeof window === "undefined" || !window.sessionStorage) return [];
-  try {
-    const raw = window.sessionStorage.getItem(chatCacheKey(account, docId));
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function setSessionChat(account: string, docId: string, messages: ClientMessage[]) {
-  if (typeof window === "undefined" || !window.sessionStorage) return;
-  try {
-    if (!accountStoragePaused(account)) window.sessionStorage.setItem(chatCacheKey(account, docId), JSON.stringify(messages));
-  } catch {
-    /* ignore session storage quota / security exceptions */
-  }
-}
 
 function renderMessageContent(text: string, isLight: boolean, members: ChatMember[], own = false) {
   const parts = text.split(URL_REGEX);
@@ -123,7 +99,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   role,
   currentUserId,
   currentUserName,
-  provider,
   peers,
   setTyping,
   isOnline,
@@ -171,42 +146,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     }
   }, [docId]);
 
-  // Initial load of messages: load from browser sessionStorage for tab-session history, fallback to api.getChat
+  // Each tab restores only its own temporary chat history.
   useEffect(() => {
-    let cancelled = false;
-    setInitialLoaded(false);
-
-    const cached = getSessionChat(currentUserId, docId);
-    if (cached.length > 0) {
-      setMessages(cached);
-      setHasMore(false);
-      setInitialLoaded(true);
-      markRead();
-    } else {
-      setMessages([]);
-      api
-        .getChat(docId, { limit: 50 })
-        .then((res) => {
-          if (cancelled) return;
-          const initial = res.messages.map((m) => ({ ...m, localStatus: "sent" as const }));
-          setMessages(initial);
-          if (initial.length > 0) {
-            setSessionChat(currentUserId, docId, initial);
-          }
-          setHasMore(res.hasMore);
-          setInitialLoaded(true);
-          markRead();
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setInitialLoaded(true);
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
+    setMessages(getSessionChat(currentUserId, docId));
+    setHasMore(false);
+    setInitialLoaded(true);
+    void markRead();
   }, [currentUserId, docId, markRead]);
-
   // Synchronize chat messages with sessionStorage whenever messages change
   useEffect(() => {
     if (initialLoaded) {
@@ -247,10 +193,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     }
   };
 
-  // Live WebSocket chat listener
+  // Live chat relay listener
   useEffect(() => {
-    if (!provider) return;
-    const unsubscribe = provider.onChat((event: ChatBroadcastEvent) => {
+    const unsubscribe = onSessionChat(currentUserId, event => {
       if ((event.message?.docId ?? event.docId) !== docId) return;
       if (event.type === "message" && event.message) {
         const incoming = event.message;
@@ -283,7 +228,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       }
     });
     return unsubscribe;
-  }, [provider, docId, markRead, scrollToBottom]);
+  }, [currentUserId, docId, markRead, scrollToBottom]);
 
   // Reconnect handling: auto-retry pending and fetch missed messages
   useEffect(() => {

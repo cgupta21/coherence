@@ -56,7 +56,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** The server validated the session: allow remote operations and remember who this is. */
   const accept = useCallback((u: User) => {
-    if (userIdRef.current !== u.id) invalidateAccountRequests();
+    if (userIdRef.current !== u.id) {
+      const previous = userIdRef.current ?? identityStore.load()?.id;
+      if (previous && previous !== u.id) { try { clearTabChat(previous); } catch { /* storage unavailable */ } }
+      invalidateAccountRequests();
+    }
     setRemoteBlocked(false);
     userIdRef.current = u.id;
     identityStore.save(u);
@@ -69,6 +73,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     generation.current++;
     invalidateAccountRequests();
     setRemoteBlocked(true);
+    if (userIdRef.current) { try { clearTabChat(userIdRef.current); } catch { /* storage unavailable */ } }
     userIdRef.current = null;
     if (clearStored) identityStore.clear();
     setUser(null);

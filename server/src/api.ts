@@ -1,3 +1,4 @@
+import { temporaryMessages, temporaryMessage, saveTemporaryMessage, relayChat, subscribeChat, chatSessionStart, visibleInChatSession } from "./temporaryChat";
 import { createHash, randomBytes } from "node:crypto";
 import {
   acknowledgeCommandWriter, AUTHORITY_REQUEST_BYTES, captureCommandSnapshot, commandCheckpoint, commandHistory, commandSocketAccess,
@@ -35,7 +36,6 @@ import {
 } from "./auth";
 import {
   applySnapshot,
-  broadcastChat,
   fenceAccountSockets,
   initialDoc,
   kickAllForUser,
@@ -52,7 +52,7 @@ import { resolveUploadLimits } from "./limits";
 import { githubIdentity, googleIdentity, pickGithubEmail } from "./oauth";
 import { createCommandWsTicket, createWsTicket } from "./ticket";
 import { sessionFresh, type Session } from "./session";
-import { chatMembers, chatMentionIds, chatNotificationInsert, visibleChatMention } from "./mentions";
+import { chatMembers, chatMentionIds } from "./mentions";
 import { retainActivityDay, timelineDayStart } from "./activityRetention";
 import { workspacePresence } from "./workspacePresence";
 
@@ -183,7 +183,7 @@ export const corsHeaders = (req: Request): Record<string, string> => {
     origin && origin === ORIGIN ? origin : ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Coherence-Chat-Session",
     "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Credentials": "true",
     Vary: "Origin",
@@ -1401,298 +1401,169 @@ route("GET", "/api/docs/:id/activity", true, async ({ user, params, url }) => {
   return { activity: rows.slice(0, limit), hasMore: rows.length > limit, dayStart };
 });
 
-// --- chat (persisted in PostgreSQL) ---
-interface ChatRow {
-  id: string;
-  doc_id: string;
-  user_id: string;
-  user_name?: string;
-  text: string;
-  created_at: number;
-  edited_at: number | null;
-  deleted_at: number | null;
-  mentions: string[];
-}
-
-const serializeChatMessage = (r: ChatRow) => ({
-  id: r.id,
-  docId: r.doc_id,
-  userId: r.user_id,
-  userName: r.user_name ?? "",
-  text: r.deleted_at ? "" : r.text,
-  createdAt: r.created_at,
-  editedAt: r.edited_at ?? undefined,
-  deletedAt: r.deleted_at ?? undefined,
-  mentions: r.deleted_at ? [] : r.mentions ?? [],
-});
-
+// --- temporary authenticated chat ---
 const chatRateLimits = new Map<string, number[]>();
 function checkChatRateLimit(userId: string) {
-  const t = now();
-  const cutoff = t - 10_000;
-  const timestamps = (chatRateLimits.get(userId) ?? []).filter((time) => time > cutoff);
-  if (timestamps.length >= 20) {
-    throw new HttpError(429, "Too many messages. Please slow down and try again.");
-  }
-  timestamps.push(t);
-  chatRateLimits.set(userId, timestamps);
-
-  // Periodically prune idle rate-limit tracking to ensure bounded memory
-  if (chatRateLimits.size > 200) {
-    for (const [id, list] of chatRateLimits.entries()) {
-      if (list.length === 0 || list[list.length - 1] < cutoff) {
-        chatRateLimits.delete(id);
-      }
-    }
-  }
+  const cutoff = now() - 10_000;
+  for (const [id, times] of chatRateLimits) if (times.at(-1)! < cutoff) chatRateLimits.delete(id);
+  const times = (chatRateLimits.get(userId) ?? []).filter(time => time > cutoff);
+  if (times.length >= 20) throw new HttpError(429, "Too many messages. Please try again shortly.");
+  chatRateLimits.set(userId, [...times, now()]);
 }
-
-const CHAT_SELECT = `
-  SELECT m.id, m.doc_id, m.user_id, u.name AS user_name, m.text,
-         m.created_at, m.edited_at, m.deleted_at, m.mentions
-    FROM chat_messages m
-    JOIN users u ON u.id = m.user_id
-`;
-
-async function unreadChatCount(docId: string, userId: string): Promise<number> {
-  const row = await db.get<{ n: number }>(
-    `SELECT COUNT(*)::int AS n
-       FROM chat_messages m
-      WHERE m.doc_id = $1
-        AND m.user_id <> $2
-        AND m.deleted_at IS NULL
-        AND m.created_at > COALESCE(
-              (SELECT last_read_at FROM chat_reads WHERE doc_id = $1 AND user_id = $2), 0)`,
-    [docId, userId]
-  );
-  return row?.n ?? 0;
+async function chatAccess(docId: string, session: Session | null) {
+  await requireFreshSession(session);
+  const doc = await getDocFor(docId, session!.userId);
+  if (doc.deleted_at) throw notFound("Document not found");
+  await requireFreshSession(session);
+  return doc;
 }
-
-route("GET", "/api/docs/:id/chat", true, async ({ user, params, url }) => {
-  const docId = params[0];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-
-  const limitParam = Number(url.searchParams.get("limit") || 50);
-  const limit = Math.max(1, Math.min(100, Number.isNaN(limitParam) ? 50 : limitParam));
-  const before = url.searchParams.get("before");
-  const after = url.searchParams.get("after");
-
-  let rows: ChatRow[] = [];
-  let hasMore = false;
-
-  if (before) {
-    const ref = await db.get<{ created_at: number; id: string }>(
-      "SELECT created_at, id FROM chat_messages WHERE id = $1 AND doc_id = $2",
-      [before, docId]
-    );
-    const ts = ref?.created_at ?? (/^\d+$/.test(before) ? Number(before) : null);
-    if (ts !== null) {
-      const page = ref
-        ? await db.query<ChatRow>(
-            `${CHAT_SELECT} WHERE m.doc_id = $1 AND (m.created_at < $2 OR (m.created_at = $2 AND m.id < $3))
-             ORDER BY m.created_at DESC, m.id DESC LIMIT $4`,
-            [docId, ts, ref.id, limit + 1]
-          )
-        : await db.query<ChatRow>(
-            `${CHAT_SELECT} WHERE m.doc_id = $1 AND m.created_at < $2
-             ORDER BY m.created_at DESC, m.id DESC LIMIT $3`,
-            [docId, ts, limit + 1]
-          );
-      hasMore = page.length > limit;
-      rows = page.slice(0, limit).reverse();
-    }
-  } else if (after) {
-    const ref = await db.get<{ created_at: number; id: string }>(
-      "SELECT created_at, id FROM chat_messages WHERE id = $1 AND doc_id = $2",
-      [after, docId]
-    );
-    const ts = ref?.created_at ?? (/^\d+$/.test(after) ? Number(after) : null);
-    if (ts !== null) {
-      const page = ref
-        ? await db.query<ChatRow>(
-            `${CHAT_SELECT} WHERE m.doc_id = $1 AND (m.created_at > $2 OR (m.created_at = $2 AND m.id > $3))
-             ORDER BY m.created_at ASC, m.id ASC LIMIT $4`,
-            [docId, ts, ref.id, limit + 1]
-          )
-        : await db.query<ChatRow>(
-            `${CHAT_SELECT} WHERE m.doc_id = $1 AND m.created_at > $2
-             ORDER BY m.created_at ASC, m.id ASC LIMIT $3`,
-            [docId, ts, limit + 1]
-          );
-      hasMore = page.length > limit;
-      rows = page.slice(0, limit);
-    }
-  } else {
-    const page = await db.query<ChatRow>(
-      `${CHAT_SELECT} WHERE m.doc_id = $1
-       ORDER BY m.created_at DESC, m.id DESC LIMIT $2`,
-      [docId, limit + 1]
-    );
-    hasMore = page.length > limit;
-    rows = page.slice(0, limit).reverse();
-  }
-
-  return {
-    messages: rows.map(serializeChatMessage),
-    hasMore,
-    unreadCount: await unreadChatCount(docId, user!.id),
-  };
-});
-
-route("POST", "/api/docs/:id/chat", true, async ({ user, session, params, body }) => {
-  const docId = params[0];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-
-  const clientId = body?.id !== undefined ? String(body.id).trim() : undefined;
-  if (clientId) {
-    const existing = await db.get<ChatRow>(
-      `${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`,
-      [clientId, docId]
-    );
-    if (existing) {
-      if (existing.user_id !== user!.id) throw forbidden("This message ID belongs to another member");
-      return { message: serializeChatMessage(existing) };
-    }
-  }
-
-  checkChatRateLimit(user!.id);
-
-  if (typeof body?.text !== "string") throw bad("Message text is required");
-  const text = body.text.trim();
-  if (text.length < 1 || text.length > 2000) {
+function chatText(body: { text?: unknown }) {
+  if (typeof body?.text !== "string" || !body.text.trim() || body.text.trim().length > 2000) {
     throw bad("Message must be between 1 and 2000 characters");
   }
-
-  const id = clientId || uid();
-  const t = now();
-  const mentions = await chatMentionIds(docId, text, user!.id);
-  await requireFreshSession(session);
-  await db.run(
-    `WITH changed_messages AS (
-      INSERT INTO chat_messages (id, doc_id, user_id, text, created_at, mentions)
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (id) DO NOTHING RETURNING *
-    ) ${chatNotificationInsert("$5")}`,
-    [id, docId, user!.id, text, t, JSON.stringify(mentions)]
-  );
-  const message = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`, [id, docId]);
-  if (!message) throw new HttpError(409, "Message ID already exists");
-  if (message.user_id !== user!.id) throw forbidden("This message ID belongs to another member");
-  await db.run(
-    `INSERT INTO chat_reads (doc_id, user_id, last_read_at) VALUES ($1, $2, $3)
-     ON CONFLICT (doc_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at`,
-    [docId, user!.id, t]
-  );
-
-  broadcastChat(docId, { type: "message", message: serializeChatMessage(message) });
-  return { message: serializeChatMessage(message) };
-});
-
-route("POST", "/api/docs/:id/chat/read", true, async ({ user, params }) => {
+  return body.text.trim();
+}
+function chatStart(req: Request, session: Session | null) {
+  const url = new URL(req.url);
+  const tab = req.headers.get("X-Coherence-Chat-Session") ?? url.searchParams.get("chatSession") ?? "";
+  if (!/^[a-zA-Z0-9_-]{16,160}$/.test(tab)) throw bad("Start a chat session before messaging");
+  return chatSessionStart(session!.userId, tab);
+}
+route("GET", "/api/docs/:id/chat/events", true, async ({ req, params, session }) => {
   const docId = params[0];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-  await db.run(
-    `INSERT INTO chat_reads (doc_id, user_id, last_read_at) VALUES ($1, $2, $3)
-     ON CONFLICT (doc_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at`,
-    [docId, user!.id, now()]
-  );
+  await chatAccess(docId, session);
+  const start = chatStart(req, session);
+  let stop = () => {};
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      let closed = false;
+      let queued = Promise.resolve();
+      let pending = 0;
+      const encoder = new TextEncoder();
+      let timer: ReturnType<typeof setInterval>;
+      const unsubscribe = subscribeChat(docId, event => {
+        const message = event.type === "delete" ? temporaryMessage(event.messageId) : event.message;
+        if (!message || !visibleInChatSession(message, start)) return;
+        if (++pending > 128) { stop(); return; }
+        queued = queued.then(async () => {
+          if (closed) return;
+          await chatAccess(docId, session);
+          if (!closed) controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\n\n"));
+        }).catch(() => stop()).finally(() => { pending--; });
+      }, session!.userId, () => stop());
+      stop = () => {
+        if (closed) return;
+        closed = true;
+        unsubscribe();
+        clearInterval(timer);
+        req.signal.removeEventListener("abort", stop);
+        try { controller.close(); } catch { /* The browser may already have canceled the stream. */ }
+      };
+      timer = setInterval(() => {
+        queued = queued.then(async () => {
+          await chatAccess(docId, session);
+          if (!closed) controller.enqueue(encoder.encode(": heartbeat\n\n"));
+        }).catch(() => stop());
+      }, 5_000);
+      req.signal.addEventListener("abort", stop, { once: true });
+      controller.enqueue(encoder.encode(": connected\n\n"));
+      if (req.signal.aborted) stop();
+    },
+    cancel() { stop(); },
+  });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" } });
+});
+route("GET", "/api/docs/:id/chat", true, async ({ req, params, session, url }) => {
+  await chatAccess(params[0], session);
+  const start = chatStart(req, session);
+  const after = url.searchParams.get("after");
+  // No cursor means a fresh browser session. Permanent chat archives are never loaded.
+  const cursor = after ? temporaryMessage(after) : undefined;
+  const known = new Set((url.searchParams.get("known") ?? "").split(",").slice(0, 1000));
+  const all = temporaryMessages(params[0]).filter(m => visibleInChatSession(m, start));
+  const position = cursor?.docId === params[0] ? all.findIndex(m => m.id === cursor.id) : -1;
+  const messages = all.filter((m, i) => known.has(m.id) || (position >= 0 && i > position));
+  return { messages, hasMore: false, unreadCount: 0 };
+});
+route("POST", "/api/docs/:id/chat", true, async ({ req, user, session, params, body }) => {
+  const docId = params[0];
+  await chatAccess(docId, session);
+  const start = chatStart(req, session);
+  const text = chatText(body);
+  const id = body.id === undefined ? uid() : String(body.id);
+  if (!/^[a-zA-Z0-9_-]{1,160}$/.test(id)) throw bad("Invalid message ID");
+  const existing = temporaryMessage(id);
+  if (existing) {
+    if (!visibleInChatSession(existing, start)) throw notFound("Message not found");
+    if (existing.userId !== user!.id || existing.docId !== docId) throw forbidden("This message ID belongs to another member");
+    return { message: existing };
+  }
+  checkChatRateLimit(user!.id);
+  const mentions = await chatMentionIds(docId, text, user!.id);
+  await chatAccess(docId, session);
+  const raced = temporaryMessage(id);
+  if (raced) {
+    if (!visibleInChatSession(raced, start)) throw notFound("Message not found");
+    if (raced.userId !== user!.id || raced.docId !== docId) throw forbidden("This message ID belongs to another member");
+    return { message: raced };
+  }
+  const message = { id, docId, userId: user!.id, userName: user!.name, text, createdAt: now(), mentions };
+  saveTemporaryMessage(message);
+  relayChat(docId, { type: "message", message });
+  return { message };
+});
+route("POST", "/api/docs/:id/chat/read", true, async ({ params, session }) => {
+  await chatAccess(params[0], session);
   return { success: true, unreadCount: 0 };
 });
-
-route("GET", "/api/docs/:id/chat/unread", true, async ({ user, params }) => {
-  const docId = params[0];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-  return { unreadCount: await unreadChatCount(docId, user!.id) };
+route("GET", "/api/docs/:id/chat/unread", true, async ({ params, session }) => {
+  await chatAccess(params[0], session);
+  return { unreadCount: 0 };
 });
-
-route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ user, session, params, body }) => {
-  const docId = params[0];
-  const mid = params[1];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-
-  const message = await db.get<ChatRow>(
-    `${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`,
-    [mid, docId]
-  );
-  if (!message) throw notFound("Message not found");
-  if (message.deleted_at) throw bad("Cannot edit a deleted message");
-  if (message.user_id !== user!.id) throw forbidden("Only the author can edit this message");
-
-  if (typeof body?.text !== "string") throw bad("Message text is required");
-  const text = body.text.trim();
-  if (text.length < 1 || text.length > 2000) {
-    throw bad("Message must be between 1 and 2000 characters");
-  }
-
-  const t = now();
+route("PATCH", "/api/docs/:id/chat/:mid", true, async ({ req, user, session, params, body }) => {
+  const [docId, mid] = params;
+  await chatAccess(docId, session);
+  const start = chatStart(req, session);
+  const text = chatText(body);
+  const message = temporaryMessage(mid);
+  if (!message || message.docId !== docId || !visibleInChatSession(message, start)) throw notFound("Temporary message is no longer available");
+  if (message.userId !== user!.id) throw forbidden("Only the author can edit this message");
+  if (message.deletedAt) throw bad("Cannot edit a deleted message");
   checkChatRateLimit(user!.id);
   const mentions = await chatMentionIds(docId, text, user!.id);
-  await requireFreshSession(session);
-  await db.run(`WITH changed_messages AS (
-    UPDATE chat_messages SET text = $1, edited_at = $2, mentions = $4::jsonb WHERE id = $3 AND deleted_at IS NULL RETURNING *
-  ) ${chatNotificationInsert("$2")}`, [text, t, mid, JSON.stringify(mentions)]);
-  const updated = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`, [mid, docId]);
-  if (!updated || updated.deleted_at) throw bad("Cannot edit a deleted message");
-  broadcastChat(docId, { type: "edit", message: serializeChatMessage(updated) });
-  return { message: serializeChatMessage(updated) };
+  await chatAccess(docId, session);
+  const latest = temporaryMessage(mid);
+  if (!latest || latest.deletedAt) throw bad("Cannot edit a deleted message");
+  const updated = { ...latest, text, mentions, editedAt: now() };
+  saveTemporaryMessage(updated);
+  relayChat(docId, { type: "edit", message: updated });
+  return { message: updated };
 });
-
-route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ user, session, params }) => {
-  const docId = params[0];
-  const mid = params[1];
-  const doc = await getDocFor(docId, user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-
-  const message = await db.get<ChatRow>(
-    `${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2`,
-    [mid, docId]
-  );
-  if (!message) throw notFound("Message not found");
-  if (message.deleted_at) return { success: true, messageId: mid };
-
-  const canDelete = message.user_id === user!.id || doc.role === "owner";
-  if (!canDelete) throw forbidden("You do not have permission to delete this message");
-
-  const t = now();
-  await requireFreshSession(session);
-  await db.run("UPDATE chat_messages SET deleted_at = $1 WHERE id = $2", [t, mid]);
-  broadcastChat(docId, { type: "delete", messageId: mid, docId, deletedAt: t });
+route("DELETE", "/api/docs/:id/chat/:mid", true, async ({ req, user, session, params }) => {
+  const [docId, mid] = params;
+  const doc = await chatAccess(docId, session);
+  const start = chatStart(req, session);
+  const message = temporaryMessage(mid);
+  if (!message || message.docId !== docId || !visibleInChatSession(message, start)) throw notFound("Temporary message is no longer available");
+  if (message.userId !== user!.id && doc.role !== "owner") throw forbidden("You cannot delete this message");
+  const deletedAt = now();
+  saveTemporaryMessage({ ...message, text: "", mentions: [], deletedAt });
+  relayChat(docId, { type: "delete", messageId: mid, docId, deletedAt });
   return { success: true, messageId: mid };
 });
-
-route("GET", "/api/docs/:id/chat/members", true, async ({ user, params }) => {
-  const doc = await getDocFor(params[0], user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
+route("GET", "/api/docs/:id/chat/members", true, async ({ params, session }) => {
+  await chatAccess(params[0], session);
   return { members: await chatMembers(params[0]) };
 });
-route("GET", "/api/docs/:id/chat/messages/:mid", true, async ({ user, params }) => {
-  const doc = await getDocFor(params[0], user!.id);
-  if (doc.deleted_at) throw notFound("Document not found");
-  const message = await db.get<ChatRow>(`${CHAT_SELECT} WHERE m.id = $1 AND m.doc_id = $2 AND m.deleted_at IS NULL`, [params[1], params[0]]);
-  if (!message) throw notFound("Message not found");
-  return { message: serializeChatMessage(message) };
+route("GET", "/api/docs/:id/chat/messages/:mid", true, async ({ req, params, session }) => {
+  await chatAccess(params[0], session);
+  const start = chatStart(req, session);
+  const message = temporaryMessage(params[1]);
+  if (!message || message.docId !== params[0] || message.deletedAt || !visibleInChatSession(message, start)) throw notFound("Message not found");
+  return { message };
 });
-route("GET", "/api/notifications", true, async ({ user, url }) => {
-  const before = url.searchParams.get("before");
-  const cursor = before ? await db.get<{ created_at: number; id: string }>("SELECT created_at, id FROM chat_mention_notifications WHERE id = $1 AND user_id = $2", [before, user!.id]) : null;
-  if (before && !cursor) throw notFound("Notification not found");
-  const rows = await db.query(`SELECT n.id, n.doc_id AS "docId", n.message_id AS "messageId", n.created_at AS "createdAt", n.read_at AS "readAt",
-    u.name AS "actorName", d.title AS "docTitle", m.text AS body FROM chat_mention_notifications n JOIN documents d ON d.id = n.doc_id
-    JOIN users u ON u.id = n.actor_id JOIN chat_messages m ON m.id = n.message_id
-    WHERE ${visibleChatMention} AND ($2::bigint IS NULL OR (n.created_at, n.id) < ($2, $3)) ORDER BY n.created_at DESC, n.id DESC LIMIT 51`, [user!.id, cursor?.created_at ?? null, cursor?.id ?? ""]);
-  const count = await db.get<{ count: number }>(`SELECT COUNT(*)::int AS count FROM chat_mention_notifications n JOIN documents d ON d.id = n.doc_id
-    JOIN chat_messages m ON m.id = n.message_id WHERE ${visibleChatMention} AND n.read_at IS NULL`, [user!.id]);
-  return { notifications: rows.slice(0, 50), hasMore: rows.length > 50, unreadCount: count?.count ?? 0 };
-});
-route("POST", "/api/notifications/read", true, async ({ user, body }) => {
-  if (body.id !== undefined && typeof body.id !== "string") throw bad("Invalid notification");
-  await db.run("UPDATE chat_mention_notifications SET read_at = COALESCE(read_at, $1) WHERE user_id = $2 AND ($3::text IS NULL OR id = $3)", [now(), user!.id, body.id ?? null]);
-  return { ok: true };
-});
+route("GET", "/api/notifications", true, () => ({ notifications: [], hasMore: false, unreadCount: 0 }));
+route("POST", "/api/notifications/read", true, () => ({ ok: true }));
 
 // ---------- entry ----------
 async function requireFreshSession(session: Session | null) {
@@ -1812,6 +1683,9 @@ export async function handleApi(req: Request, url: URL, peerIp?: string | null):
       const result = await (mutates && path !== DELETE_ACCOUNT ? runMutation(epoch, invoke) : invoke());
       if (result instanceof Response) {
         for (const [k, v] of Object.entries({ ...cors, ...sec })) result.headers.set(k, v);
+        if (result.headers.get("Content-Type") === "text/event-stream") {
+          result.headers.set("Cache-Control", "private, no-store, no-transform");
+        }
         return result;
       }
       return json(result);

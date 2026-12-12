@@ -1,4 +1,6 @@
 import { API_URL } from "./config";
+import { sessionNotifications, readSessionNotifications, sessionChatRead, sessionChatId } from "./sessionChat";
+import { identityStore } from "./offlineStore";
 import type { DocCategory, DocumentEditingFormat } from "@/types/workspace";
 import type { MediaProgress } from "./media";
 
@@ -76,6 +78,10 @@ export async function request<T>(
   options?: RequestOptions
 ): Promise<T> {
   const epoch = accountEpoch;
+  if (path.split("?")[0] === "/api/notifications") return sessionNotifications() as T;
+  if (path === "/api/notifications/read") return readSessionNotifications((body as { id?: string })?.id) as T;
+  const chatRead = path.match(/^\/api\/docs\/([^/]+)\/chat\/(read|unread)$/);
+  if (chatRead) return sessionChatRead(decodeURIComponent(chatRead[1]), chatRead[2] === "read") as T;
   if (remoteBlocked && !isSessionCall(path, method)) {
     throw new NetworkError("Offline - your session has not been verified with the server yet");
   }
@@ -95,6 +101,8 @@ export async function request<T>(
       cache: "no-store",
       credentials: "include", // Send HttpOnly cookies cross-origin
       headers: {
+        ...(path.includes("/chat") && identityStore.load()?.id
+          ? { "X-Coherence-Chat-Session": sessionChatId(identityStore.load()!.id) } : {}),
         ...(body !== undefined ? { "Content-Type": options?.binary ? (body as Blob).type : "application/json" } : {}),
       },
       body: body !== undefined ? options?.binary ? body as Blob : JSON.stringify(body) : undefined,
@@ -247,11 +255,12 @@ export const api = {
 
   chatMembers: (docId: string) => request<{ members: ChatMember[] }>(`/api/docs/${docId}/chat/members`),
 
-  getChat: (docId: string, opts?: { before?: string; after?: string; limit?: number }) => {
+  getChat: (docId: string, opts?: { before?: string; after?: string; limit?: number; known?: string[] }) => {
     const params = new URLSearchParams();
     if (opts?.before) params.set("before", opts.before);
     if (opts?.after) params.set("after", opts.after);
     if (opts?.limit) params.set("limit", String(opts.limit));
+    if (opts?.known?.length) params.set("known", opts.known.join(","));
     const qs = params.toString();
     return request<ChatHistoryResponse>(`/api/docs/${docId}/chat${qs ? `?${qs}` : ""}`);
   },
