@@ -121,6 +121,7 @@ export function startAnchoredSession(options: Callbacks) {
           }
           queueMicrotask(render);
         },
+        historyChanged() { queueMicrotask(render); },
         metadata(value) { metadata = value; if (!closed && confirmed) options.metadata(value); },
         message(value) {
           if (!value.startsWith("Command socket closed") && value !== "Failed to fetch" && !closed) options.message(value);
@@ -147,8 +148,11 @@ export function startAnchoredSession(options: Callbacks) {
           queueMicrotask(render);
         },
         rejected(id, reason, code) {
-          protect(() => local.acknowledge(id, reason, code !== "offline-conflict"));
-          options.message(reason);
+          protect(() => {
+            if (code === "history-empty" && local.retireEmptyHistory(id)) return;
+            local.acknowledge(id, reason, code !== "offline-conflict");
+            options.message(reason);
+          });
           queueMicrotask(render);
         },
       });
@@ -182,12 +186,17 @@ export function startAnchoredSession(options: Callbacks) {
         options.editor(null);
       };
 
+      function historyEligibility() {
+        return status === "Synced" && !local.hasEdits ? transport.historyEligibility() : local.historyEligibility();
+      }
+
       function submit(command: Parameters<Parameters<typeof bindSliceEditor>[3]>[0], position?: Parameters<Parameters<typeof bindSliceEditor>[3]>[1]) {
         if (!editor?.editor.isEditable) return;
         if (command.kind !== "steps" && command.kind !== "undo" && command.kind !== "redo") {
           options.message("This document operation is unavailable.");
           return;
         }
+        if (command.kind !== "steps" && !historyEligibility()?.[command.kind]) return;
         if (command.kind !== "steps" && !local.hasEdits && status === "Synced") {
           try {
             const head = transport.head, writer = transport.registeredWriter();
@@ -279,10 +288,13 @@ export function startAnchoredSession(options: Callbacks) {
           }
         }
         const pendingCount = local.pendingCount;
+        const history = writable ? historyEligibility() : undefined;
         options.state({
           status: local.hasRecovery && status !== "Access ended" ? "Recovery pending" :
             pendingCount && status === "Synced" ? "Saving" : status,
           canEdit: writable,
+          canUndo: history?.undo ?? false,
+          canRedo: history?.redo ?? false,
           connected: confirmed && (status === "Synced" || status === "Saving"),
           pending: pendingCount,
           nearCheckpointLimit: Boolean(transport.head && (transport.checkpointBytes(transport.head)?.length ?? 0) >= 0.9 * 1024 * 1024),

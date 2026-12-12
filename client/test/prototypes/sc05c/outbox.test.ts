@@ -125,6 +125,33 @@ test("only a saved history receipt exposes the next private edit to a version-on
   } finally { reopened.close(); }
 });
 
+test("a stale empty history request retires independently of queued edits and archived recovery", () => {
+  const { outbox, records, base, fence, storage } = fixture();
+  outbox.enqueue(insert(2, "?"));
+  outbox.acknowledge(outbox.pending()!.id, "Generation closed", true);
+  assert.equal(outbox.archiveClosedGeneration("successor"), true);
+  const recovered = records.get("account-a:doc");
+  outbox.start({ ...fence, generation: "successor" }, writeUpdate(base), placement);
+  outbox.enqueueHistory("redo");
+  const history = outbox.pending()!;
+  outbox.enqueue(insert(2, "!"));
+  const saved = records.get("account-a:doc");
+  assert.equal(outbox.retireEmptyHistory("unrelated"), false);
+  assert.equal(records.get("account-a:doc"), saved);
+  assert.equal(outbox.retireEmptyHistory(history.id), true);
+  const edit = outbox.pending()!;
+  assert.equal(edit.command.kind, "offline");
+  assert.equal(outbox.pendingCount, 1);
+  outbox.close();
+  const reopened = new Outbox("account-a:doc", storage);
+  try {
+    assert.deepEqual(reopened.pending(), edit);
+    assert.equal(reopened.branch!.model.document.textContent, "A!lpha");
+    assert.equal(reopened.hasRecovery, true);
+    assert.deepEqual(JSON.parse(records.get("account-a:doc")!).recovery, JSON.parse(recovered!).recovery);
+  } finally { reopened.close(); }
+});
+
 test("storage and compound failures preserve both the last visible state and the last durable envelope", () => {
   const { outbox, records, gate } = fixture();
   try {

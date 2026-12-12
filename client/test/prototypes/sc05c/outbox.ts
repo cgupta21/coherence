@@ -111,6 +111,11 @@ export class Outbox {
 
   // Online history addresses the registered writer's committed undo stack.
   // A fresh private branch only has undo targets for its own offline edits.
+  historyEligibility() {
+    if (!this.active?.items.length || this.active.blocked || this.active.history) return;
+    return this.branch?.historyEligibility();
+  }
+
   enqueueHistory(kind: "undo" | "redo") {
     const branch = this.active;
     if (!branch || branch.blocked || this.hasEdits) throw new Error("Wait for synchronization before using history.");
@@ -137,6 +142,12 @@ export class Outbox {
     const items = branch.items.map((item): Item => item.id === id
       ? { ...item, outcome: reason ? "recover" : "accepted", ...(reason ? { reason } : {}) } : item);
     this.save({ ...this.stored, branch: { ...branch, items, ...(blocked ? { blocked: reason } : {}) } });
+  }
+
+  retireEmptyHistory(id: string) {
+    if (this.active?.history?.id !== id || this.pending()?.id !== id) return false;
+    this.acknowledge(id);
+    return true;
   }
 
   freeze(reason: string) {

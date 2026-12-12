@@ -5,7 +5,7 @@ import yjs from "yjs/package.json";
 import { COMMAND_DOCUMENT_FORMAT } from "./documentFormat";
 
 const directory = new URL("../packaged/", import.meta.url);
-const operations = ["admitAnchoredCommand", "evictCommandReplay", "openAnchoredPresence", "seedAnchoredCheckpoint",
+const operations = ["admitAnchoredCommand", "commandHistoryEligibility", "evictCommandReplay", "openAnchoredPresence", "seedAnchoredCheckpoint",
   "validateAnchoredCheckpoint", "convertMigrationContent", "readMigrationContent"] as const;
 let loading: Promise<Record<string, unknown>> | undefined;
 

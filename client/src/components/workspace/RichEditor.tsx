@@ -221,7 +221,7 @@ interface RichSurfaceProps extends Pick<Props, "canEdit" | "isLight" | "children
   uploadRef: React.RefObject<(files: File[]) => void>;
   surface?: React.ReactNode;
   uploadAvailable?: boolean;
-  history?: (redo: boolean) => void;
+  history?: { undo: boolean; redo: boolean; run(redo: boolean): void };
 }
 
 export function RichSurface({ editor, canEdit, isLight, docId, toast, children, stats, uploadRef, surface,
@@ -313,10 +313,12 @@ export function RichSurface({ editor, canEdit, isLight, docId, toast, children, 
           isLight ? "border-[rgba(0,0,0,0.06)] bg-[#F4F1EA]" : "border-[rgba(241,235,221,0.06)] bg-[#141513]"
         }`}
       >
-        <Btn isLight={isLight} title="Undo (Ctrl+Z)" disabled={off} onClick={() => history ? history(false) : run((c) => c.undo())}>
+        <Btn isLight={isLight} title="Undo (Ctrl+Z)" disabled={off || history?.undo === false}
+          onClick={() => history ? history.run(false) : run((c) => c.undo())}>
           <Undo2 className={icon} />
         </Btn>
-        <Btn isLight={isLight} title="Redo (Ctrl+Y)" disabled={off} onClick={() => history ? history(true) : run((c) => c.redo())}>
+        <Btn isLight={isLight} title="Redo (Ctrl+Y)" disabled={off || history?.redo === false}
+          onClick={() => history ? history.run(true) : run((c) => c.redo())}>
           <Redo2 className={icon} />
         </Btn>
         <Divider isLight={isLight} />

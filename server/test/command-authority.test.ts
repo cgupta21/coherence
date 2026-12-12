@@ -15,6 +15,7 @@ type Fence = { format: string; generation: string; revision: number; digest: str
 type Checkpoint = Fence & { role: string; update: string };
 type Receipt = Fence & { id: string };
 type SubmissionResult = { duplicate: boolean; receipt: Receipt };
+type History = { base: Fence; writerId: string; undo: boolean; redo: boolean };
 const fence = ({ format, generation, revision, digest }: Fence) => ({ format, generation, revision, digest });
 
 async function localPort() {
@@ -66,6 +67,7 @@ test("SQL command authority authenticates, fences, persists atomically and repla
     return response.headers.get("set-cookie")!.split(";")[0];
   };
   const head = async (cookie: string) => reply<Checkpoint>(await request(authority, cookie));
+  const history = (cookie: string, writerId: string) => request(authority + `/writers/${writerId}/history`, cookie);
   const register = async (cookie: string, base: Fence, clientId: string, path = authority) =>
     reply<{ writerId: string }>(await request(path + "/writers", cookie, "POST", { base: fence(base), clientId }));
   const submit = (cookie: string, writerId: string, base: Fence, id: string, command: object, path = authority) =>
@@ -106,6 +108,11 @@ test("SQL command authority authenticates, fences, persists atomically and repla
     const a = await register(owner, initial, "owner-tab"), b = await register(editor, initial, "editor-tab");
     expect(await register(owner, initial, "owner-tab")).toEqual(a);
     const anotherOwnerCredential = await login("owner");
+    expect(await reply<History>(await history(owner, a.writerId))).toEqual({
+      base: fence(initial), writerId: a.writerId, undo: false, redo: false,
+    });
+    await reply(await history(anotherOwnerCredential, a.writerId), 403);
+    await reply(await history(editor, a.writerId), 403);
     await reply(await submit(anotherOwnerCredential, a.writerId, initial, "other-session", insert(2, "!")), 403);
     const separate = "/api/docs/sc05a-separate/authority";
     const separateBase = await reply<Checkpoint>(await request(separate, owner));
@@ -168,10 +175,19 @@ test("SQL command authority authenticates, fences, persists atomically and repla
     expect(await reply<SubmissionResult>(await exact())).toEqual({ ...accepted, duplicate: true });
     await reply(await submit(owner, a.writerId, second, "selective-undo", { kind: "undo" }));
     const afterUndo = await head(owner);
+    expect(await reply<History>(await history(owner, a.writerId))).toMatchObject({ base: fence(afterUndo), redo: true });
+    expect(await reply<History>(await history(editor, b.writerId))).toEqual({
+      base: fence(afterUndo), writerId: b.writerId, undo: winnerIndex === 1, redo: false,
+    });
+    expect(await reply(await submit(editor, b.writerId, afterUndo, "peer-empty-redo", { kind: "redo" }), 400))
+      .toMatchObject({ code: "history-empty" });
     const docResponse = await reply<{ doc: { content: string } }>(await request(doc, owner));
     expect(docResponse.doc.content).toBe(winnerIndex === 0 ? "AAlpha\nBravo" : "ABlpha\nBravo");
     await reply(await submit(owner, a.writerId, afterUndo, "selective-redo", { kind: "redo" }));
     const beforeSeal = await head(owner);
+    expect(await reply(await submit(owner, a.writerId, afterUndo, "stale-empty-redo", { kind: "redo" }), 409))
+      .toMatchObject({ code: "history-empty" });
+    expect(await head(owner)).toEqual(beforeSeal);
     await reply(await request(authority + "/seal", editor, "POST", { base: fence(beforeSeal), revokeOutstanding: true }), 403);
     await reply(await request(authority + "/seal", owner, "POST", { base: fence(beforeSeal) }), 409);
     for (const [cookie, writerId] of [[owner, a.writerId], [editor, b.writerId]]) {
@@ -182,11 +198,17 @@ test("SQL command authority authenticates, fences, persists atomically and repla
     const newBase = await reply<Fence>(await request(authority + "/seal", owner, "POST", { base: fence(beforeSeal) }));
     expect(newBase.generation).not.toBe(beforeSeal.generation);
     expect(newBase.revision).toBe(0);
+    expect(await reply<History>(await history(owner, a.writerId))).toEqual({
+      base: fence(newBase), writerId: a.writerId, undo: false, redo: false,
+    });
     const stale = await reply<{ code: string }>(await submit(editor, b.writerId, beforeSeal, "late-write", insert(1, "!")), 409);
     expect(stale.code).toBe("generation-mismatch");
     expect(await reply<SubmissionResult>(await exact())).toEqual({ ...accepted, duplicate: true });
 
     const editorNow = await register(editor, newBase, "after-seal");
+    expect(await reply<History>(await history(editor, editorNow.writerId))).toMatchObject({
+      base: fence(newBase), undo: false, redo: false,
+    });
     await reply(await request(doc + "/collaborators", owner, "POST", { email: "editor@example.test", role: "viewer" }));
     await reply(await submit(editor, editorNow.writerId, newBase, "downgraded", insert(2, "!")), 403);
     await reply(await request(doc + "/collaborators", owner, "POST", { email: "editor@example.test", role: "editor" }));

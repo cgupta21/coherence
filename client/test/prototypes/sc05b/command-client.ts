@@ -2,6 +2,8 @@ import * as Y from "yjs";
 import type { OfflineCommand } from "../sc04d/offline-branch";
 
 export type Fence = { format: string; generation: string; revision: number; digest: string };
+export type HistoryEligibility = { undo: boolean; redo: boolean };
+type WriterHistory = HistoryEligibility & { base: Fence; writerId: string };
 export type EditorCommand = { kind: "steps"; steps: unknown[] } | { kind: "undo" | "redo" };
 type Command = { kind: "intent"; steps: unknown[] } | { kind: "undo" | "redo" };
 export type Pending = { id: string; base: Fence; command: Command | OfflineCommand; writerId?: string };
@@ -44,6 +46,8 @@ export class CommandClient {
   private writer?: { generation: string; id: string; actor: number };
   private registration?: { generation: string; work: Promise<string> };
   private registrationBlocked?: Fence;
+  private history?: WriterHistory;
+  private historyRead?: { base: Fence; writerId: string };
   private pending: Pending | null;
   private recovery = false;
   private role = "";
@@ -62,12 +66,14 @@ export class CommandClient {
     committed?(receipt: Fence & { id: string }): void;
     rejected?(id: string, message: string, code: string): void;
     metadata?(value: { title: string; tags: string[] }): void;
+    historyChanged?(): void;
   }) {
     this.pending = JSON.parse(options.storage.getItem(options.draftKey) ?? "null");
   }
 
   private status(status: Status) {
     this.options.status(status, status === "Synced" && (this.role === "owner" || this.role === "editor"));
+    if (status === "Synced") this.refreshHistory();
   }
 
   private async request<T>(route: string, payload?: object): Promise<T> {
@@ -93,6 +99,12 @@ export class CommandClient {
       const socket = new WebSocket(url);
       this.socket = socket;
       this.registrationBlocked = undefined;
+      if (this.options.historyChanged) {
+        // Recover the writer for the current credential and client ID.
+        this.writer = undefined;
+        this.registration = undefined;
+        this.invalidateHistory();
+      }
       this.lastSeq = 0;
       let messages = Promise.resolve();
       let queued = 0;
@@ -148,6 +160,7 @@ export class CommandClient {
 
   synchronize() {
     this.ready = false;
+    this.invalidateHistory();
     this.status("Connecting");
     this.send({ type: "sync" });
   }
@@ -190,7 +203,10 @@ export class CommandClient {
     }
     if (frame.type === "watermark") {
       if (!this.head || !same(this.head, frame as unknown as Fence)) this.synchronize();
-      else this.lastVerifiedAt = performance.now();
+      else {
+        this.lastVerifiedAt = performance.now();
+        this.refreshHistory();
+      }
       return;
     }
     if (frame.type === "presence" || frame.type === "roster") {
@@ -257,6 +273,46 @@ export class CommandClient {
 
   registeredWriter() { return this.writer; }
 
+  historyEligibility(): HistoryEligibility | undefined {
+    const { head, writer, history } = this;
+    if (!head || !history || !this.canReadHistory() || !writer ||
+        history.writerId !== writer.id || history.base.format !== head.format || !same(history.base, head)) return;
+    return history;
+  }
+
+  private canReadHistory() {
+    return this.ready && !this.offline && !this.closing && !this.pending && !this.recovery &&
+      (this.role === "owner" || this.role === "editor") &&
+      this.writer !== undefined && this.head?.generation === this.writer.generation &&
+      this.canStage(this.writer.generation);
+  }
+
+  private invalidateHistory() {
+    this.history = undefined;
+    this.historyRead = undefined;
+  }
+
+  private refreshHistory() {
+    const notify = this.options.historyChanged;
+    const { head, writer } = this;
+    if (!notify || !head || !writer || !this.canReadHistory() || this.historyRead || this.historyEligibility()) return;
+    const read = { base: head, writerId: writer.id };
+    this.historyRead = read;
+    void this.request<WriterHistory>("/writers/" + encodeURIComponent(writer.id) + "/history").then(history => {
+      if (this.historyRead === read && this.canReadHistory() && this.head && history.writerId === this.writer?.id &&
+          history.base.format === this.head.format && same(history.base, this.head)) {
+        this.history = history;
+        notify();
+      }
+    }).catch(() => {
+      // Keep history controls disabled until the next checkpoint or watermark.
+    }).finally(() => {
+      if (this.historyRead !== read) return;
+      this.historyRead = undefined;
+      if (this.head !== head || this.writer !== writer) this.refreshHistory();
+    });
+  }
+
   checkpointBytes(at: Fence) { return this.head === at ? this.verifiedBytes : undefined; }
 
   canStage(generation: string) {
@@ -291,7 +347,8 @@ export class CommandClient {
     if (this.registrationBlocked && same(this.registrationBlocked, head)) { this.status("Recovery pending"); return; }
     this.status("Connecting");
     void this.prepareWriter(head).then(() => {
-      if (this.ready && this.head?.generation === head.generation && !this.pending && this.canStage(head.generation)) {
+      if (this.ready && this.head?.generation === head.generation && this.writer?.generation === head.generation &&
+          !this.pending && this.canStage(head.generation)) {
         this.reconnectRetries = 0;
         this.status("Synced");
       }
@@ -313,6 +370,7 @@ export class CommandClient {
   private prepareWriter(base: Fence): Promise<string> {
     if (this.writer?.generation === base.generation) return Promise.resolve(this.writer.id);
     if (this.registration?.generation === base.generation) return this.registration.work;
+    const socket = this.socket;
     const work = (async () => {
       let current = base;
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -321,7 +379,9 @@ export class CommandClient {
         }
         try {
           const { writerId, actor } = await this.request<{ writerId: string; actor: number }>("/writers", { clientId: this.options.clientId, base: fence(current) });
-          if (this.head?.generation === base.generation) this.writer = { id: writerId, actor, generation: base.generation };
+          if (this.socket === socket && !this.closing && this.head?.generation === base.generation) {
+            this.writer = { id: writerId, actor, generation: base.generation };
+          }
           return writerId;
         } catch (error) {
           if (!(error instanceof ReplyError) || error.code !== "stale-revision") throw error;
@@ -440,6 +500,7 @@ export class CommandClient {
 
   private reject(message: string, code: string) {
     this.stopReceiptWatchdog();
+    if (code === "history-empty") this.invalidateHistory();
     if (this.pending && this.options.rejected) {
       const { id } = this.pending;
       this.pending = null;
@@ -480,6 +541,7 @@ export class CommandClient {
     const socket = this.socket;
     this.socket = undefined;
     this.ready = false;
+    this.invalidateHistory();
     socket?.close();
     clearTimeout(this.reconnect);
     this.stopReceiptWatchdog();

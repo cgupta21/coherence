@@ -81,7 +81,8 @@ export function AnchoredRichEditor(props: Props) {
     {dialog}
     <RichSurface editor={editor} stats={stats} canEdit={state.canEdit} uploadAvailable={state.connected}
       isLight={isLight} docId={docId} toast={toast} uploadRef={uploadRef}
-      history={redo => session.current?.history(redo)} surface={<div ref={root} data-editor-format="anchored-slices/1" />}>
+      history={{ undo: state.canUndo, redo: state.canRedo, run: redo => session.current?.history(redo) }}
+      surface={<div ref={root} data-editor-format="anchored-slices/1" />}>
       {children}
       {(warning || state.nearCheckpointLimit || state.recovery || state.downloadable || legacy || !editor) && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px]">

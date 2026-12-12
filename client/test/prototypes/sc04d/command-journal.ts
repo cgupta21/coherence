@@ -11,6 +11,28 @@ type DirectCommand = { kind: "steps" | "intent"; steps: unknown[] } | { kind: "u
 export type Command = DirectCommand | OfflineCommand;
 type Action = DirectCommand | OfflineAction | { kind: "resolved"; intent: ResolvedIntent };
 export type JournalEntry = { actor: number; revision: number; action: Action };
+class EmptyCommandHistoryError extends Error {}
+
+/** Replay stack depth for one writer's ordered journal. Admission still checks the effect on peer edits. */
+export function commandHistoryEligibility(actions: string[]) {
+  let undo = 0;
+  let redo = 0;
+  for (const kind of actions) {
+    if (kind === "undo") {
+      if (undo === 0) throw new Error("Invalid accepted undo history");
+      undo--;
+      redo++;
+    } else if (kind === "redo") {
+      if (redo === 0) throw new Error("Invalid accepted redo history");
+      redo--;
+      undo++;
+    } else {
+      undo++;
+      redo = 0;
+    }
+  }
+  return { undo: undo > 0, redo: redo > 0 };
+}
 type Writer = { model: AnchoredSlices; undo: number[]; redo: number[] };
 type Replay = {
   doc: Y.Doc;
@@ -214,7 +236,7 @@ export function admitAnchoredCommand(input: {
       const undo = entry.action.kind === "undo";
       const stack = undo ? writer.undo : writer.redo;
       const change = stack.at(-1);
-      if (change === undefined) throw new Error("No eligible command in this generation");
+      if (change === undefined) throw new EmptyCommandHistoryError("No eligible command in this generation");
       changeHistory(writer, undo);
       stack.pop();
       (undo ? writer.redo : writer.undo).push(change);
@@ -324,7 +346,8 @@ export function admitAnchoredCommand(input: {
       }
       catch (error) {
         return { rejection: error instanceof Error ? error.message : String(error),
-          conflict: input.next.action.kind === "offline" ? offlineAuthored : Boolean(input.author), offlineAuthored } as const;
+          conflict: input.next.action.kind === "offline" ? offlineAuthored : Boolean(input.author), offlineAuthored,
+          historyEmpty: error instanceof EmptyCommandHistoryError } as const;
       }
       const lines: string[] = [];
       model.document.descendants(node => {

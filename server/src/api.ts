@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
   acknowledgeCommandWriter, AUTHORITY_REQUEST_BYTES, captureCommandSnapshot, commandCheckpoint, commandHistory, commandSocketAccess,
+  commandWriterHistory,
   CommandAuthorityError, historySnapshot, migrateLegacyDocument, originalLegacyCheckpoint, permanentlyDeleteDocument,
   readCommandArchive, registerCommandWriter, restoreCommandArchive, restoreCommandSnapshot, restoreTrashedDocument, updateCommandMetadata,
   sealCommandGeneration, submitCommand, trashCommandDocument, writeCommandMedia,
@@ -963,6 +964,8 @@ route("PATCH", "/api/docs/:id/authority/metadata", true,
   ({ params, session, body }) => updateCommandMetadata(params[0], session!, body), commandRoute);
 route("POST", "/api/docs/:id/authority/writers", true,
   ({ params, session, body }) => registerCommandWriter(params[0], session!, body), commandRoute);
+route("GET", "/api/docs/:id/authority/writers/:writerId/history", true,
+  ({ params, session }) => commandWriterHistory(params[0], session!, params[1]), commandRoute);
 route("POST", "/api/docs/:id/authority/commands", true,
   async ({ params, session, body }) => (await submitCommand(params[0], session!, body)).reply, commandRoute);
 route("POST", "/api/docs/:id/authority/acknowledge", true,

@@ -69,5 +69,7 @@ export class OfflineBranch {
     return { kind: "offline-resolved", ordinal, edit: edit.kind, target };
   }
 
+  historyEligibility() { return { undo: this.undo.length > 0, redo: this.redo.length > 0 }; }
+
   destroy() { this.model.destroy(); this.doc.destroy(); }
 }

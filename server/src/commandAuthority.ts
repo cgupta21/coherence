@@ -25,10 +25,11 @@ type VerifiedHead = { head: Head; update: Uint8Array; encoded?: string; journal?
 type Writer = { user_id: string; token_version: number; binding: string; generation: string; actor: number;
   acknowledged_revision: number | null; acknowledged_digest: string | null };
 type SealReason = "capacity" | "owner" | "restore" | "trash";
-type Result = { rejection: string; conflict?: boolean; offlineAuthored?: boolean } | {
+type Result = { rejection: string; conflict?: boolean; offlineAuthored?: boolean; historyEmpty?: boolean } | {
   update: Uint8Array; delta: Uint8Array; journal: unknown; replayMs: number; text: string; wordCount: number; references: string[];
 };
-type Compiler = { validateAnchoredCheckpoint(update: Uint8Array): boolean; admitAnchoredCommand(input: {
+type Compiler = { validateAnchoredCheckpoint(update: Uint8Array): boolean;
+  commandHistoryEligibility(actions: string[]): { undo: boolean; redo: boolean }; admitAnchoredCommand(input: {
   generation: string; base: Uint8Array; entries: Entry[]; headDigest: string; next: Entry;
   author?: { revision: number; digest: string };
   offlineHistory?: OfflineCommand[];
@@ -488,13 +489,14 @@ const writeSlots = new WorkSlots(4, 96);
 const registrations = new Map<string, number>();
 let registering = 0;
 
-async function commandView(docId: string, session: IssuedSession, checkpoint: boolean) {
+async function commandView(docId: string, session: IssuedSession, checkpoint: boolean, writerId?: string) {
   if (!experimentalAuthorityEnabled) fail(404, "authority-disabled", "Not found");
   return controlSlots.run(async () => {
     requireFresh(session);
     const cached = checkpoint ? verifiedHeads.get(docId) : undefined;
     const row = await db.get<CheckedState & { category: string; content_format: string; token_version: number;
-      role: Role | null; name: string; avatar: string | null; title: string; tags: string }>(`/* scoped_command_view */
+      role: Role | null; name: string; avatar: string | null; title: string; tags: string;
+      writer_generation?: string; history_actions?: string[] }>(`/* scoped_command_view */
       WITH scoped AS (
         SELECT u.token_version, u.name, u.avatar,
           CASE WHEN d.owner_id = u.id THEN 'owner' ELSE c.role END AS role,
@@ -505,11 +507,23 @@ async function commandView(docId: string, session: IssuedSession, checkpoint: bo
       )
       SELECT scoped.*, h.generation, h.revision, h.digest
         ${checkpoint ? `, d.title, d.tags, h.base_digest, ${checkedStateColumns("$4", "$5")}` : ""}
+        ${writerId ? `, w.generation AS writer_generation,
+          CASE WHEN w.generation = h.generation AND w.acknowledged_revision IS NULL AND h.revision < ${COMMANDS_PER_GENERATION}
+            THEN ARRAY(SELECT CASE WHEN e.action::jsonb->>'kind' = 'offline-resolved'
+                THEN e.action::jsonb->>'edit' ELSE e.action::jsonb->>'kind' END
+              FROM document_command_entries e
+              WHERE e.doc_id = h.doc_id AND e.generation = h.generation AND e.actor = w.actor
+              ORDER BY e.revision)
+            ELSE ARRAY[]::text[] END AS history_actions` : ""}
       FROM scoped
       LEFT JOIN documents d ON d.id = scoped.doc_id AND scoped.token_version = $3 AND scoped.role IS NOT NULL
         AND scoped.content_format = '${COMMAND_DOCUMENT_FORMAT}' AND scoped.category IN ('doc', 'note')
-      LEFT JOIN document_command_heads h ON h.doc_id = d.id`,
-    [docId, session.userId, session.tokenVersion, ...(checkpoint ? [cached?.head.digest ?? null, cached?.head.base_digest ?? null] : [])]);
+      LEFT JOIN document_command_heads h ON h.doc_id = d.id
+      ${writerId ? `LEFT JOIN document_command_writers w ON w.doc_id = d.id AND w.id = $4
+        AND w.user_id = $2 AND w.token_version = $3 AND w.binding = $5` : ""}`,
+    [docId, session.userId, session.tokenVersion,
+      ...(checkpoint ? [cached?.head.digest ?? null, cached?.head.base_digest ?? null] :
+        writerId ? [writerId, session.credentialBinding] : [])]);
     if (!row || row.token_version !== session.tokenVersion) fail(401, "session-ended", "Please sign in again");
     if (!row.role) fail(404, "document-not-found", "Document not found");
     requireCommandFormat(row);
@@ -557,6 +571,17 @@ export async function updateCommandMetadata(docId: string, session: IssuedSessio
 export async function commandSocketAccess(docId: string, session: IssuedSession) {
   const { row, role } = await commandView(docId, session, false);
   return { role, ...fence(row), name: row.name, avatar: row.avatar };
+}
+
+export async function commandWriterHistory(docId: string, session: IssuedSession, writerId: string) {
+  const { row, role } = await commandView(docId, session, false, id(writerId));
+  if (role === "viewer") fail(403, "read-only", "This document is read-only");
+  if (!row.writer_generation) fail(403, "writer-not-registered", "Register a writer for this document and session");
+  const actions = row.history_actions!;
+  const history = actions.length ? (await compiler()).commandHistoryEligibility(actions) :
+    { undo: false, redo: false };
+  requireFresh(session);
+  return { base: fence(row), writerId, ...history };
 }
 
 export async function openCommandPresence(update: Uint8Array) {
@@ -913,6 +938,7 @@ async function stageCommand(query: Query, docId: string, state: AdmissionState, 
   const compileMs = performance.now() - compileStarted;
   if ("rejection" in result) {
     if (result.offlineAuthored) return rejectOffline(result.rejection.slice(0, 512));
+    if (result.historyEmpty) fail(result.conflict ? 409 : 400, "history-empty", result.rejection);
     fail(result.conflict ? 409 : 400, result.conflict ? "intent-conflict" : "invalid-command", result.rejection);
   }
   if (result.update.length > CHECKPOINT_BYTES) fail(413, "history-limit", "The retained checkpoint exceeds the size limit of 1 MiB. Download your pending draft before continuing in a new document.");

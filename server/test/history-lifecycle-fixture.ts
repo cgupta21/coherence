@@ -182,7 +182,7 @@ async function exercise(): Promise<State> {
       expect(duplicate.reply.duplicate && duplicate.reply.receipt.digest === old.digest, "Boundary retry was not idempotent");
       await rejects(() => submitCommand(doc, owner, command(oldWriter, "stale-undo", old, { kind: "undo" })), "generation-mismatch");
       writer = (await register(owner, base, "sustained")).writerId;
-      await rejects(() => submitCommand(doc, owner, command(writer, "fresh-undo", base, { kind: "undo" })), "invalid-command");
+      await rejects(() => submitCommand(doc, owner, command(writer, "fresh-undo", base, { kind: "undo" })), "history-empty");
       snapshots.push(await sizes());
     }
   }
