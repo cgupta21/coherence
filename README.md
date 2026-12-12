@@ -37,7 +37,8 @@ All five document kinds are accessible from **Sidebar → New** and support live
 
 ### Collaboration, Chat, and Timeline
 
-- **Per-Document Chat**: The Chat tab uses an authenticated real-time relay. Temporary history is scoped to the account and document in browser session storage. It survives refresh and document switching in the same session, clears on sign-out or account change, and starts empty in a fresh session. Historical database records are retained separately.
+- **Live Role Management**: The owner can change an existing collaborator between Editor and Viewer directly in Share, without requiring the collaborator to sign out or manually refresh. Downgrading removes write access while retaining accepted document content.
+- **Per-Document Chat**: The Chat tab uses an authenticated Server-Sent Events (SSE) relay with account/document-scoped `sessionStorage`. New chat messages are not persisted to PostgreSQL. Send, retry, edit, delete, mentions and unread indicators remain available. History survives refresh and document switching in the same session, clears on sign-out or account change, and starts empty in a fresh independent session. Historical database records are retained separately. The relay holds up to 10,000 messages for six hours in server memory; restart clears relay replay and edit/delete targets, while cached browser history remains. Browser tab restoration, duplication and storage restrictions can affect session history; browser closure is not an absolute erasure guarantee.
 - **Sync Timeline**: Tracks document activity with cursor pagination (`GET /api/docs/:id/activity`) and calendar-day retention (all current India-calendar-day entries plus the 3 most recent prior-day entries).
 - **Presence**: Distinguishes active document editing (live Awareness cursors, away detection on tab hide or 60 s idle) from workspace-level online leases (`POST /api/presence`).
 
@@ -236,6 +237,344 @@ npm run test:mentions                 # Chat @mention suggestions & sending
 npm run test:timeline                 # Activity pagination & India-calendar-day retention
 npm run test:browser                  # Multi-context Playwright collaboration suite
 ```
+
+### Manual acceptance testing
+
+The checklist below contains **150 core manual cases and 16 extended cases**. These are planned checks with expected results, not a claim that all cases have passed on the hosted deployment. Automated checks and manual acceptance results are separate evidence.
+
+**Setup:** Open the [live demo](https://coherence-dev.vercel.app) in a normal browser window (Account A, owner) and an independent Incognito window or browser profile (Account B, collaborator). Use a third disposable, uninvited account (C) for access checks. Create fresh test documents and use synthetic data. Do not modify recovery fixtures, delete real accounts, restart production services or clear browser storage containing unsynchronized drafts. Wait for **Synced** before checking durable persistence.
+
+Record each case ID, editor type, browser, deployment commit, actual result and PASS / FAIL / BLOCKED / NOT RUN. Repeat applicable sharing, collaboration, history and offline checks across all five editors. For offline testing, use Chrome DevTools → Network → Offline, then restore No throttling. A restored or duplicated tab is not a fresh independent chat session.
+
+| Coverage | Core cases |
+| --- | ---: |
+| Landing page and navigation | 8 |
+| Authentication | 16 |
+| Dashboard and file management | 15 |
+| Document editor | 18 |
+| Quick Note | 7 |
+| Code Workspace | 15 |
+| Presentation | 14 |
+| Spreadsheet | 16 |
+| Real-time collaboration | 14 |
+| Sharing and permissions | 9 |
+| Temporary session chat | 11 |
+| Offline editing and recovery | 7 |
+| **Total** | **150** |
+
+<details>
+<summary><strong>Landing page and navigation — TC001–TC008</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC001 | Open the homepage | Page loads without application errors |
+| TC002 | Check branding, logos and images | Assets display correctly |
+| TC003 | Click Get Started | Authentication or workspace opens as appropriate |
+| TC004 | Click Login | Login page opens |
+| TC005 | Click Sign Up | Registration page opens |
+| TC006 | Toggle light/dark theme | Interface updates consistently |
+| TC007 | Open Privacy Policy and Terms | Both pages load |
+| TC008 | Open homepage on a mobile viewport | Layout remains usable without unintended horizontal scrolling |
+
+</details>
+
+<details>
+<summary><strong>Authentication — TC009–TC024</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC009 | Register with valid unused email and password | Account created |
+| TC010 | Register with an existing email | Duplicate account rejected |
+| TC011 | Enter an invalid email | Validation error |
+| TC012 | Enter a password that violates the form requirements | Validation error |
+| TC013 | Sign in with correct email/password | Workspace opens |
+| TC014 | Sign in with incorrect password | Sign-in rejected |
+| TC015 | Sign in with unregistered email | Safe authentication error |
+| TC016 | Sign in with Google | Successful OAuth authentication |
+| TC017 | Sign in with GitHub | Successful OAuth authentication |
+| TC018 | Cancel Google/GitHub authorization | Recoverable return to authentication flow |
+| TC019 | Sign in again with same OAuth account | Existing account opens without duplication |
+| TC020 | Refresh while signed in | Valid session remains authenticated |
+| TC021 | Close and reopen browser | Authentication follows configured session lifetime |
+| TC022 | Sign out | Authenticated workspace closes |
+| TC023 | Press Back after sign-out | Private workspace is not exposed |
+| TC024 | Open /app in a fresh signed-out context | Authentication required |
+
+</details>
+
+<details>
+<summary><strong>Dashboard and file management — TC025–TC039</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC025 | Create a Document | Correct editor opens |
+| TC026 | Create a Quick Note | Correct editor opens |
+| TC027 | Create a Code Workspace | Correct editor opens |
+| TC028 | Create a Presentation | Correct editor opens |
+| TC029 | Create a Spreadsheet | Correct editor opens |
+| TC030 | Rename a test document | Name saved |
+| TC031 | Search for a document name | Matching documents displayed |
+| TC032 | Add document to favourites | Appears in favourites |
+| TC033 | Remove favourite | Removed from favourites |
+| TC034 | Create a workspace folder | Folder appears |
+| TC035 | Move test document into workspace | Correct location retained |
+| TC036 | Trash a disposable document | Document appears in Trash |
+| TC037 | Restore the disposable document | Content and metadata restored |
+| TC038 | Refresh dashboard | Document list and metadata retained |
+| TC039 | Switch repeatedly between test documents | No content mixing or unintended changes |
+
+</details>
+
+<details>
+<summary><strong>Document editor — TC040–TC057</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC040 | Type a paragraph | Text appears and persists after Synced |
+| TC041 | Apply bold, italic and underline | Formatting applied and retained |
+| TC042 | Change heading levels | Heading formatting displayed |
+| TC043 | Create numbered and bulleted lists | Lists rendered correctly |
+| TC044 | Create task list and check items | Completion state retained |
+| TC045 | Change font size and alignment | Formatting applied |
+| TC046 | Insert blockquote | Quote formatting applied |
+| TC047 | Insert a small image | Image displayed and retained |
+| TC048 | Insert supported video/audio | Media plays |
+| TC049 | Attach a small file | Authorized user can access attachment |
+| TC050 | Paste formatted text | Supported formatting retained |
+| TC051 | Undo by toolbar and keyboard | Previous eligible edit reverted |
+| TC052 | Redo by toolbar and keyboard | Eligible edit restored |
+| TC053 | Split and join paragraphs | No unexpected loss or duplication |
+| TC054 | Export Markdown and TXT | Readable expected content downloaded |
+| TC055 | Export DOCX | Compatible viewer opens expected content |
+| TC056 | Export PDF | Readable expected content and layout |
+| TC057 | Toggle Focus mode | Layout updates and returns correctly |
+
+</details>
+
+<details>
+<summary><strong>Quick Note — TC058–TC064</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC058 | Write several lines | Notes persist |
+| TC059 | Apply rich-text formatting | Formatting retained |
+| TC060 | Create checklist | Checked states retained |
+| TC061 | Insert supported media | Media displays correctly |
+| TC062 | Undo and redo edits | Eligible history works correctly |
+| TC063 | Refresh after Synced | Notes remain |
+| TC064 | Export Markdown, TXT, DOCX and PDF | Expected content available in downloaded files |
+
+</details>
+
+<details>
+<summary><strong>Code Workspace — TC065–TC079</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC065 | Create a code file | File appears in explorer |
+| TC066 | Create folder and multiple files | Hierarchy retained |
+| TC067 | Write HTML, CSS and JavaScript | Syntax highlighting works |
+| TC068 | Write Python | Highlighting and auto-indent work |
+| TC069 | Switch between file tabs | Correct file contents displayed |
+| TC070 | Rename file | Contents retained |
+| TC071 | Change filename extension | Supported language highlighting updates |
+| TC072 | Move file into another folder | File contents retained |
+| TC073 | Delete disposable file | File disappears from explorer/export |
+| TC074 | Upload individual supported files | Files imported |
+| TC075 | Upload small project folder | Supported files and hierarchy imported |
+| TC076 | Open SVG and supported media/PDF previews | Preview displays |
+| TC077 | Undo and redo code changes | Eligible edits reverted/restored |
+| TC078 | Export ZIP | Archive contains expected files and paths |
+| TC079 | Refresh after Synced | Code and file structure retained |
+
+</details>
+
+<details>
+<summary><strong>Presentation — TC080–TC093</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC080 | Add slides | New slides created |
+| TC081 | Delete a disposable slide | Correct slide removed |
+| TC082 | Reorder slides | Slide order retained |
+| TC083 | Insert text box | Text editable |
+| TC084 | Change text size and colour | Formatting applied |
+| TC085 | Insert shapes | Shapes displayed |
+| TC086 | Insert images, GIF and SVG | Supported assets displayed |
+| TC087 | Move and resize elements | Geometry retained |
+| TC088 | Change element layering | Stacking order updates |
+| TC089 | Insert video/audio | Supported media plays in editor |
+| TC090 | Enter Present mode | Slides display correctly |
+| TC091 | Import a simple PPTX | Supported slides and elements imported |
+| TC092 | Export PPTX | Opens with supported slide content |
+| TC093 | Export PDF | Slides appear in correct order |
+
+</details>
+
+<details>
+<summary><strong>Spreadsheet — TC094–TC109</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC094 | Enter text and numbers | Values retained |
+| TC095 | Edit populated cell | Updated value displayed |
+| TC096 | Copy and paste cell ranges | Correct values copied |
+| TC097 | Apply cell and number formatting | Formatting applied |
+| TC098 | Resize columns and change font size | Layout adjusts |
+| TC099 | Insert/delete rows and columns | Data shifts correctly |
+| TC100 | Create and rename worksheets | Names retained |
+| TC101 | Switch worksheets | Correct sheet contents displayed |
+| TC102 | Sort numeric values | Correct order |
+| TC103 | Use fill functionality | Values or relative formulas filled correctly |
+| TC104 | Enter formulas from the examples below | Expected calculated outputs |
+| TC105 | Change input cell used in formula | Dependent result recalculates |
+| TC106 | Import valid XLSX | Supported data and formulas imported |
+| TC107 | Import corrupted XLSX | Error reported without losing existing sheet |
+| TC108 | Export XLSX and CSV | Expected values available |
+| TC109 | Refresh after Synced | Data and formulas retained |
+
+</details>
+
+<details>
+<summary><strong>Real-time collaboration — TC110–TC123</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC110 | Owner invites B as Editor | Shared document accessible to B |
+| TC111 | A types in shared document | B receives live edits |
+| TC112 | B types in shared document | A receives live edits |
+| TC113 | A and B type on same line | Both contributions retained |
+| TC114 | A formats text while B types | Content and supported formatting converge |
+| TC115 | Move cursors/select text | Supported peer indicators update |
+| TC116 | Leave visible editor idle for 60 seconds | Presence becomes Away |
+| TC117 | Return to editing | Active presence restored |
+| TC118 | Open same document in two tabs | Tabs synchronize |
+| TC119 | Switch to different document | No cross-document edits |
+| TC120 | A undoes own eligible edit after B types | Unrelated B contribution remains |
+| TC121 | A renames code file while B types inside it | Check that both changes survive; record any loss as a known-risk regression |
+| TC122 | A and B edit different presentation slides | Both changes retained |
+| TC123 | A and B edit different spreadsheet cells | Both values retained |
+
+</details>
+
+<details>
+<summary><strong>Sharing and permissions — TC124–TC132</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC124 | Invite B as Viewer | B can open and read document |
+| TC125 | Viewer attempts to type | Document cannot be changed |
+| TC126 | Owner changes Viewer to Editor | Editing enabled without manual reload |
+| TC127 | Owner changes Editor to Viewer while B is editing | Further document editing disabled without manual reload; accepted content retained |
+| TC128 | Viewer attempts Undo/Redo | Document cannot be modified |
+| TC129 | Collaborator attempts to change own role | Not permitted |
+| TC130 | Owner removes B from document | Access revoked |
+| TC131 | Removed collaborator refreshes | Access denied |
+| TC132 | Uninvited C opens private document URL | Access denied |
+
+</details>
+
+<details>
+<summary><strong>Temporary session chat — TC133–TC143</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC133 | A sends a message to B | Live delivery |
+| TC134 | B replies | A receives reply |
+| TC135 | Send @mention | Mention works |
+| TC136 | Edit/delete own test message | Change reflected for relevant participants |
+| TC137 | Receive message with chat panel closed | Unread indicator appears |
+| TC138 | Refresh page with chat history | History retained in same browser session |
+| TC139 | Switch documents and return | History remains scoped to correct document |
+| TC140 | Disconnect then reconnect in same session | Cached history remains; eligible missed messages replay within relay limits |
+| TC141 | Sign out and sign in again | Previous chat history cleared |
+| TC142 | Close browser and start fresh without restoring tabs | Chat starts empty |
+| TC143 | Open same document in fresh independent browser context | Old session history not replayed |
+
+</details>
+
+<details>
+<summary><strong>Offline editing and recovery — TC144–TC150</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC144 | Disable network while editor is open | Offline or reconnecting status displayed |
+| TC145 | Type in existing cached document offline | Local draft retained |
+| TC146 | Refresh previously loaded document offline | Cached shell and available account draft recover |
+| TC147 | Restore connectivity | Authorized pending edits synchronize |
+| TC148 | A edits offline while B edits online | Accepted contributions merge |
+| TC149 | Close and reopen after Synced | Durably saved content remains |
+| TC150 | Revoke B access while B is offline, then reconnect B | Unauthorized pending writes are not accepted as saved |
+
+</details>
+
+<details>
+<summary><strong>Extended verification — TC151–TC166</strong></summary>
+
+| ID | Manual action | Expected result |
+| --- | --- | --- |
+| TC151 | Save snapshot, edit, then restore snapshot | Selected version restored in disposable document |
+| TC152 | Refresh after snapshot restoration | Restored content retained |
+| TC153 | Rename/edit/share document | Supported timeline events displayed |
+| TC154 | Load older timeline entries | Pagination and documented retention respected |
+| TC155 | Update supported profile fields | Changes retained |
+| TC156 | Change avatar | Correct avatar displayed |
+| TC157 | Change theme and refresh | Preference retained |
+| TC158 | Sign out of A and sign in as B | A's private drafts and documents not exposed |
+| TC159 | Open private attachment URL as uninvited C | Access denied |
+| TC160 | Sign in, create and edit document on mobile | Touch interaction usable |
+| TC161 | Open sharing and chat dialogs on mobile | Controls accessible |
+| TC162 | Navigate via Tab and Enter | Core keyboard controls accessible |
+| TC163 | Zoom browser to 200% | Core controls remain usable |
+| TC164 | Open in Edge and Firefox | Core workflows function |
+| TC165 | Enter incorrect deletion confirmation with disposable account | Deletion rejected |
+| TC166 | Type DELETE with disposable account owning only disposable documents | Account and owned documents removed; sign-in state cleared |
+
+</details>
+
+**Warning:** Account deletion is destructive. Run TC165–TC166 only with a purpose-built disposable account and disposable owned documents. Previously downloaded copies and retained backups are outside live database deletion.
+
+#### Spreadsheet formula examples (TC104–TC105)
+
+The implementation is in [formula.ts](client/src/lib/sheet/formula.ts); the automated reference cases are in [formula.e2e.ts](client/test/formula.e2e.ts). Paste the sample values into A1:C5 and enter each formula in a separate unused cell.
+
+| Product (A) | Price (B) | Quantity (C) |
+| --- | ---: | ---: |
+| Pen | 10 | 5 |
+| Book | 50 | 3 |
+| Bag | 500 | 2 |
+| Pencil | 5 | 10 |
+
+| Formula | Expected result |
+| --- | --- |
+| `=SUM(B2:B5)` | 565 |
+| `=AVERAGE(B2:B5)` | 141.25 |
+| `=MAX(B2:B5)` | 500 |
+| `=MIN(B2:B5)` | 5 |
+| `=COUNT(B2:B5)` | 4 |
+| `=B2*C2` | 50 |
+| `=IF(B3>20,"Yes","No")` | Yes |
+| `=SUMIF(B2:B5,">20",B2:B5)` | 550 |
+| `=VLOOKUP("Book",A2:C5,2,FALSE)` | 50 |
+| `=ROUND(AVERAGE(B2:B5),1)` | 141.3 |
+| `=SQRT(144)` | 12 |
+| `=B2/0` | #DIV/0! |
+| `=SQRT(-1)` | #NUM! |
+| `=VLOOKUP("Missing",A2:C5,2,FALSE)` | #N/A |
+| `=IFERROR(B2/0,"Invalid")` | Invalid |
+| `=UPPER("coherence")` | COHERENCE |
+
+Also verify relative/absolute references when copying or filling cells, circular references (expected `#CIRC!`), and cross-sheet references. Change B2 from 10 to 20: SUM becomes 575 and B2*C2 becomes 100. Restore B2 to 10 afterward. The formula engine has a bounded supported function set; this is not a claim of full Excel compatibility.
+
+#### Verification scope and source references
+
+- [Automated testing guide](docs/testing.md): test commands, isolated test databases, test harnesses and historical evidence.
+- [Collaboration and offline behaviour](docs/collaboration.md): synchronization, presence, permissions, durability, anchored document history and recovery.
+- [Authentication](docs/authentication.md) and [security](docs/security.md): session and authorization boundaries.
+- [Role-switch browser tests](client/test/collaborator-roles-browser.ts) and [server sharing tests](server/test/document-sharing.test.ts).
+- [Temporary chat browser tests](client/test/temporary-chat-browser.ts), [session storage tests](client/test/session-chat.test.ts) and [server relay tests](server/test/temporary-chat.test.ts).
+
+Manual browser checks cannot prove that messages are not written to PostgreSQL, that every authorization boundary is enforced at protocol level, or that database transactions and hosted capacity meet production requirements. Those require targeted backend, storage or load verification. Record known limitations instead of marking unsupported behaviour as a pass. Do not sum historical automated assertion counts as unique current test cases.
 
 ---
 
