@@ -2,6 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { handleApi } from "../src/api";
 import { createToken } from "../src/auth";
 import { db, now, uid } from "../src/db";
+import { getRoom, onClose, onMessage, onOpen } from "../src/sync";
+import * as Y from "yjs";
+import * as encoding from "lib0/encoding";
+import * as decoding from "lib0/decoding";
+import * as protocol from "y-protocols/sync";
 
 interface DocumentInfo { id: string; role: string; collaboratorCount: number }
 async function user() {
@@ -20,6 +25,70 @@ async function request<T = { ok: boolean }>(path: string, token: string, method 
 }
 
 describe("Document sharing metadata", () => {
+  for (const category of ["doc", "note", "sheet", "slides", "code"]) {
+    test(`${category}: only the owner can change roles and active sockets enforce both transitions`, async () => {
+      const owner = await user(), member = await user(), stranger = await user();
+      const created = await request<{ doc: DocumentInfo }>("/api/docs", owner.token, "POST", { category });
+      expect(created.status).toBe(200);
+      const id = created.data.doc.id;
+      const path = `/api/docs/${id}/collaborators`;
+      const setRole = (role: string, token = owner.token, email = member.email) =>
+        request(path, token, "POST", { email, role });
+      expect((await setRole("editor")).status).toBe(200);
+      const sent: Uint8Array[] = [];
+      const closed: number[] = [];
+      const socket = {
+        data: { docId: id, userId: member.id, userName: "Member", role: "editor",
+          tokenVersion: 0, expiresAt: Date.now() + 60_000, controlled: new Set<number>() },
+        sendBinary(message: Uint8Array) { sent.push(message); return message.length; },
+        close(code: number) { closed.push(code); },
+        getBufferedAmount() { return 0; },
+      } as unknown as Parameters<typeof onOpen>[0];
+      const latestRole = () => sent.flatMap(message => {
+        const decoder = decoding.createDecoder(message);
+        return decoding.readVarUint(decoder) === 5 ? [decoding.readVarString(decoder)] : [];
+      }).at(-1);
+      const write = (text: string) => {
+        const replica = new Y.Doc();
+        Y.applyUpdate(replica, Y.encodeStateAsUpdate(room.doc));
+        replica.getMap("meta").set("title", text);
+        const frame = encoding.createEncoder();
+        encoding.writeVarUint(frame, 0);
+        protocol.writeUpdate(frame, Y.encodeStateAsUpdate(replica, Y.encodeStateVector(room.doc)));
+        onMessage(socket, encoding.toUint8Array(frame));
+        replica.destroy();
+      };
+      const room = await getRoom(id);
+      try {
+        await onOpen(socket);
+        expect(latestRole()).toBe("editor");
+        expect((await setRole("viewer", member.token)).status).toBe(403);
+        expect((await setRole("viewer", stranger.token)).status).toBe(403);
+        expect((await setRole("viewer", owner.token, owner.email)).status).toBe(400);
+        expect(socket.data.role).toBe("editor");
+        write("Accepted before downgrade");
+        expect(room.doc.getMap("meta").get("title")).toBe("Accepted before downgrade");
+        expect((await setRole("viewer")).status).toBe(200);
+        expect(socket.data.role).toBe("viewer");
+        expect(latestRole()).toBe("viewer");
+        const before = Y.encodeStateAsUpdate(room.doc);
+        write("Rejected viewer edit");
+        expect(Y.encodeStateAsUpdate(room.doc)).toEqual(before);
+        expect((await setRole("editor", member.token)).status).toBe(403);
+        expect((await setRole("editor")).status).toBe(200);
+        expect(socket.data.role).toBe("editor");
+        expect(latestRole()).toBe("editor");
+        write("Accepted after upgrade");
+        expect(room.doc.getMap("meta").get("title")).toBe("Accepted after upgrade");
+        expect(closed).toEqual([]);
+        expect(await db.query("SELECT role FROM document_collaborators WHERE doc_id = $1", [id])).toEqual([{ role: "editor" }]);
+      } finally {
+        await room.persist();
+        onClose(socket);
+      }
+    });
+  }
+
   test("collaborator lists return saved avatars for the owner and offline members", async () => {
     const owner = await user();
     const editor = await user();

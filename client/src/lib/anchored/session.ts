@@ -293,6 +293,7 @@ export function startAnchoredSession(options: Callbacks) {
           status: local.hasRecovery && status !== "Access ended" ? "Recovery pending" :
             pendingCount && status === "Synced" ? "Saving" : status,
           canEdit: writable,
+          role: transport.registeredRole(),
           canUndo: history?.undo ?? false,
           canRedo: history?.redo ?? false,
           connected: confirmed && (status === "Synced" || status === "Saving"),

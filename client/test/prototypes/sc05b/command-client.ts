@@ -272,6 +272,9 @@ export class CommandClient {
   }
 
   registeredWriter() { return this.writer; }
+  registeredRole() {
+    return this.role === "owner" || this.role === "editor" || this.role === "viewer" ? this.role : undefined;
+  }
 
   historyEligibility(): HistoryEligibility | undefined {
     const { head, writer, history } = this;

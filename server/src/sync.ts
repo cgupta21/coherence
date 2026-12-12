@@ -24,6 +24,7 @@ const MSG_AWARENESS = 1;
 export const MSG_CHAT = 2;
 const MSG_ACK = 3;
 const MSG_HEARTBEAT = 4;
+const MSG_ROLE = 5;
 
 export interface ChatBroadcastEvent {
   type: "message" | "edit" | "delete";
@@ -505,7 +506,10 @@ async function sweepConnections(): Promise<number> {
           const row = byPair.get(JSON.stringify([pair.doc, pair.user]));
           if (!row?.document_id || row.deleted_at || !row.role || row.content_format !== LEGACY_DOCUMENT_FORMAT) close(c, 4403, "access revoked");
           else if (row.token_version === null || row.token_version !== c.data.tokenVersion) close(c, 4401, "session ended");
-          else if (revision === c.data.authorizationRevision) c.data.role = row.role;
+          else if (revision === c.data.authorizationRevision && c.data.role !== row.role) {
+            c.data.role = row.role;
+            sendRole(c);
+          }
         }
       } catch {
         sweepStats.failures++;
@@ -516,6 +520,13 @@ async function sweepConnections(): Promise<number> {
   return closed;
 }
 
+function sendRole(c: Conn) {
+  const enc = encoding.createEncoder();
+  encoding.writeVarUint(enc, MSG_ROLE);
+  encoding.writeVarString(enc, c.data.role);
+  safeSend(c, encoding.toUint8Array(enc));
+}
+
 /** Push a role change to live connections of a user. */
 export function updateRole(docId: string, userId: string, role: Role) {
   const room = rooms.get(docId);
@@ -523,6 +534,7 @@ export function updateRole(docId: string, userId: string, role: Role) {
     if (c.data.docId === docId && c.data.userId === userId) {
       c.data.authorizationRevision = (c.data.authorizationRevision ?? 0) + 1;
       c.data.role = role;
+      sendRole(c);
     }
   }
 }
@@ -625,6 +637,7 @@ export async function onOpen(ws: Conn) {
   room.conns.add(ws);
   ws.data.opening = false;
 
+  sendRole(ws);
   // Server -> client: sync step 1 so the client replies with what we are missing
   const enc = encoding.createEncoder();
   encoding.writeVarUint(enc, MSG_SYNC);

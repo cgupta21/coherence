@@ -43,6 +43,7 @@ export const colorFor = (id: string) => {
 };
 
 export interface CollabState {
+  role?: "owner" | "editor" | "viewer";
   docId: string | null;
   ydoc: Y.Doc | null;
   provider: SyncProvider | null;
@@ -210,6 +211,7 @@ export function useCollabDoc(opts: {
     provider: valid ? core!.provider : null,
     meta: valid ? core!.ydoc.getMap("meta") : null,
     status: valid ? snapshot.status : "offline",
+    role: valid ? snapshot.role : undefined,
     pendingLocal: valid ? snapshot.pendingLocal : false,
     peers,
     hasState: valid && hasState,

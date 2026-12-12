@@ -30,6 +30,7 @@ export const ShareDialog: React.FC<Props> = ({
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"viewer" | "editor">("editor");
   const [busy, setBusy] = useState(false);
+  const [changingRole, setChangingRole] = useState<string | null>(null);
   const isOwner = role === "owner";
 
   const load = useCallback(async () => {
@@ -73,6 +74,22 @@ export const ShareDialog: React.FC<Props> = ({
     }
   };
 
+  const changeRole = async (person: Collaborator, nextRole: "editor" | "viewer") => {
+    if (!isOwner || changingRole || person.role === nextRole) return;
+    if (!isOnline) return toast("You're offline — sharing needs a connection");
+    setChangingRole(person.userId);
+    try {
+      await api.invite(docId, person.email, nextRole);
+      setPeople(current => current.map(member => member.userId === person.userId ? { ...member, role: nextRole } : member));
+      onChanged();
+      toast(`${person.name} now has ${nextRole} access`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not change role");
+    } finally {
+      setChangingRole(null);
+    }
+  };
+
   const card = isLight ? "bg-white text-[#1E1F1D] border-[rgba(0,0,0,0.1)]" : "bg-[#171816] text-[#F1EBDD] border-[rgba(241,235,221,0.1)]";
   const field = isLight
     ? "border-[rgba(0,0,0,0.12)] bg-[#FAF8F5] text-[#1E1F1D]"
@@ -104,6 +121,7 @@ export const ShareDialog: React.FC<Props> = ({
               className={`flex-1 min-w-0 rounded-lg border px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-[#B86B3C] ${field}`}
             />
             <select
+              aria-label="Invitation role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as "viewer" | "editor")}
               className={`rounded-lg border px-2 text-[12.5px] outline-none ${field}`}
@@ -137,17 +155,29 @@ export const ShareDialog: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span
+                {isOwner && p.role !== "owner" ? (
+                  <select
+                    aria-label={`Role for ${p.email}`}
+                    value={p.role}
+                    disabled={!isOnline || changingRole !== null}
+                    onChange={e => void changeRole(p, e.target.value as "editor" | "viewer")}
+                    className={`rounded-lg border px-2 py-1 text-[12.5px] outline-none focus:ring-1 focus:ring-[#B86B3C] disabled:opacity-60 ${field}`}
+                  >
+                    <option value="editor">Editor</option>
+                    <option value="viewer">Viewer</option>
+                  </select>
+                ) : <span
                   className={`inline-flex items-center gap-1 text-[11px] font-medium ${
                     p.role === "owner" ? "text-[#B86B3C]" : muted
                   }`}
                 >
                   {p.role === "owner" && <Crown className="h-3 w-3" />}
                   {p.role.charAt(0).toUpperCase() + p.role.slice(1)}
-                </span>
+                </span>}
                 {isOwner && p.role !== "owner" && (
                   <button
                     onClick={() => remove(p.userId)}
+                    disabled={changingRole !== null}
                     className="p-1 rounded text-red-400 hover:bg-red-500/10"
                     title="Remove access"
                   >

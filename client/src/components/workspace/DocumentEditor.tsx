@@ -110,6 +110,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
   const { ydoc, provider, meta, status, hasState, localLoaded, markEditing } = collab;
   const bound = editorKind === "legacy" && !!document && collab.docId === document.id && !!ydoc && !!provider;
+  const role = (editorKind === "anchored" ? anchored.role : bound ? collab.role : undefined) ?? document?.role;
 
   // ---- title + tags live in a shared Y.Map ----
   useEffect(() => {
@@ -139,7 +140,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
   }, [meta]);
 
   const canEdit =
-    !!document && document.role !== "viewer" && bound && localLoaded && status !== "legacy-recovery" && (hasState || status === "synced");
+    !!document && role !== "viewer" && bound && localLoaded && status !== "legacy-recovery" && (hasState || status === "synced");
 
   useEffect(() => {
     setTitleText(meta && canEdit ? textField(meta, "title") : undefined);
@@ -168,7 +169,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
   const shownTitle = bound ? title : document.title;
   const shownTags = bound ? tags : document.tags;
-  const metadataEditable = editorKind === "anchored" && anchored.canEdit && anchored.connected && isOnline && document.role !== "viewer";
+  const metadataEditable = editorKind === "anchored" && anchored.canEdit && anchored.connected && isOnline && role !== "viewer";
   const canMigrate = editorKind === "legacy" && canUseAuthority(document) && document.role === "owner" &&
     document.experimentalMigration && (document.category === "doc" || document.category === "note");
 
@@ -312,7 +313,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
 
   const readOnlyReason = editorKind === "unavailable" ? "The editor for this document format is unavailable." : !bound
     ? null
-    : document.role === "viewer"
+    : role === "viewer"
     ? "View only — you can read live changes but not edit."
     : localLoaded && !hasState && status !== "synced"
     ? "This document isn't on this device yet. Connect once to download it, then it works offline."
@@ -669,7 +670,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       {shareOpen && (
         <ShareDialog
           docId={document.id}
-          role={document.role}
+          role={role ?? document.role}
           currentUserId={currentUserId}
           isLight={isLight}
           isOnline={isOnline}
@@ -681,7 +682,7 @@ export const DocumentEditor: React.FC<DocumentEditorProps> = ({
       {historyOpen && (
         <HistoryDialog
           docId={document.id}
-          role={document.role}
+          role={role ?? document.role}
           isLight={isLight}
           isOnline={isOnline}
           anchored={editorKind === "anchored" ? anchored : undefined}

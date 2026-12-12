@@ -2,6 +2,7 @@ import type { Fence, Status } from "../../../test/prototypes/sc05b/command-clien
 import type { Peer } from "@/lib/sync/useCollabDoc";
 
 export type AnchoredState = {
+  role?: "owner" | "editor" | "viewer";
   status: Status | "Already open";
   canEdit: boolean;
   canUndo: boolean;

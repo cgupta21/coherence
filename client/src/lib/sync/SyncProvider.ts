@@ -12,6 +12,7 @@ const MSG_AWARENESS = 1;
 const MSG_CHAT = 2;
 const MSG_ACK = 3;
 const MSG_HEARTBEAT = 4;
+const MSG_ROLE = 5;
 
 export interface ChatMessage {
   id: string;
@@ -48,6 +49,7 @@ export class AuthenticationRequired extends Error {}
 export class CollaborationAccessDenied extends Error {}
 
 export interface SyncSnapshot {
+  readonly role?: "owner" | "editor" | "viewer";
   readonly status: SyncStatus;
   readonly pendingLocal: boolean;
   readonly awarenessStates: ReadonlyArray<readonly [number, Record<string, unknown>]>;
@@ -74,6 +76,7 @@ export class SyncProvider {
   status: SyncStatus = "offline";
   /** True when local edits exist that the server has not been reconciled with yet. */
   pendingLocal = false;
+  private role?: "owner" | "editor" | "viewer";
   private ws: WebSocket | null = null;
   private opening = false;
   private generation = 0;
@@ -228,6 +231,7 @@ export class SyncProvider {
     return {
       status: this.status,
       pendingLocal: this.pendingLocal,
+      role: this.role,
       awarenessStates: Array.from(this.awareness.getStates().entries()),
     };
   }
@@ -460,6 +464,11 @@ export class SyncProvider {
             this.refreshStatus();
             this.emit();
           } else this.requestAck();
+        } else if (type === MSG_ROLE) {
+          const role = decoding.readVarString(decoder);
+          if (role !== "owner" && role !== "editor" && role !== "viewer") throw new Error("Invalid document role");
+          this.role = role;
+          this.emit();
         } else if (type === MSG_AWARENESS) {
           awarenessProtocol.applyAwarenessUpdate(this.awareness, decoding.readVarUint8Array(decoder), this);
         } else if (type === MSG_CHAT) {

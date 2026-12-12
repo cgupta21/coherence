@@ -85,7 +85,7 @@ export async function invite(page: Page, email: string, role: "editor" | "viewer
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Share document" });
   await dialog.getByPlaceholder("teammate@email.com").fill(email);
-  await dialog.getByRole("combobox").selectOption(role);
+  await dialog.getByRole("combobox", { name: "Invitation role", exact: true }).selectOption(role);
   await dialog.getByRole("button", { name: "Invite" }).click();
   await expect(dialog.getByText(email, { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
