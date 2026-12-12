@@ -4,14 +4,12 @@
 
 # Coherence
 
-Coherence is a real-time and offline-first collaborative workspace for rich documents, quick notes, code workspaces, presentations, and spreadsheets, paired with persistent per-document chat.
+Coherence is a real-time and offline-first collaborative workspace for rich documents, quick notes, code workspaces, presentations, and spreadsheets, paired with temporary per-document chat.
 
 - **Live Demo**: https://coherence-dev.vercel.app
-- **Current Release**: `v0.2.1` (controlled pre-release; see [Development History](docs/development-history.md), [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md), and [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md))
-- **Prepared candidate** `v0.3.0` for isolated preview qualification. [SC-07A candidate manifest](docs/sc07a-hosted-preview-preparation.md#release-candidate-manifest)
 
 <p align="center">
-  <img src="docs/audit/screenshots/landing-1536.png" alt="Coherence landing page" width="760" />
+  <img src="docs/images/landing-1536.png" alt="Coherence landing page" width="760" />
 </p>
 
 ---
@@ -39,17 +37,17 @@ All five document kinds are accessible from **Sidebar → New** and support live
 
 ### Collaboration, Chat, and Timeline
 
-- **Per-Document Chat**: Available across all five document kinds in the right panel **Chat** tab. Stored in PostgreSQL (`chat_messages`, `chat_reads`) independently of Yjs snapshots, with `@mentions`, typing indicators, unread counts, message editing/soft deletion, and an offline retry queue.
+- **Per-Document Chat**: The Chat tab uses an authenticated real-time relay. Temporary history is scoped to the account and document in browser session storage. It survives refresh and document switching in the same session, clears on sign-out or account change, and starts empty in a fresh session. Historical database records are retained separately.
 - **Sync Timeline**: Tracks document activity with cursor pagination (`GET /api/docs/:id/activity`) and calendar-day retention (all current India-calendar-day entries plus the 3 most recent prior-day entries).
 - **Presence**: Distinguishes active document editing (live Awareness cursors, away detection on tab hide or 60 s idle) from workspace-level online leases (`POST /api/presence`).
 
 <p align="center">
-  <img src="docs/audit/screenshots/editor-doc.png" alt="Document editor" width="380" />
-  <img src="docs/audit/screenshots/editor-code.png" alt="Code workspace" width="380" />
+  <img src="docs/images/editor-doc.png" alt="Document editor" width="380" />
+  <img src="docs/images/editor-code.png" alt="Code workspace" width="380" />
 </p>
 <p align="center">
-  <img src="docs/audit/screenshots/editor-slides.png" alt="Presentation editor" width="380" />
-  <img src="docs/audit/screenshots/editor-sheet.png" alt="Spreadsheet editor" width="380" />
+  <img src="docs/images/editor-slides.png" alt="Presentation editor" width="380" />
+  <img src="docs/images/editor-sheet.png" alt="Spreadsheet editor" width="380" />
 </p>
 
 ---
@@ -106,7 +104,7 @@ flowchart LR
 - **WebSocket Wire Protocol**:
   - `0`: Standard Yjs `syncStep1`, `syncStep2`, and incremental updates.
   - `1`: Yjs Awareness (server-validated per connection ID, bounded to `64 KiB`, 50 ms cursor coalescing).
-  - `2`: Per-document chat events.
+  - `2`: Reserved legacy chat frame type. Session chat uses the HTTP relay.
   - `3`: Revision-specific durable persistence acknowledgement (resolved only after `SerialSaver` commits the PostgreSQL batch).
   - `4`: 15-second application heartbeat.
 - **Single-Instance Backend Model**: Live Yjs rooms, rate-limit counters, OAuth CSRF state, single-use WebSocket tickets, and upload memory budgets live in process memory. `instanceLock.ts` enforces **one active server process per database** via a PostgreSQL session advisory lock (or PID lock file for embedded PGlite). On Render deployments sharing `RENDER_SERVICE_ID`, a replacement instance coordinates graceful drain and handover over `LISTEN`/`NOTIFY` before taking ownership.
@@ -135,7 +133,7 @@ coherence/
 │   ├── src/                    # api.ts, auth.ts, sync.ts, saver.ts, db.ts, instanceLock.ts, ...
 │   └── test/                   # Bun test suite & PostgreSQL concurrency tests
 ├── scripts/                    # Two-pass CSP build wrapper (build-csp.mjs), verification harness (verify.mjs)
-└── docs/                       # Architecture, security, performance, testing, and Phase 01–07C audit reports
+└── docs/                       # Architecture, security, testing, deployment and recovery
 ```
 
 ---
@@ -144,7 +142,7 @@ coherence/
 
 ### Prerequisites
 - **Bun** `1.4.4+` (required for the backend and `bun test`)
-- **Node.js** `20+` (used by Next.js / `tsx` test scripts; production runs on Node `26.x`)
+- **Node.js** `20+` (used by Next.js / `tsx` test scripts; production builds use Node `24.x`)
 - **PostgreSQL** (optional — leave `DATABASE_URL` empty to use embedded PGlite at `server/data/pglite`)
 
 ### 1. Start the Backend (`http://localhost:4000`)
@@ -243,28 +241,17 @@ npm run test:browser                  # Multi-context Playwright collaboration s
 
 ## Deployment
 
-Deploy the **backend first**, then the **frontend**:
-
-1. **PostgreSQL (Neon)**: Provision a PostgreSQL database and retain a direct primary connection string for the advisory lock and `LISTEN`/`NOTIFY`.
-2. **Backend (`server/` on Render)**:
-   - Root Directory: `server`
-   - Build Command: `bun --version && bun install --frozen-lockfile --ignore-scripts`
-   - Start Command: `bun --no-env-file src/index.ts`
-   - Health Check Path: `/health`
-   - Scale: **1 instance** (`SINGLE_INSTANCE_LOCK=on`), Auto-Deploy `Off` for controlled releases.
-3. **Frontend (`client/` on Vercel)**:
-   - Root Directory: `client`, **Include source files outside of the Root Directory** enabled (required for `scripts/build-csp.mjs`).
-   - Install Command: `npm ci --ignore-scripts --include=dev`
-   - Build Command: `npm run build`
-   - Use Vercel's remote Linux cloud build (`vercel deploy --prod`; use `--force` to bypass stale build caches across major asset/CSP changes—see [Phase 07C Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md)).
+Deploy the backend first. Use the controlled release guide for the Render
+configuration, Vercel CSP artifact gate, staged upload, promotion and recovery.
+[Deployment and recovery](docs/deployment.md)
 
 ---
 
 ## Known Limitations
 
-- **Operator & Recovery Gaps (`RELEASE-BLOCKERS.md`)**: As an independently developed `v0.2.1` pre-release, published operator identity, dedicated support/privacy contacts, legal review (`AUD-011`), and self-service password reset are not yet established.
+- **Operator and Account Recovery**: Published operator identity, dedicated support and privacy contacts, legal review and self-service password reset are still open release considerations.
 - **Account Deletion, Challenge & Session-Only Trade-off**: Profile's Danger Zone supports permanent self-service account deletion for email/password and OAuth users via exact `DELETE` confirmation and a two-minute, single-use, session-bound challenge (`POST /api/me/delete-account/challenge` followed by `POST /api/me/delete-account`). Because authorization is session-only (no separate password or provider re-authentication), anyone holding a valid session or unattended signed-in browser can initiate deletion; the challenge prevents replay of a prior confirmation rather than providing additional identity proof. Deletion removes the account, owned documents (including shared ones), uploaded media, snapshots, messages, memberships, and activity from the live database and clears the initiating browser's IndexedDB data, while offline copies on other devices, exports, service logs, hosting backups, and collaborator edits may remain.
-- **Backend Rollback Restrictions**: `v0.2.0` introduces backend schema and session/deletion-handling updates for permanent account deletion; rolling back the backend to `v0.1.0` without accounting for schema/session compatibility is restricted, and Render Free rollback availability is limited to the two most recent previous deployments (see [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md)).
+- **Backend Rollback Restrictions**: Keep the backend compatible with the live schema, document formats and session handling. Preserve accepted edits, receipts and drafts during recovery. [Format-aware rollback](docs/deployment.md#format-aware-rollback)
 - **No End-to-End Encryption**: Data in browser IndexedDB and on the server is not end-to-end encrypted.
 - **Single-Instance Scale Envelope**: Live rooms and in-memory state run on one backend process per database. Full-state snapshots and `16 MiB` WebSocket frame/buffer caps bound document scale (see [Performance Limits](docs/performance.md)).
 - **Editor-Specific Constraints**:
@@ -280,8 +267,8 @@ Deploy the **backend first**, then the **frontend**:
 
 - [Authentication & Sessions](docs/authentication.md) · [Collaboration Architecture](docs/collaboration.md) · [CSP Deployment Contract](docs/csp-deployment.md)
 - [Security](docs/security.md) · [Dependencies](docs/dependencies.md) · [Font Provenance & Licenses](docs/fonts.md)
-- [Performance Envelope](docs/performance.md) · [Product Accuracy](docs/product-accuracy.md) · [Testing Guide](docs/testing.md) · [Development History](docs/development-history.md)
-- [Phase 06 Deployment Runbook](docs/audit/PHASE-06-DEPLOYMENT-RUNBOOK.md) · [Phase 06D Preview Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-06D-REPORT.md) · [Phase 07C Production Smoke Report](https://github.com/cgupta21/coherence/blob/v0.1.0/docs/audit/PHASE-07C-REPORT.md) · [Release Blocker Register](docs/audit/RELEASE-BLOCKERS.md)
+- [Performance Envelope](docs/performance.md) · [Product Accuracy](docs/product-accuracy.md) · [Testing Guide](docs/testing.md)
+- [Deployment and Recovery](docs/deployment.md) · [Structural Collaboration Design](docs/structural-collaboration-design.md)
 
 ---
 

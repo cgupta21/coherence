@@ -51,19 +51,12 @@ by the worker. Enforced v6 shell responses carry their own hash policy with mark
 preserves account drafts and approved hashed assets, and reloads shell tabs.
 An old offline tab retains its prior policy until a successful update and reload.
 
-The existing frontend architecture is Vercel's Next integration with a same-origin
-API rewrite and direct Bun WebSockets. The local second-build route manifest and
-`next start` header delivery are verified; actual Vercel adaptation/CDN behavior
-has not been tested. Phase 06 owner checks must confirm the package build command,
-both passes completing before output capture, traced policy artifacts, final
-headers on every route including errors, response-header limits, cache preservation
-and invalidation, no post-build script-text rewriting/minification, direct authorized sockets, OAuth configuration, two-tab upgrade
-and cold offline recovery. Inspect dashboard overrides and any project-level header
-rules then; do not add a second conflicting CSP. No dashboard was accessed here.
-An adapter that snapshots traced files inside `next build`, before the outer
-wrapper writes final verification, could capture pending metadata. That timing
-must be checked and supported post-verification packaging arranged if necessary;
-do not deploy unchanged if the adapter cannot preserve the verified artifact set.
+Vercel uses the Next integration with a same-origin API rewrite and direct Bun
+WebSockets. Verify each deployable artifact after the wrapper finishes. An
+adapter can trace the correct metadata paths yet capture pending files before
+the wrapper writes final verification. The production workflow checks the
+actual packaged metadata, static HTML, route headers and output before upload.
+[Frontend build and CSP artifact gate](deployment.md#frontend-build-and-csp-artifact-gate)
 
 Deploy/rollback the complete reviewed build as one unit. Prefer a forward fix.
 Rollback must retain hash CSP, same-origin worker restrictions, anonymous-only

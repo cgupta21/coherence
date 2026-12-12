@@ -102,7 +102,7 @@ REST document replacement during typing.
 | --- | --- |
 | 0 | Standard Yjs step1, step2 or incremental update |
 | 1 | Standard Yjs Awareness |
-| 2 | Existing Chat events, including mentions |
+| 2 | Reserved legacy chat frame type |
 | 3 | Revision-specific durable persistence acknowledgement |
 | 4 | Application heartbeat request/response |
 
@@ -119,8 +119,7 @@ this does not invent shared workspace memberships. Leases refresh through HTTP
 every 15 seconds; document state remains entirely on Yjs/WebSockets. Presence
 elsewhere can take one heartbeat interval to appear. Presence has no DB table.
 
-Existing Chat and mentions remain. Comments, duplicate header Chat and mention
-notification UI remain removed. Timeline retention still preserves all current
+Chat and mentions use the authenticated HTTP relay. Timeline retention preserves all current
 India-calendar-day activity and the latest three older entries.
 
 ## Scenario coverage
@@ -184,9 +183,10 @@ Responses marked private or no-store are ineligible for the public caches.
 Upgrade activation removes the known version 1 and 2 Coherence caches and
 refreshes open shell tabs. IndexedDB survives activation.
 
-Each account and document pair has its own Yjs database. Pending creation,
-workspace metadata and chat history also use account keys. Sign-out closes
-the active workspace and leaves drafts on this browser. When a device
+Each account and document pair has its own Yjs database. Pending creation and
+workspace metadata also use account keys. Session chat is scoped to the account
+and document in `sessionStorage` and clears on logout or account change. Sign-out
+closes the active workspace and leaves drafts on this browser. When a device
 reconnects, the server validates the account and document access before it
 accepts edits. Previously downloaded data can remain available offline
 until the application learns about a revocation.
@@ -325,3 +325,30 @@ diagnostic policies and retires known v3/v4/v5 HTML only after replacement shell
 are cached. Account drafts and approved assets survive; no request nonce is reused.
 Use the [verified two-pass build](csp-deployment.md) and retain all earlier server,
 account-isolation and persistence conditions.
+
+## Anchored Documents and Quick Notes
+
+Documents and Quick Notes in `anchored-slices/1` use stable source identities,
+relative anchors and a generation fence. The authenticated command authority
+admits registered writers, commits checkpoints, journals and receipts together,
+and returns the same durable receipt for duplicate requests. Preserve request
+IDs and authoring fences when replaying the browser outbox. Undo and Redo
+eligibility is tracked for each writer in the active generation. Separate
+recovery branches preserve pending edits the authority cannot safely admit.
+
+The [server authority](../server/src/commandAuthority.ts), [compiler entry
+point](../client/test/prototypes/sc04d/authority-compiler.ts) and client modules
+under `client/test/prototypes/` are part of the production implementation.
+The [release manifest](../server/authority-release.json) pins the checked-in
+compiler bundle and notices. Use `bun --no-env-file run build` in `server`
+to verify the shipped package. Use the source check when changing compiler
+inputs. Legacy documents retain their separate Yjs editing path.
+
+The two-fixture production qualification verified both editors' durable
+replay, peer edits, original anchors, writer history, duplicate receipts and
+continued legacy access. The original format-change notice, regular Chrome
+HTTP status on reopen, classification of historical Incognito Console
+messages and CSP on a confirmed CDN cache MISS were not captured. Hosted
+capacity and authenticated cold-start recovery with pending edits were outside
+that qualification. Private evidence remains with the recovery materials.
+[Deployment and recovery](deployment.md#format-aware-rollback)

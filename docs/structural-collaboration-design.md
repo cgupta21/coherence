@@ -173,10 +173,9 @@ or cross-browser readiness claim.
 
 ## SC-04A rich-content foundation
 
-The [SC-04A implementation and SC-04B handoff](sc04a-rich-content-foundation.md)
-defines the canonical body, stable IDs, verified legacy conversion and
-admission contracts for structural edits. It is isolated from both the
-production editor and the SC-03 experimental binding.
+The original prototype defined the canonical body, stable IDs, verified legacy
+conversion and admission contracts for structural edits. The current production
+implementation builds on that work. [Anchored implementation map](collaboration.md#anchored-documents-and-quick-notes)
 
 ## SC-04B conflict and history contract
 

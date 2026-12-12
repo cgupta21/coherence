@@ -17,4 +17,13 @@ client/.env.local
 !.env.example
 !.env.*.example
 .vercel/
-
+
+# Generated test output and local build metadata
+coverage/
+playwright-report/
+playwright/.cache/
+test-results/
+*.tsbuildinfo
+/client/security/.generated/
+/tmp/
+*.tmp
