@@ -238,6 +238,37 @@ npm run test:timeline                 # Activity pagination & India-calendar-day
 npm run test:browser                  # Multi-context Playwright collaboration suite
 ```
 
+### Automated test results
+
+The following figures are historical reported verification results, not a fresh test execution against the current commit.
+
+| Backend verification | Earlier baseline | Later reported PostgreSQL run |
+| --- | ---: | ---: |
+| Passed | 237 | 319 |
+| Skipped | 11 | 4 |
+| Failed | 0 | 0 |
+| **Total** | **248** | **323** |
+
+The earlier baseline is documented in [Collaboration reliability audit — Results](docs/collaboration.md#results). The later reported run represents 75 additional backend cases and 82 additional passes compared with that baseline; the environments and coverage differ.
+
+#### Reported cross-suite verification
+
+| Category | Successful checks reported |
+| --- | ---: |
+| PostgreSQL/backend | 319 |
+| Structural collaboration | 136 |
+| DOM test programs | 14 |
+| Standard browser checks | 12 |
+| Five-editor integration | 61 |
+| History checks | 10 |
+| **Aggregate reported checks** | **552** |
+
+The aggregate combines assertions, scenarios and test programs from previous verification runs; it is not a deduplicated count of unique tests or a single current full-suite result.
+
+Subsequent focused verification reported 46 OAuth authentication passes, 12 role-management checks (5 server and 7 browser), and 4 Undo/Redo integration checks. Temporary chat server, storage and browser checks also passed, but an exact aggregate count was not recorded. These focused results may overlap earlier coverage and are not added to the historical aggregate.
+
+The current full backend test count after the latest authentication, permission and chat changes has not been established by a fresh full run. Skipped tests are not passes. The 166 manual acceptance cases below are separate from automated results and do not imply completed manual verification.
+
 ### Manual acceptance testing
 
 The checklist below contains **150 core manual cases and 16 extended cases**. These are planned checks with expected results, not a claim that all cases have passed on the hosted deployment. Automated checks and manual acceptance results are separate evidence.
