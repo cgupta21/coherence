@@ -109,6 +109,30 @@ describe("OAuth state, session cookies & unified account linking", () => {
     expect(rowG.user_id).toBe(googleUser.id);
     expect(rowGH.user_id).toBe(googleUser.id);
   });
+
+  test("concurrent first callbacks resolve to the same binding and seed once", async () => {
+    const id = "race-" + crypto.randomUUID();
+    const first = { id, email: id + "@example.test", emailVerified: true, name: "First" };
+    const other = { ...first, email: "other-" + first.email, name: "Other" };
+    let seeded = 0;
+    const seed = () => { seeded++; };
+    const [a, b] = await Promise.all([
+      findOrCreateOAuthUser("google", first, seed),
+      findOrCreateOAuthUser("google", other, seed),
+    ]);
+    expect(a.id).toBe(b.id);
+    expect(seeded).toBe(1);
+    expect(await db.query("SELECT id FROM users WHERE email IN ($1, $2)", [first.email, other.email])).toHaveLength(1);
+  });
+
+  test("failed new-account seeding rolls back the user and OAuth binding", async () => {
+    const id = "rollback-" + crypto.randomUUID();
+    const profile = { id, email: id + "@example.test", emailVerified: true, name: "Retry" };
+    await expect(findOrCreateOAuthUser("google", profile, () => { throw new Error("Seed failed"); })).rejects.toThrow("Seed failed");
+    expect(await db.get("SELECT id FROM users WHERE email = $1", [profile.email])).toBeNull();
+    expect(await db.get("SELECT id FROM oauth_accounts WHERE provider_user_id = $1", [id])).toBeNull();
+    expect((await findOrCreateOAuthUser("google", profile, () => {})).email).toBe(profile.email);
+  });
 });
 
 describe("Auth and session routes", () => {
@@ -126,8 +150,10 @@ describe("Auth and session routes", () => {
     const originalEnv = {
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
       GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+      GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL,
       GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,
+      GITHUB_CALLBACK_URL: process.env.GITHUB_CALLBACK_URL,
     };
 
     const restoreEnv = () => {
@@ -151,6 +177,7 @@ describe("Auth and session routes", () => {
       // 2. Configured Google OAuth initiates redirect with state cookie
       process.env.GOOGLE_CLIENT_ID = "test-google-id";
       process.env.GOOGLE_CLIENT_SECRET = "test-google-secret";
+      delete process.env.GOOGLE_CALLBACK_URL;
       const gRes = await handleApi(new Request(googleUrl.toString()), googleUrl);
       expect(gRes.status).toBe(302);
       expect(gRes.headers.get("Location")).toContain("accounts.google.com");
@@ -160,7 +187,8 @@ describe("Auth and session routes", () => {
       const badCbG = new URL("http://localhost:4000/api/auth/google/callback?code=abc&state=tampered");
       const badGRes = await handleApi(new Request(badCbG.toString()), badCbG);
       expect(badGRes.status).toBe(302);
-      expect(badGRes.headers.get("Location")).toContain("CSRF%20check%20failed");
+      expect(new URL(badGRes.headers.get("Location")!).searchParams.get("error")).toMatch(/invalid or expired OAuth state/i);
+      expect(badGRes.headers.get("Set-Cookie")).toBeNull();
 
       // 4. Unconfigured GitHub OAuth returns 503
       const ghUrl = new URL("http://localhost:4000/api/auth/github");
@@ -172,16 +200,24 @@ describe("Auth and session routes", () => {
       // 5. Configured GitHub OAuth initiates redirect with state cookie
       process.env.GITHUB_CLIENT_ID = "test-gh-id";
       process.env.GITHUB_CLIENT_SECRET = "test-gh-secret";
+      process.env.GITHUB_CALLBACK_URL = "https://frontend.example.test/api/auth/google/callback";
+      expect((await handleApi(new Request(ghUrl.toString()), ghUrl)).status).toBe(503);
+      process.env.GITHUB_CALLBACK_URL = "https://frontend.example.test/api/auth/github/callback";
       const ghRes = await handleApi(new Request(ghUrl.toString()), ghUrl);
       expect(ghRes.status).toBe(302);
       expect(ghRes.headers.get("Location")).toContain("github.com/login/oauth/authorize");
       expect(ghRes.headers.get("Set-Cookie")).toContain("coherence_oauth_state=");
+      const authorize = new URL(ghRes.headers.get("Location")!);
+      expect(authorize.searchParams.get("redirect_uri")).toBe(process.env.GITHUB_CALLBACK_URL);
 
       // 6. GitHub OAuth callback with user cancellation
       const cancelGH = new URL("http://localhost:4000/api/auth/github/callback?error=access_denied");
-      const cancelRes = await handleApi(new Request(cancelGH.toString()), cancelGH);
+      cancelGH.searchParams.set("state", authorize.searchParams.get("state")!);
+      const cookie = ghRes.headers.get("Set-Cookie")!.split(";")[0];
+      const cancelRes = await handleApi(new Request(cancelGH.toString(), { headers: { Cookie: cookie } }), cancelGH);
       expect(cancelRes.status).toBe(302);
-      expect(cancelRes.headers.get("Location")).toContain("cancelled%3A%20access_denied");
+      expect(new URL(cancelRes.headers.get("Location")!).searchParams.get("error")).toBe("GitHub sign-in was not completed.");
+      expect(cancelRes.headers.get("Set-Cookie")).toContain("Max-Age=0");
     } finally {
       restoreEnv();
     }

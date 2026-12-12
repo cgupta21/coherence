@@ -6,12 +6,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
  */
 const PORT = 4560;
 const MOCK_PORT = 4561;
-const BASE = `http://localhost:${PORT}`;
+const PROXY_PORT = 4562;
+const BACKEND = `http://localhost:${PORT}`;
 const MOCK = `http://localhost:${MOCK_PORT}`;
-const CLIENT = "http://localhost:3000";
+const CLIENT = `http://127.0.0.1:${PROXY_PORT}`;
+const BASE = CLIENT;
 
 type Scenario = {
   google?: Record<string, unknown>;
+  invalidTokenJson?: boolean;
   github?: { user?: Record<string, unknown>; emails?: unknown; emailsStatus?: number; tokenFails?: boolean; userStatus?: number };
 };
 const scenarios = new Map<string, Scenario>();
@@ -24,21 +27,35 @@ const scenario = (s: Scenario) => {
 
 let proc: ReturnType<typeof Bun.spawn>;
 let mock: ReturnType<typeof Bun.serve>;
+let proxy: ReturnType<typeof Bun.serve>;
 
 beforeAll(async () => {
+  proxy = Bun.serve({
+    hostname: "127.0.0.1",
+    port: PROXY_PORT,
+    fetch(req) {
+      const { pathname, search } = new URL(req.url);
+      const headers = new Headers(req.headers);
+      headers.delete("host");
+      return fetch(BACKEND + pathname + search, { method: req.method, body: req.body, headers, redirect: "manual" });
+    },
+  });
   mock = Bun.serve({
     port: MOCK_PORT,
     async fetch(req) {
       const url = new URL(req.url);
       const json = (o: unknown, status = 200) => Response.json(o, { status });
-      if (url.pathname === "/google/token") {
+      if (url.pathname === "/google/token" || url.pathname === "/github/token") {
+        const provider = url.pathname.split("/")[1];
         const form = new URLSearchParams(await req.text());
-        return json({ access_token: `g:${form.get("code")}` });
-      }
-      if (url.pathname === "/github/token") {
-        const body = (await req.json()) as { code: string };
-        if (scenarios.get(body.code)?.github?.tokenFails) return json({ error: "bad_verification_code" });
-        return json({ access_token: `h:${body.code}` });
+        if (form.get("redirect_uri") !== CLIENT + "/api/auth/" + provider + "/callback") {
+          return json({ error: "redirect_uri_mismatch" }, 400);
+        }
+        const code = form.get("code")!;
+        const fixture = scenarios.get(code);
+        if (fixture?.invalidTokenJson) return new Response("<html>provider unavailable</html>");
+        if (provider === "github" && fixture?.github?.tokenFails) return json({ error: "bad_verification_code" });
+        return json({ access_token: (provider === "google" ? "g:" : "h:") + code });
       }
       const tok = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
       const [kind, id] = [tok.slice(0, 1), tok.slice(2)];
@@ -50,21 +67,25 @@ beforeAll(async () => {
       return json({ error: "nope" }, 404);
     },
   });
-  proc = Bun.spawn(["bun", "src/index.ts"], {
+  proc = Bun.spawn([process.execPath, "--no-env-file", "src/index.ts"], {
     cwd: import.meta.dir + "/..",
     env: {
       ...process.env,
       NODE_ENV: "test",
       DATABASE_URL: "",
+      TEST_DATABASE_URL: "",
+      PG_SESSION_URL: "",
       PGLITE_DATA_DIR: "memory://",
       PORT: String(PORT),
       CLIENT_ORIGIN: CLIENT,
       GOOGLE_CLIENT_ID: "gid",
       GOOGLE_CLIENT_SECRET: "gsecret",
+      GOOGLE_CALLBACK_URL: "",
       GOOGLE_TOKEN_URL: `${MOCK}/google/token`,
       GOOGLE_USERINFO_URL: `${MOCK}/google/userinfo`,
       GITHUB_CLIENT_ID: "hid",
       GITHUB_CLIENT_SECRET: "hsecret",
+      GITHUB_CALLBACK_URL: " " + CLIENT + "/api/auth/github/callback ",
       GITHUB_TOKEN_URL: `${MOCK}/github/token`,
       GITHUB_API_URL: `${MOCK}/github`,
     },
@@ -73,22 +94,26 @@ beforeAll(async () => {
   });
   for (let i = 0; i < 80; i++) {
     try {
-      if ((await fetch(`${BASE}/health`)).ok) return;
+      if ((await fetch(`${BACKEND}/health`)).ok) return;
     } catch {}
     await Bun.sleep(100);
   }
   throw new Error("server did not start");
 });
 afterAll(() => {
-  proc.kill();
-  mock.stop(true);
+  proc?.kill();
+  mock?.stop(true);
+  proxy?.stop(true);
 });
 
 /** Begin the flow like a browser: returns the signed state and the state cookie. */
 async function begin(provider: "google" | "github") {
   const res = await fetch(`${BASE}/api/auth/${provider}`, { redirect: "manual" });
   expect(res.status).toBe(302);
-  const state = new URL(res.headers.get("location")!).searchParams.get("state")!;
+  const authorization = new URL(res.headers.get("location")!);
+  expect(authorization.searchParams.get("redirect_uri")).toBe(CLIENT + "/api/auth/" + provider + "/callback");
+  expect(authorization.searchParams.get("scope")).toBe(provider === "google" ? "openid email profile" : "user:email");
+  const state = authorization.searchParams.get("state")!;
   const cookie = res.headers.getSetCookie().find((c) => c.startsWith("coherence_oauth_state="))!.split(";")[0];
   return { state, cookie };
 }
@@ -122,6 +147,13 @@ const signupLocal = async (email: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: "Local", email, password: "password123" }),
   });
+const loginLocal = async (email: string, password = "password123") =>
+  fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+const loginUserId = async (response: Response) => (await response.json() as { user: { id: string } }).user.id;
 let ghSeq = 7000;
 const ghid = () => ++ghSeq;
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
@@ -170,6 +202,27 @@ describe("OAuth state cookie (both providers)", () => {
       expect(r.error).toMatch(/state/i);
     });
 
+    test(`${provider}: malformed provider response returns a safe login error without a session`, async () => {
+      const r = await flow(provider, { invalidTokenJson: true });
+      expect(r.status).toBe(302);
+      expect(r.error).toMatch(/could not complete authorization/i);
+      expect(r.sessionCookie).toBeUndefined();
+    });
+
+    test(`${provider}: a stray cancellation cannot clear a valid attempt`, async () => {
+      const { state, cookie } = await begin(provider);
+      const endpoint = BASE + "/api/auth/" + provider + "/callback";
+      const unbound = await fetch(endpoint + "?error=unexpected", { redirect: "manual", headers: { Cookie: cookie } });
+      expect(unbound.headers.getSetCookie()).toHaveLength(0);
+      const cancelled = await fetch(endpoint + "?error=unexpected&state=" + encodeURIComponent(state), {
+        redirect: "manual", headers: { Cookie: cookie },
+      });
+      expect(new URL(cancelled.headers.get("location")!).searchParams.get("error")).toMatch(/sign-in was not completed/);
+      expect(cancelled.headers.getSetCookie()).toHaveLength(1);
+      expect(cancelled.headers.get("set-cookie")).toContain("Max-Age=0");
+      expect((await callback(provider, scenario(sc), state, cookie)).error).toMatch(/state/i);
+    });
+
     test(`${provider}: mismatched cookie is rejected`, async () => {
       const code = scenario(sc);
       const a = await begin(provider);
@@ -200,9 +253,13 @@ describe("OAuth state cookie (both providers)", () => {
 describe("Google OAuth email verification", () => {
   test("verified email signs in and creates the account", async () => {
     const email = `gv-${uniq()}@y.dev`;
-    const r = await flow("google", { google: { sub: `g${uniq()}`, email, email_verified: true, name: "Gina" } });
+    const sub = `g${uniq()}`;
+    const r = await flow("google", { google: { sub, email, email_verified: true, name: "Gina" } });
     expect(r.ok).toBe(true);
-    expect((await me(r.sessionCookie!)).user.email).toBe(email);
+    const { user } = await me(r.sessionCookie!);
+    expect(user.email).toBe(email);
+    const returning = await flow("google", { google: { sub, email: `changed-${email}`, email_verified: true } });
+    expect((await me(returning.sessionCookie!)).user.id).toBe(user.id);
   });
 
   test("unverified email is rejected, no session is issued", async () => {
@@ -223,12 +280,29 @@ describe("Google OAuth email verification", () => {
     expect(r.ok).toBe(false);
   });
 
-  test("verified email links to an existing account with the same email", async () => {
-    const email = `gl-${uniq()}@y.dev`;
+  test("a verified Gmail address links to the same password account", async () => {
+    const email = `gl-${uniq()}@gmail.com`;
     expect((await signupLocal(email)).status).toBe(200);
+    const before = await loginLocal(email);
+    expect(before.status).toBe(200);
     const r = await flow("google", { google: { sub: `g${uniq()}`, email, email_verified: true } });
     expect(r.ok).toBe(true);
-    expect((await me(r.sessionCookie!)).user.email).toBe(email);
+    const after = await loginLocal(email);
+    expect(after.status).toBe(200);
+    const { user } = await me(r.sessionCookie!);
+    expect(user.id).toBe(await loginUserId(before));
+    expect(user.id).toBe(await loginUserId(after));
+    expect(user.provider).toBe("local");
+    expect((await loginLocal(email, "wrong-password")).status).toBe(401);
+  });
+
+  test("a third-party Google email alone cannot take over an existing password account", async () => {
+    const email = `external-${uniq()}@y.dev`;
+    expect((await signupLocal(email)).status).toBe(200);
+    const r = await flow("google", { google: { sub: `g${uniq()}`, email, email_verified: true } });
+    expect(r.error).toMatch(/cannot be linked automatically/);
+    expect(r.sessionCookie).toBeUndefined();
+    expect((await loginLocal(email)).status).toBe(200);
   });
 });
 
@@ -272,11 +346,23 @@ describe("GitHub OAuth email handling", () => {
     expect((await me(r.sessionCookie!)).user.email).not.toBe(victim);
   });
 
-  test("/user/emails provider failure still signs in safely (noreply identity)", async () => {
+  test("email endpoint outage delays first sign-in, and a linked account stays accessible", async () => {
     const ghId = ghid();
-    const r = await flow("github", { github: { user: { id: ghId, login: "flaky" }, emails: { message: "boom" }, emailsStatus: 500 } });
-    expect(r.ok).toBe(true);
-    expect((await me(r.sessionCookie!)).user.email).toBe(`${ghId}+flaky@users.noreply.github.com`);
+    const email = `github-outage-${uniq()}@y.dev`;
+    const user = { id: ghId, login: "flaky" };
+    const unavailable = { github: { user, emailsStatus: 500 } };
+    expect((await signupLocal(email)).status).toBe(200);
+    const first = await flow("github", unavailable);
+    expect(first.sessionCookie).toBeUndefined();
+    expect(first.error).toMatch(/could not verify your github email/i);
+    const linked = await flow("github", { github: { user, emails: [{ email, verified: true, primary: true }] } });
+    expect(linked.ok).toBe(true);
+    const password = await loginLocal(email);
+    expect(password.status).toBe(200);
+    const originalId = await loginUserId(password);
+    expect((await me(linked.sessionCookie!)).user.id).toBe(originalId);
+    const returning = await flow("github", unavailable);
+    expect((await me(returning.sessionCookie!)).user.id).toBe(originalId);
   });
 
   test("token exchange failure and a failing /user call are rejected", async () => {

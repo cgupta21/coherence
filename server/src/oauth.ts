@@ -1,7 +1,7 @@
 /** Pure helpers for the OAuth callbacks (kept separate so they can be unit-tested without network). */
 
 export type IdentityResult =
-  | { ok: true; id: string; email: string; emailVerified: boolean; name: string; avatar: string | null }
+  | { ok: true; id: string; email: string; emailVerified: boolean; allowEmailLink?: boolean; name: string; avatar: string | null }
   | { ok: false; reason: string };
 
 /** Google userinfo: require a stable `sub`, an email, and an explicit email_verified === true. */
@@ -9,6 +9,7 @@ export function googleIdentity(p: {
   sub?: unknown;
   email?: unknown;
   email_verified?: unknown;
+  hd?: unknown;
   name?: unknown;
   picture?: unknown;
 }): IdentityResult {
@@ -24,6 +25,7 @@ export function googleIdentity(p: {
     id: p.sub,
     email,
     emailVerified: true,
+    allowEmailLink: email.endsWith("@gmail.com") || (typeof p.hd === "string" && Boolean(p.hd.trim())),
     name: (typeof p.name === "string" && p.name.trim()) || email.split("@")[0],
     avatar: typeof p.picture === "string" ? p.picture : null,
   };
@@ -52,10 +54,11 @@ export function githubIdentity(
   user: { id?: unknown; login?: unknown; name?: unknown; avatar_url?: unknown },
   verifiedEmail: string | null
 ): IdentityResult {
-  if (typeof user.id !== "number" && typeof user.id !== "string") {
+  const id = (typeof user.id === "number" && Number.isSafeInteger(user.id)) || typeof user.id === "string"
+    ? String(user.id) : "";
+  if (!/^[1-9][0-9]*$/.test(id)) {
     return { ok: false, reason: "Incomplete profile data received from GitHub" };
   }
-  const id = String(user.id);
   const login = typeof user.login === "string" && user.login ? user.login : "";
   return {
     ok: true,

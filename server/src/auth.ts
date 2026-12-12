@@ -202,6 +202,8 @@ export interface OAuthProfile {
   email: string;
   /** true only when the provider explicitly verified this address */
   emailVerified: boolean;
+  /** True only when the provider is authoritative for an address it has verified. */
+  allowEmailLink?: boolean;
   name: string;
   avatar?: string | null;
 }
@@ -248,60 +250,59 @@ export function consumeOAuthState(
   return true;
 }
 
+export function findLinkedOAuthUser(provider: "google" | "github", profileId: string) {
+  return db.get<UserRow>(
+    `SELECT ${USER_FIELDS} FROM users WHERE id =
+       (SELECT user_id FROM oauth_accounts WHERE provider = $1 AND provider_user_id = $2)`,
+    [provider, profileId]
+  );
+}
+
+class OAuthBindingExists extends Error {}
+
 export async function findOrCreateOAuthUser(
   provider: "google" | "github",
   profile: OAuthProfile,
-  seedFn: (userId: string, name: string) => void | Promise<void>
+  seedFn: (userId: string, name: string, write: (sql: string, params: unknown[]) => Promise<unknown>) => void | Promise<void>
 ): Promise<UserRow> {
+  const linked = await findLinkedOAuthUser(provider, profile.id);
+  if (linked) return linked;
   const email = profile.email.trim().toLowerCase();
-  const oauthRow = await db.get<{ user_id: string }>(
-    "SELECT user_id FROM oauth_accounts WHERE provider = $1 AND provider_user_id = $2",
-    [provider, profile.id]
-  );
-  if (oauthRow) {
-    const u = await getUser(oauthRow.user_id);
-    if (u) return u;
-  }
-
-  const existingUser = await db.get<UserRow>(
-    `SELECT ${USER_FIELDS} FROM users WHERE email = $1`,
-    [email]
-  );
-
-  if (existingUser) {
-    // Never attach a provider to an existing account on the strength of an unverified email.
-    if (!profile.emailVerified) {
-      throw new OAuthLinkError("The email address from this provider is not verified, so it cannot be linked to an existing account");
-    }
-    await db.run(
-      `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (provider, provider_user_id) DO NOTHING`,
-      [crypto.randomUUID(), existingUser.id, provider, profile.id, email, Date.now()]
-    );
-    if (profile.avatar && profile.avatar !== existingUser.avatar) {
-      await db.run("UPDATE users SET avatar = $1 WHERE id = $2", [profile.avatar, existingUser.id]);
-      existingUser.avatar = profile.avatar;
-    }
-    return existingUser;
-  }
-
-  const newUserId = crypto.randomUUID();
   const userName = profile.name.trim() || email.split("@")[0] || "User";
-  const dummyPasswordHash = `oauth:${provider}:${crypto.randomUUID()}`;
-  await db.run(
-    `INSERT INTO users (id, name, email, password_hash, avatar, provider, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [newUserId, userName, email, dummyPasswordHash, profile.avatar ?? null, provider, Date.now()]
-  );
-
-  await db.run(
-    `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [crypto.randomUUID(), newUserId, provider, profile.id, email, Date.now()]
-  );
-
-  await seedFn(newUserId, userName + "'s Workspace");
-
-  return (await getUser(newUserId))!;
+  try {
+    return await db.transaction(async query => {
+      const [created] = await query<UserRow>(
+        `INSERT INTO users (id, name, email, password_hash, avatar, provider, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (email) DO NOTHING
+         RETURNING ${USER_FIELDS}`,
+        [crypto.randomUUID(), userName, email, `oauth:${provider}:${crypto.randomUUID()}`, profile.avatar ?? null, provider, Date.now()]
+      );
+      const user = created ?? (await query<UserRow>(`SELECT ${USER_FIELDS} FROM users WHERE email = $1 FOR UPDATE`, [email]))[0];
+      if (!user) throw new OAuthLinkError("The account changed during sign-in. Please try again.");
+      if (!created && !profile.emailVerified) {
+        throw new OAuthLinkError("The email address from this provider is not verified, so it cannot be linked to an existing account");
+      }
+      if (!created && profile.allowEmailLink === false) {
+        throw new OAuthLinkError("This Google email cannot be linked automatically. Sign in with your existing Coherence method.");
+      }
+      const [binding] = await query(
+        `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (provider, provider_user_id) DO NOTHING RETURNING user_id`,
+        [crypto.randomUUID(), user.id, provider, profile.id, email, Date.now()]
+      );
+      // Roll back any provisional user when another callback bound this provider identity first.
+      if (!binding) throw new OAuthBindingExists();
+      if (created) await seedFn(user.id, userName + "'s Workspace", query);
+      else if (profile.avatar && profile.avatar !== user.avatar) {
+        await query("UPDATE users SET avatar = $1 WHERE id = $2", [profile.avatar, user.id]);
+        user.avatar = profile.avatar;
+      }
+      return user;
+    });
+  } catch (error) {
+    if (!(error instanceof OAuthBindingExists)) throw error;
+    const winner = await findLinkedOAuthUser(provider, profile.id);
+    if (winner) return winner;
+    throw new OAuthLinkError("The account changed during sign-in. Please try again.");
+  }
 }

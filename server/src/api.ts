@@ -20,6 +20,7 @@ import {
   createSessionCookie,
   createToken,
   findOrCreateOAuthUser,
+  findLinkedOAuthUser,
   getUser,
   hashPassword,
   OAuthLinkError,
@@ -277,8 +278,10 @@ async function getDocFor(docId: string, userId: string): Promise<DocRow> {
   return row;
 }
 
-const logActivity = (docId: string, userId: string | null, action: string) =>
-  db.run(
+type AccountWrite = (sql: string, params: unknown[]) => Promise<unknown>;
+
+const logActivity = (docId: string, userId: string | null, action: string, write: AccountWrite = db.run) =>
+  write(
     "INSERT INTO activity (doc_id, user_id, action, created_at) VALUES ($1, $2, $3, $4)",
     [docId, userId, action, now()]
   );
@@ -295,10 +298,10 @@ const WELCOME = `Coherence is a **real-time**, *offline-first* collaborative wor
 > Every keystroke is saved on your device first, then synced. Edits made offline merge automatically.
 `;
 
-async function seedAccount(userId: string, workspaceName: string) {
+async function seedAccount(userId: string, workspaceName: string, write: AccountWrite = db.run) {
   const names = [workspaceName || "My Workspace", "Quick Notes"];
   for (let i = 0; i < names.length; i++) {
-    await db.run(
+    await write(
       "INSERT INTO workspaces (id, owner_id, name, color, created_at) VALUES ($1, $2, $3, $4, $5)",
       [uid(), userId, names[i], WORKSPACE_COLORS[i % WORKSPACE_COLORS.length], now()]
     );
@@ -309,7 +312,7 @@ async function seedAccount(userId: string, workspaceName: string) {
     workspace: names[0],
     content: WELCOME,
     tags: ["Getting-Started"],
-  });
+  }, write);
 }
 
 async function createDocument(
@@ -323,14 +326,15 @@ async function createDocument(
     tags?: string[];
     cover?: string;
     clientInitialized?: boolean;
-  }
+  },
+  write: AccountWrite = db.run
 ) {
   const id = o.id ?? uid();
   const t = now();
   const markdown = o.content ?? "";
   const tags = o.tags ?? [];
   const initial = initialDoc(o.title, markdown, tags, o.category, !o.clientInitialized);
-  await db.run(
+  await write(
     `INSERT INTO documents
        (id, owner_id, title, category, workspace, tags, cover_image,
         document_state, content_text, word_count, created_at, updated_at)
@@ -350,7 +354,7 @@ async function createDocument(
       t,
     ]
   );
-  await logActivity(id, userId, "Document created");
+  await logActivity(id, userId, "Document created", write);
   return id;
 }
 
@@ -488,237 +492,139 @@ route("POST", "/api/auth/logout", false, async ({ req }) => {
 });
 
 // --- OAuth 2.0 (Google & GitHub) ---
-// ---------- OAuth helpers ----------
-/** Redirect back to the login page with an error and drop the (now useless) state cookie. */
-function oauthFail(clientOrigin: string, message: string): Response {
-  const headers = new Headers();
-  headers.set("Location", `${clientOrigin}/login?error=${encodeURIComponent(message)}`);
+const oauthProviders = {
+  google: { label: "Google", authorize: "https://accounts.google.com/o/oauth2/v2/auth", scope: "openid email profile" },
+  github: { label: "GitHub", authorize: "https://github.com/login/oauth/authorize", scope: "user:email" },
+};
+type OAuthProvider = keyof typeof oauthProviders;
+
+function oauthFail(clientOrigin: string, message: string, clearState = true): Response {
+  const headers = new Headers({ Location: clientOrigin + "/login?error=" + encodeURIComponent(message) });
+  if (clearState) headers.append("Set-Cookie", clearOAuthStateCookie());
+  return new Response(null, { status: 302, headers });
+}
+
+function oauthConfig(provider: OAuthProvider) {
+  const prefix = provider.toUpperCase();
+  const clientOrigin = (process.env.CLIENT_ORIGIN?.trim() || process.env.APP_URL?.trim() || ORIGIN).replace(/\/+$/, "");
+  const clientId = process.env[prefix + "_CLIENT_ID"]?.trim();
+  const clientSecret = process.env[prefix + "_CLIENT_SECRET"]?.trim();
+  const callbackPath = "/api/auth/" + provider + "/callback";
+  const callback = process.env[prefix + "_CALLBACK_URL"]?.trim() || clientOrigin + callbackPath;
+  const url = URL.parse(callback);
+  const validProtocol = url?.protocol === "https:" ||
+    (process.env.NODE_ENV !== "production" && url?.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
+  const configured = clientId && clientSecret && url && validProtocol &&
+    !url.username && !url.password && !url.hash && !url.search && url.pathname === callbackPath;
+  return { clientOrigin, credentials: configured ? { clientId, clientSecret, callback } : null };
+}
+
+/** Provider endpoint overrides are for the local test mock only. */
+const providerUrl = (envName: string, fallback: string) =>
+  (IS_TEST && process.env[envName]?.trim()) || fallback;
+
+async function providerJson(url: string, init: RequestInit): Promise<unknown> {
+  try {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(8000), redirect: "error" });
+    if (response.ok) return await response.json();
+    await response.body?.cancel();
+  } catch {
+    // Provider errors map to fixed, user-facing messages at the calling step.
+  }
+  return null;
+}
+
+function providerObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function signedIn(clientOrigin: string, user: UserRow) {
+  const headers = new Headers({ Location: clientOrigin + "/app" });
+  headers.append("Set-Cookie", createSessionCookie(createToken(user.id, user.token_version)));
   headers.append("Set-Cookie", clearOAuthStateCookie());
   return new Response(null, { status: 302, headers });
 }
 
-/** Provider endpoints. They can only be overridden in test mode (to point at a mock provider). */
-const providerUrl = (envName: string, fallback: string) =>
-  (IS_TEST && process.env[envName]?.trim()) || fallback;
+for (const provider of ["google", "github"] as const) {
+  const { label, authorize, scope } = oauthProviders[provider];
+  const path = "/api/auth/" + provider;
+  const unavailable = label + " sign-in is unavailable. Ask the Coherence administrator to check the OAuth configuration.";
 
-route("GET", "/api/auth/google", false, ({ url }) => {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) {
-    throw new HttpError(
-      503,
-      "Google OAuth is not configured on the server. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in server/.env"
-    );
-  }
-  const callbackUrl = process.env.GOOGLE_CALLBACK_URL || `${url.origin}/api/auth/google/callback`;
-  const state = createOAuthState("google");
-  const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  authUrl.searchParams.set("client_id", clientId);
-  authUrl.searchParams.set("redirect_uri", callbackUrl);
-  authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", "openid email profile");
-  authUrl.searchParams.set("state", state);
-  authUrl.searchParams.set("prompt", "select_account");
+  route("GET", path, false, () => {
+    const { credentials } = oauthConfig(provider);
+    if (!credentials) throw new HttpError(503, unavailable);
+    const state = createOAuthState(provider);
+    const authUrl = new URL(authorize);
+    authUrl.searchParams.set("client_id", credentials.clientId);
+    authUrl.searchParams.set("redirect_uri", credentials.callback);
+    authUrl.searchParams.set("scope", scope);
+    authUrl.searchParams.set("state", state);
+    if (provider === "google") {
+      authUrl.searchParams.set("response_type", "code");
+      authUrl.searchParams.set("prompt", "select_account");
+    }
 
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: authUrl.toString(),
-      "Set-Cookie": createOAuthStateCookie(state),
-    },
-  });
-});
-
-route("GET", "/api/auth/google/callback", false, async ({ req, url }) => {
-  const clientOrigin = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
-  const error = url.searchParams.get("error");
-  if (error) {
-    return oauthFail(clientOrigin, `Google sign-in was cancelled: ${error}`);
-  }
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
-  // The state cookie must exist, equal the state exactly, carry a valid signature and expiry, and be unused.
-  if (!consumeOAuthState(req.headers.get("cookie"), state, "google")) {
-    return oauthFail(clientOrigin, "Invalid or expired OAuth state (CSRF check failed)");
-  }
-
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const callbackUrl = process.env.GOOGLE_CALLBACK_URL || `${url.origin}/api/auth/google/callback`;
-  if (!clientId || !clientSecret) {
-    return oauthFail(clientOrigin, "Google OAuth credentials missing on server");
-  }
-
-  const tokenRes = await fetch(providerUrl("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"), {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code: code || "",
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: callbackUrl,
-      grant_type: "authorization_code",
-    }),
-  });
-  if (!tokenRes.ok) {
-    const errText = await tokenRes.text();
-    console.error("[oauth:google] Token exchange failed:", errText);
-    return oauthFail(clientOrigin, "Failed to exchange authorization code with Google");
-  }
-  const tokenData = (await tokenRes.json()) as { access_token?: string };
-  if (!tokenData.access_token) {
-    return oauthFail(clientOrigin, "No access token received from Google");
-  }
-
-  const userRes = await fetch(providerUrl("GOOGLE_USERINFO_URL", "https://www.googleapis.com/oauth2/v3/userinfo"), {
-    headers: { Authorization: `Bearer ${tokenData.access_token}` },
-  });
-  if (!userRes.ok) {
-    return oauthFail(clientOrigin, "Failed to retrieve user profile from Google");
-  }
-  const googleUser = (await userRes.json()) as Record<string, unknown>;
-  const identity = googleIdentity(googleUser);
-  if (!identity.ok) return oauthFail(clientOrigin, identity.reason);
-
-  let user;
-  try {
-    user = await findOrCreateOAuthUser(
-      "google",
-      { id: identity.id, email: identity.email, emailVerified: identity.emailVerified, name: identity.name, avatar: identity.avatar },
-      seedAccount
-    );
-  } catch (e) {
-    if (e instanceof OAuthLinkError) return oauthFail(clientOrigin, e.message);
-    throw e;
-  }
-
-  const token = createToken(user.id, user.token_version);
-
-  const headers = new Headers();
-  headers.set("Location", `${clientOrigin}/app`);
-  headers.append("Set-Cookie", createSessionCookie(token));
-  headers.append("Set-Cookie", clearOAuthStateCookie());
-
-  return new Response(null, { status: 302, headers });
-});
-
-route("GET", "/api/auth/github", false, ({ url }) => {
-  const clientId = process.env.GITHUB_CLIENT_ID?.trim();
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) {
-    throw new HttpError(
-      503,
-      "GitHub OAuth is not configured on the server. Please set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in server/.env"
-    );
-  }
-  const callbackUrl = process.env.GITHUB_CALLBACK_URL || `${url.origin}/api/auth/github/callback`;
-  const state = createOAuthState("github");
-  const authUrl = new URL("https://github.com/login/oauth/authorize");
-  authUrl.searchParams.set("client_id", clientId);
-  authUrl.searchParams.set("redirect_uri", callbackUrl);
-  authUrl.searchParams.set("scope", "user:email");
-  authUrl.searchParams.set("state", state);
-
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: authUrl.toString(),
-      "Set-Cookie": createOAuthStateCookie(state),
-    },
-  });
-});
-
-route("GET", "/api/auth/github/callback", false, async ({ req, url }) => {
-  const clientOrigin = (process.env.CLIENT_ORIGIN || process.env.APP_URL || "http://localhost:3000").trim().replace(/\/+$/, "");
-  const error = url.searchParams.get("error");
-  if (error) {
-    return oauthFail(clientOrigin, `GitHub sign-in was cancelled: ${error}`);
-  }
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
-  // The state cookie must exist, equal the state exactly, carry a valid signature and expiry, and be unused.
-  if (!consumeOAuthState(req.headers.get("cookie"), state, "github")) {
-    return oauthFail(clientOrigin, "Invalid or expired OAuth state (CSRF check failed)");
-  }
-
-  const clientId = process.env.GITHUB_CLIENT_ID?.trim();
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
-  if (!clientId || !clientSecret) {
-    return oauthFail(clientOrigin, "GitHub OAuth credentials missing on server");
-  }
-
-  const tokenRes = await fetch(providerUrl("GITHUB_TOKEN_URL", "https://github.com/login/oauth/access_token"), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code: code || "",
-    }),
-  });
-  if (!tokenRes.ok) {
-    return oauthFail(clientOrigin, "Failed to exchange authorization code with GitHub");
-  }
-  const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string };
-  if (!tokenData.access_token) {
-    return oauthFail(clientOrigin, tokenData.error || "No access token received from GitHub");
-  }
-
-  const userRes = await fetch(providerUrl("GITHUB_API_URL", "https://api.github.com") + "/user", {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      "User-Agent": "Coherence-App",
-    },
-  });
-  if (!userRes.ok) {
-    return oauthFail(clientOrigin, "Failed to retrieve user profile from GitHub");
-  }
-  const ghUser = (await userRes.json()) as Record<string, unknown>;
-  if (typeof ghUser.id !== "number" && typeof ghUser.id !== "string") {
-    return oauthFail(clientOrigin, "Incomplete profile data received from GitHub");
-  }
-
-  // Always ask GitHub for the verified address list; the profile's `email` field is never trusted.
-  let verifiedEmail: string | null = null;
-  try {
-    const emailsRes = await fetch(providerUrl("GITHUB_API_URL", "https://api.github.com") + "/user/emails", {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-        "User-Agent": "Coherence-App",
-      },
+    return new Response(null, {
+      status: 302,
+      headers: { Location: authUrl.toString(), "Set-Cookie": createOAuthStateCookie(state) },
     });
-    if (emailsRes.ok) verifiedEmail = pickGithubEmail(await emailsRes.json());
-  } catch {
-    /* provider failure: continue without a verified email (no account linking, noreply identity) */
-  }
+  });
 
-  const identity = githubIdentity(ghUser, verifiedEmail);
-  if (!identity.ok) return oauthFail(clientOrigin, identity.reason);
+  route("GET", path + "/callback", false, async ({ req, url }) => {
+    const { clientOrigin, credentials } = oauthConfig(provider);
+    if (!consumeOAuthState(req.headers.get("cookie"), url.searchParams.get("state"), provider)) {
+      return oauthFail(clientOrigin, "Invalid or expired OAuth state. Start sign-in again.", false);
+    }
+    if (url.searchParams.has("error")) return oauthFail(clientOrigin, label + " sign-in was not completed.");
+    const code = url.searchParams.get("code");
+    if (!code) return oauthFail(clientOrigin, "The authorization code is missing. Start sign-in again.");
+    if (!credentials) return oauthFail(clientOrigin, unavailable);
 
-  let user;
-  try {
-    user = await findOrCreateOAuthUser(
-      "github",
-      { id: identity.id, email: identity.email, emailVerified: identity.emailVerified, name: identity.name, avatar: identity.avatar },
-      seedAccount
-    );
-  } catch (e) {
-    if (e instanceof OAuthLinkError) return oauthFail(clientOrigin, e.message);
-    throw e;
-  }
+    const tokenUrl = provider === "google"
+      ? providerUrl("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token")
+      : providerUrl("GITHUB_TOKEN_URL", "https://github.com/login/oauth/access_token");
+    const tokenBody = new URLSearchParams({
+      code,
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+      redirect_uri: credentials.callback,
+    });
+    if (provider === "google") tokenBody.set("grant_type", "authorization_code");
+    const tokenData = providerObject(await providerJson(tokenUrl, {
+      method: "POST", headers: { Accept: "application/json" }, body: tokenBody,
+    }));
+    if (typeof tokenData?.access_token !== "string" || !tokenData.access_token) {
+      return oauthFail(clientOrigin, "Could not complete authorization with " + label + ". Start sign-in again.");
+    }
 
-  const token = createToken(user.id, user.token_version);
+    const githubApi = providerUrl("GITHUB_API_URL", "https://api.github.com");
+    const userUrl = provider === "google"
+      ? providerUrl("GOOGLE_USERINFO_URL", "https://www.googleapis.com/oauth2/v3/userinfo")
+      : githubApi + "/user";
+    const headers = { Authorization: "Bearer " + tokenData.access_token, Accept: "application/json", "User-Agent": "Coherence-App" };
+    const profile = providerObject(await providerJson(userUrl, { headers }));
+    if (!profile) return oauthFail(clientOrigin, "Could not retrieve your " + label + " profile. Try again.");
 
-  const headers = new Headers();
-  headers.set("Location", `${clientOrigin}/app`);
-  headers.append("Set-Cookie", createSessionCookie(token));
-  headers.append("Set-Cookie", clearOAuthStateCookie());
-
-  return new Response(null, { status: 302, headers });
-});
+    let identity = provider === "google" ? googleIdentity(profile) : githubIdentity(profile, null);
+    if (!identity.ok) return oauthFail(clientOrigin, identity.reason);
+    try {
+      if (provider === "github") {
+        const linked = await findLinkedOAuthUser(provider, identity.id);
+        if (linked) return signedIn(clientOrigin, linked);
+        const emails = await providerJson(githubApi + "/user/emails", { headers });
+        // First sign-in needs a successful lookup to distinguish an absent address from an outage.
+        if (!Array.isArray(emails)) return oauthFail(clientOrigin, "Could not verify your GitHub email. Try again.");
+        identity = githubIdentity(profile, pickGithubEmail(emails));
+        if (!identity.ok) return oauthFail(clientOrigin, identity.reason);
+      }
+      return signedIn(clientOrigin, await findOrCreateOAuthUser(provider, identity, seedAccount));
+    } catch (error) {
+      if (!(error instanceof OAuthLinkError)) console.error("[oauth:" + provider + "] Account persistence failed");
+      return oauthFail(clientOrigin, error instanceof OAuthLinkError ? error.message : "Could not finish sign-in. Try again.");
+    }
+  });
+}
 
 route("GET", "/api/me", true, (c) => ({ user: needUser(c) }));
 

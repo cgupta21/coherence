@@ -22,8 +22,69 @@ Forms have persistent associated labels, stable IDs, password-manager autocomple
 field-level described errors, visible focus and named password visibility controls.
 Validation focuses the first invalid field. Status and errors have live-region
 semantics; actual screen-reader operation still needs separate verification.
-Password reset is explicitly unavailable. OAuth links and cookie/session policies
-remain unchanged. Expiry keeps account drafts and requires explicit sign-in.
+Password reset is explicitly unavailable. Expiry keeps account drafts and
+requires explicit sign-in.
+
+## Google and GitHub OAuth setup
+
+Both **Log in** and **Sign up** use the same provider flow. First sign-in creates
+and seeds a new Coherence account when the email is available. Returning sign-ins
+use the stored provider ID. A verified GitHub email or a Google-hosted email can
+link to an existing account. For a third-party email on a Google account, an
+existing Coherence account continues to use its existing sign-in method. A
+GitHub email service failure during first sign-in asks the user to retry. A
+successful GitHub response with no verified address can create a noreply
+identity.
+
+### Production callback registration
+
+1. In Google Auth Platform, complete **Branding** and **Audience**, then create a
+   **Web application** OAuth client under **Clients**. Add
+   `https://coherence-dev.vercel.app/api/auth/google/callback` under **Authorized
+   redirect URIs**. The server requests `openid email profile`. Configure the
+   intended audience for testing or public sign-in.
+   [Google client setup](https://support.google.com/cloud/answer/15549257)
+2. In GitHub **Settings → Developer settings → OAuth Apps**, create an OAuth app.
+   Set **Homepage URL** to `https://coherence-dev.vercel.app` and **Authorization
+   callback URL** to `https://coherence-dev.vercel.app/api/auth/github/callback`.
+   Use the exact callback with wildcard matching off. The server requests
+   `user:email`. [GitHub OAuth app setup](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+   [GitHub callback matching](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls)
+
+Set these variables on the existing **Render** service. Copy each client ID and
+its matching client secret directly from that provider's console. Store the
+secrets on Render only.
+
+| Render variable | Value |
+| --- | --- |
+| `CLIENT_ORIGIN` | `https://coherence-dev.vercel.app` |
+| `GOOGLE_CLIENT_ID` | Google Web application client ID |
+| `GOOGLE_CLIENT_SECRET` | Secret for that Google client |
+| `GOOGLE_CALLBACK_URL` | `https://coherence-dev.vercel.app/api/auth/google/callback` |
+| `GITHUB_CLIENT_ID` | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | Secret for that GitHub OAuth App |
+| `GITHUB_CALLBACK_URL` | `https://coherence-dev.vercel.app/api/auth/github/callback` |
+| `COOKIE_SAMESITE_NONE` | `false` or unset for this same-origin topology |
+
+Keep the existing `JWT_SECRET` and `NODE_ENV=production`. `APP_URL` is an
+OAuth redirect fallback if `CLIENT_ORIGIN` is unset. The start and callback
+requests both pass through the frontend proxy so the callback receives the
+same host-only state cookie and can set the session cookie for the frontend.
+
+On **Vercel Production**, `API_PROXY_TARGET=https://coherence-wv26.onrender.com`
+routes `/api` to Render and `NEXT_PUBLIC_API_URL` stays unset or empty. OAuth
+credentials belong only on the server.
+
+For local development with the Next.js proxy, set `NEXT_PUBLIC_API_URL=`
+and `API_PROXY_TARGET=http://localhost:4000` in the client environment. Use
+`CLIENT_ORIGIN=http://localhost:3000` and register
+`http://localhost:3000/api/auth/google/callback` and
+`http://localhost:3000/api/auth/github/callback` with the development clients.
+
+After an approved rollout, use a fresh browser session for each provider.
+Start with **Sign up**, confirm arrival at `/app`, sign out, then use
+**Log in** with the same provider account and confirm it opens the same
+workspace. Verify email/password sign-in independently with an existing account.
 
 ## Existing session policy
 
