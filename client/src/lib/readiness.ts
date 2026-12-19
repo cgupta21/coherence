@@ -23,8 +23,7 @@ export function warmServer(options: { force?: boolean; timeoutMs?: number } = {}
   return flight;
 }
 
-export const readinessMessage = (state: ReadinessState | "checking") => ({
-  checking: "Getting things ready…",
+export const readinessMessage = (state: ReadinessState) => ({
   ready: "",
   offline: "You’re offline. Connect to sign in. Previously opened drafts remain on this device for their account.",
   unavailable: "Unable to connect. Please try again.",

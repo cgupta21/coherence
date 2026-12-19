@@ -4,14 +4,130 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium, expect } from "@playwright/test";
+import { chromium, expect, type Page } from "@playwright/test";
 import { TestProcess, portAvailable } from "./process-support";
-const database=process.env.AUTH_UX_DATABASE_URL||"", target=new URL(database);
-assert.equal(target.hostname,"127.0.0.1"); assert.match(target.pathname,/^\/coherence_phase04b_/);
+import { app as workspaceApp, withWorkspace } from "./workspace-browser-fixture";
 const out=resolve(process.env.AUTH_UX_OUTPUT!), mode=process.env.AUTH_UX_MODE||"final";
+const database=process.env.AUTH_UX_DATABASE_URL||"";
+if (mode !== "silent-readiness") {
+  const target = new URL(database);
+  assert.equal(target.hostname,"127.0.0.1"); assert.match(target.pathname,/^\/coherence_phase04b_/);
+}
 const app="http://localhost:4650", api="http://localhost:4651", password=randomBytes(20).toString("hex"), secret=randomBytes(32).toString("hex");
 const children:TestProcess[]=[], evidence:any[]=[], checks:string[]=[], responses:any[]=[], diagnostics:string[]=[];
 mkdirSync(out,{recursive:true});
+
+async function assertSilentReadiness(page: Page) {
+  await expect(page.getByRole("button", { name: "Retry connection" })).toHaveCount(0);
+  await expect(page.getByText(/Getting things ready|Server ready|Unable to connect/)).toHaveCount(0);
+  await expect(page.locator("main").getByRole("alert")).toHaveText("");
+  for (const provider of ["Google", "GitHub"]) {
+    await expect(page.getByRole("link", { name: provider, exact: true })).toHaveAttribute("href", new RegExp(`/api/auth/${provider.toLowerCase()}$`));
+  }
+  // OAuth controls immediately follow the card heading; no empty banner wrapper remains.
+  assert.equal(await page.getByRole("heading", { level: 1 }).evaluate(heading => {
+    const next = heading.parentElement?.nextElementSibling;
+    return !!next?.querySelector('a[href$="/api/auth/google"]');
+  }), true);
+}
+
+/** Targeted dev-browser lane using the existing disposable PGlite workspace fixture. */
+async function silentReadiness() {
+  await withWorkspace(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || [
+      "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    ].find(existsSync) });
+    const email = `silent-readiness-${randomBytes(5).toString("hex")}@example.test`;
+    try {
+      for (const kind of ["signup", "login"] as const) {
+        const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } });
+        try {
+          const page = await context.newPage();
+          let healthRequests = 0, authRequests = 0;
+          let health: "unavailable" | "ready" | "timeout" = "unavailable";
+          let releaseWarmup!: () => void;
+          const warmupGate = new Promise<void>(done => { releaseWarmup = done; });
+          await page.route("**/api/health", async route => {
+            healthRequests++;
+            const status = health;
+            if (healthRequests === 1) await warmupGate;
+            if (status === "timeout") await new Promise(done => setTimeout(done, 6500));
+            await route.fulfill({ status: status === "unavailable" ? 503 : 200, body: status === "unavailable" ? "starting" : "ok" }).catch(() => {});
+          });
+          let rejectAuth = true;
+          let releaseAuth!: () => void;
+          const authGate = new Promise<void>(done => { releaseAuth = done; });
+          await page.route(`**/api/auth/${kind}`, async route => {
+            authRequests++;
+            if (!rejectAuth) { await route.continue(); return; }
+            await authGate;
+            await route.fulfill({ status: kind === "login" ? 401 : 409, contentType: "application/json", body: JSON.stringify({ error: "fixture internal detail" }) });
+          });
+
+          await page.goto(`${workspaceApp}/${kind}`);
+          await expect.poll(() => healthRequests).toBe(1);
+          await assertSilentReadiness(page);
+          const warmupResponse = page.waitForResponse(r => new URL(r.url()).pathname === "/api/health");
+          releaseWarmup();
+          assert.equal((await warmupResponse).status(), 503);
+          await assertSilentReadiness(page);
+          const submit = page.locator('button[type="submit"]');
+          await expect(submit).toBeEnabled();
+          checks.push(`${kind}: background warm-up runs silently while pending and after failure; no placeholder or retry control`);
+
+          if (kind === "signup") {
+            await page.locator("#signup-name").fill("Silent readiness fixture");
+            await page.locator("#signup-terms").check();
+          }
+          await page.locator(`#${kind}-email`).fill(email);
+          await page.locator(`#${kind}-password`).fill(password);
+          assert.equal(healthRequests, 1, "Passive warm-up does not poll");
+          const alert = page.locator("main").getByRole("alert");
+          await submit.click();
+          await expect(alert).toHaveText("Unable to connect. Please try again.");
+          await expect(submit).toBeEnabled();
+          assert.equal(healthRequests, 2);
+          assert.equal(authRequests, 0, "Unavailable readiness must prevent authentication submission");
+          await expect(page.getByRole("button", { name: "Retry connection" })).toHaveCount(0);
+
+          if (kind === "login") {
+            health = "timeout";
+            await submit.click();
+            await expect(submit).toBeDisabled();
+            await expect(submit).toBeEnabled({ timeout: 8000 });
+            await expect(alert).toHaveText("Unable to connect. Please try again.");
+            assert.equal(authRequests, 0, "Readiness timeout must prevent authentication submission");
+          }
+          checks.push(`${kind}: connection failure is reported only after submit; form can retry`);
+
+          health = "ready";
+          await submit.click();
+          await expect.poll(() => authRequests).toBe(1);
+          await expect(submit).toBeDisabled();
+          await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
+          await page.locator("form").evaluate(form => {
+            form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+            form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+          });
+          releaseAuth();
+          await expect(alert).toContainText(kind === "login" ? "incorrect" : "Could not create that account");
+          await expect(submit).toBeEnabled();
+          assert.equal(authRequests, 1, "Duplicate submissions must be ignored");
+          assert.ok(!(await alert.innerText()).includes("fixture internal detail"));
+
+          rejectAuth = false;
+          await submit.click();
+          await page.waitForURL("**/app", { timeout: 30000 });
+          assert.equal(authRequests, 2);
+          checks.push(`${kind}: genuine authentication feedback, duplicate guard and successful real authentication after retry`);
+        } finally { await context.close(); }
+      }
+    } finally { await browser.close(); }
+  });
+  writeFileSync(resolve(out, "evidence.json"), JSON.stringify({ mode, checks }, null, 2));
+  console.log(`PASS ${mode}: ${checks.length} scenario groups`);
+}
+
 async function main(){
   await portAvailable(4650); await portAvailable(4651);
   const front=new TestProcess("Auth production frontend",process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","4650"],{cwd:process.cwd(),env:{...process.env,API_PROXY_TARGET:api,NEXT_TELEMETRY_DISABLED:"1"}},[secret,password]);
@@ -22,18 +138,22 @@ async function main(){
     page.on("response",r=>{const path=new URL(r.url()).pathname;if(path.includes("health"))responses.push({path,status:r.status()});});
     page.on("pageerror", e=>diagnostics.push(e.name+": "+e.message.replaceAll(password,"[redacted]")));
     if(mode!=="baseline"){
-      await page.goto(app+"/login");
-      await expect(page.getByRole("button",{name:"Retry connection"})).toBeVisible({timeout:10000});
-      await expect(page.getByRole("status").filter({hasText:"Unable to connect. Please try again."})).toBeVisible();
+      for (const kind of ["login", "signup"]) {
+        const health = page.waitForResponse(r => new URL(r.url()).pathname === "/api/health", { timeout: 10000 });
+        await page.goto(app+"/"+kind);
+        await assertSilentReadiness(page);
+        assert.ok((await health).status() >= 400);
+        await assertSilentReadiness(page);
+      }
       const before=responses.length; await page.waitForTimeout(1200); assert.equal(responses.length,before);
       await page.screenshot({path:resolve(out,"startup-unavailable.png"),fullPage:true});
-      checks.push("Frontend starts before backend; actionable bounded failure, no polling");
+      checks.push("Both auth pages start before backend; silent bounded warm-up, no polling or banner space");
     }
     const back=new TestProcess("Auth backend","bun",["--no-env-file","src/index.ts"],{cwd:resolve("../server"),env:{...process.env,NODE_ENV:"development",DATABASE_URL:database,TEST_DATABASE_URL:"",PG_SESSION_URL:"",JWT_SECRET:secret,PORT:"4651",CLIENT_ORIGIN:app,AUTH_RATE_LIMIT_MAX:"1000"}},[secret,password]);
     children.push(back); await back.ready(api+"/health","Coherence server listening");
     if(mode!=="baseline"){
-      await page.getByRole("button",{name:"Retry connection"}).click();
-      await expect(page.getByRole("status").filter({hasText:/Server ready|Getting things ready|Unable to connect/})).toHaveCount(0);
+      await page.goto(app+"/login");
+      await assertSilentReadiness(page);
       for(const base of [app,api]){const health=await context.request.get(base+"/api/health",{headers:{Origin:app}});assert.equal(health.status(),200);assert.equal(await health.text(),"ok");assert.match(health.headers()["cache-control"],/no-store/);assert.equal(health.headers()["access-control-allow-origin"],app);}
       checks.push("Backend recovery; same-origin and direct public health return only ok, no-store");
     }
@@ -65,7 +185,7 @@ async function main(){
         await page.screenshot({path:resolve(out,`validation-${kind}-390.png`),fullPage:true});
       }
       checks.push("Both forms: validation descriptions/focus; keyboard Tab/Space password controls and visible focus; 44px toggles");
-      await page.goto(app+"/login");await expect(page.getByRole("status").filter({hasText:/Server ready|Getting things ready|Unable to connect/})).toHaveCount(0);
+      await page.goto(app+"/login");await assertSilentReadiness(page);
       await page.getByLabel("Work Email (required)").fill("invalid@example.test");await page.getByLabel("Password (required)",{exact:true}).fill(password);
       const submit=page.locator('button[type="submit"]');
       await submit.click();await expect(page.locator("main").getByRole("alert")).toContainText("incorrect");await expect(submit).toBeEnabled();
@@ -84,7 +204,7 @@ async function main(){
       await context.setOffline(true);await submit.click();await expect(page.locator("main").getByRole("alert")).toContainText("offline");await expect(submit).toBeEnabled();await context.setOffline(false);
       checks.push("Offline login terminates; account-specific draft notice retained");
       await page.route('**/api/health',async route=>{await new Promise(r=>setTimeout(r,6500));await route.fulfill({status:200,body:"ok"}).catch(()=>{});});
-      await submit.click();await expect(page.locator("main").getByRole("alert")).toContainText("did not respond in time",{timeout:8000});await expect(submit).toBeEnabled();await page.unroute('**/api/health');
+      await submit.click();await expect(page.locator("main").getByRole("alert")).toContainText("Unable to connect. Please try again.",{timeout:8000});await expect(submit).toBeEnabled();await page.unroute('**/api/health');
       checks.push("Slow health response aborts within5s; submit ends and retry remains possible");
       for(const provider of ["google","github"]){const response=await context.request.get(app+"/api/auth/"+provider,{maxRedirects:0});assert.equal(response.status(),503);assert.match((await response.json()).error,/OAuth is not configured/);}
       checks.push("Unconfigured OAuth providers retain explicit503 configuration-error behavior; no external credentials used");
@@ -115,4 +235,4 @@ async function main(){
     writeFileSync(resolve(out,'evidence.json'),JSON.stringify({mode,browser:browser.version(),checks,responses,evidence,diagnostics},null,2));console.log('PASS '+mode+' authentication/accessibility browser: '+checks.length+' scenario groups');
   } finally {await browser.close();}
 }
-void main().catch(e=>{console.error(String(e).replaceAll(password,"[fixture credential redacted]").replaceAll(secret,"[fixture secret redacted]"));writeFileSync(resolve(out,'failure.json'),JSON.stringify({checks,responses,evidence,error:String(e)},null,2));process.exitCode=1;}).finally(async()=>{for(const c of children.reverse())await c.stop();});
+void (mode === "silent-readiness" ? silentReadiness() : main()).catch(e=>{console.error(String(e).replaceAll(password,"[fixture credential redacted]").replaceAll(secret,"[fixture secret redacted]"));writeFileSync(resolve(out,'failure.json'),JSON.stringify({checks,responses,evidence,error:String(e)},null,2));process.exitCode=1;}).finally(async()=>{for(const c of children.reverse())await c.stop();});

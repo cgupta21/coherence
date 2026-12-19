@@ -42,7 +42,6 @@ test("readiness routing, coalescing, failure, retry, offline and bounded body re
     } finally { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); }
     globalThis.fetch = async () => new Response("ok");
     assert.equal((await warmServer({ force: true })).state, "ready");
-    assert.equal(readinessMessage("checking"), "Getting things ready…");
     assert.equal(readinessMessage("ready"), "");
     assert.equal(readinessMessage("unavailable"), "Unable to connect. Please try again.");
     assert.equal(readinessMessage("timeout"), "Unable to connect. Please try again.");
