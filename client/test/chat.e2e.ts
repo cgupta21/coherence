@@ -6,7 +6,8 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as Y from "yjs";
-import { SyncProvider, type ChatBroadcastEvent } from "../src/lib/sync/SyncProvider";
+import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { openChatRelay } from "../../scripts/test-chat-relay";
 
 const PORT = 4603;
 const BASE = `http://localhost:${PORT}`;
@@ -19,10 +20,11 @@ const until = async (fn: () => boolean, label: string, ms = 5000) => {
   }
 };
 
-const req = async (path: string, method = "GET", body?: unknown, token?: string): Promise<Record<string, any>> => {
+const req = async (path: string, method = "GET", body?: unknown, token?: string, tab?: string): Promise<Record<string, any>> => {
   const res = await fetch(BASE + path, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(tab ? { "X-Coherence-Chat-Session": tab } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = (await res.json()) as Record<string, any>;
@@ -61,10 +63,8 @@ async function main() {
         createSocket: (url) => new (WebSocket as any)(url, { headers: { Authorization: `Bearer ${token}` } }),
       });
       p.awareness.setLocalStateField("user", { id: name, name, color: "#fff" });
-      const events: ChatBroadcastEvent[] = [];
-      p.onChat((ev) => events.push(ev));
       p.connect();
-      return { d, p, events };
+      return { d, p };
     };
 
     const A = mk(aToken, "Ann");
@@ -73,42 +73,51 @@ async function main() {
     await until(() => A.p.status === "synced" && B.p.status === "synced", "both clients synced");
     console.log("✓ clients connected to room");
 
-    // 1. Ann sends message -> Bob receives live
-    const m1 = (await req(`/api/docs/${doc.id}/chat`, "POST", { text: "Hello Bob from Ann" }, aToken)).message;
-    assert.equal(m1.text, "Hello Bob from Ann");
-    await until(() => B.events.length >= 1, "Bob receives live chat from Ann");
-    assert.equal(B.events[0].type, "message");
-    assert.equal(B.events[0].message?.text, "Hello Bob from Ann");
-    console.log("✓ real-time delivery: Ann -> Bob");
+    const aTab = crypto.randomUUID(), bTab = crypto.randomUUID();
+    const aRelay = await openChatRelay(BASE, doc.id, aToken, aTab);
+    const bRelay = await openChatRelay(BASE, doc.id, bToken, bTab);
+    try {
+      // 1. Ann sends message -> Bob receives live over SSE
+      const m1 = (await req(`/api/docs/${doc.id}/chat`, "POST", { text: "Hello Bob from Ann" }, aToken, aTab)).message;
+      assert.equal(m1.text, "Hello Bob from Ann");
+      await until(() => bRelay.events.length === 1 && aRelay.events.length === 1, "Bob receives live chat from Ann");
+      assert.deepEqual(bRelay.events[0], { type: "message", message: m1 });
+      assert.deepEqual(aRelay.events[0], bRelay.events[0]);
+      console.log("✓ real-time delivery: Ann -> Bob");
 
-    // 2. Bob (viewer) replies -> Ann receives live
-    const m2 = (await req(`/api/docs/${doc.id}/chat`, "POST", { text: "Hey Ann, viewer here!" }, bToken)).message;
-    await until(() => A.events.length >= 2, "Ann receives live chat from Bob");
-    assert.equal(A.events[1].message?.text, "Hey Ann, viewer here!");
-    console.log("✓ real-time delivery: Bob (viewer) -> Ann");
+      // 2. Bob (viewer) replies -> Ann receives live
+      const m2 = (await req(`/api/docs/${doc.id}/chat`, "POST", { text: "Hey Ann, viewer here!" }, bToken, bTab)).message;
+      assert.equal(m2.text, "Hey Ann, viewer here!");
+      await until(() => aRelay.events.length === 2, "Ann receives live chat from Bob");
+      assert.deepEqual(aRelay.events[1], { type: "message", message: m2 });
+      console.log("✓ real-time delivery: Bob (viewer) -> Ann");
 
-    // 3. Bob edits his message -> Ann receives live edit
-    await req(`/api/docs/${doc.id}/chat/${m2.id}`, "PATCH", { text: "Hey Ann, viewer here! (edited)" }, bToken);
-    await until(() => A.events.length >= 3, "Ann receives edit event");
-    assert.equal(A.events[2].type, "edit");
-    assert.equal(A.events[2].message?.text, "Hey Ann, viewer here! (edited)");
-    console.log("✓ real-time edit: Bob edits own message");
+      // 3. Bob edits his message -> Ann receives live edit
+      const edit = await req(`/api/docs/${doc.id}/chat/${m2.id}`, "PATCH", { text: "Hey Ann, viewer here! (edited)" }, bToken, bTab);
+      assert.equal(edit.message.text, "Hey Ann, viewer here! (edited)");
+      await until(() => aRelay.events.length === 3, "Ann receives edit event");
+      assert.deepEqual(aRelay.events[2], { type: "edit", message: edit.message });
+      console.log("✓ real-time edit: Bob edits own message");
 
-    // 4. Ann (doc owner) deletes Bob's message -> Bob receives live delete
-    await req(`/api/docs/${doc.id}/chat/${m2.id}`, "DELETE", undefined, aToken);
-    await until(() => B.events.some((e) => e.type === "delete"), "Bob receives delete event");
-    const delEvent = B.events.find((e) => e.type === "delete")!;
-    assert.equal(delEvent.type, "delete");
-    assert.equal(delEvent.messageId, m2.id);
-    console.log("✓ real-time delete: Ann (owner) deletes Bob's message");
+      // 4. Ann (doc owner) deletes Bob's message -> Bob receives live delete
+      const deleted = await req(`/api/docs/${doc.id}/chat/${m2.id}`, "DELETE", undefined, aToken, aTab);
+      assert.equal(deleted.success, true);
+      await until(() => bRelay.events.some((e) => e.type === "delete"), "Bob receives delete event");
+      const delEvent = bRelay.events.find((e) => e.type === "delete")!;
+      assert.equal(delEvent.messageId, m2.id);
+      console.log("✓ real-time delete: Ann (owner) deletes Bob's message");
 
-    // 5. Chat history check
-    const history = (await req(`/api/docs/${doc.id}/chat`, "GET", undefined, aToken)).messages;
-    assert.equal(history.length, 2);
-    assert.equal(history[0].text, "Hello Bob from Ann");
-    assert.equal(history[1].text, ""); // deleted text is blanked
-    assert.ok(history[1].deletedAt);
-    console.log("✓ history and soft-delete verified");
+      // 5. A same-tab reconnect can reconcile known messages; a fresh tab cannot.
+      const path = `/api/docs/${doc.id}/chat?known=${m1.id},${m2.id}`;
+      const history = (await req(path, "GET", undefined, aToken, aTab)).messages;
+      assert.equal(history.length, 2);
+      assert.equal(history[0].text, "Hello Bob from Ann");
+      assert.equal(history[1].text, ""); // deleted text is blanked
+      assert.ok(history[1].deletedAt);
+      assert.deepEqual((await req(path, "GET", undefined, aToken, crypto.randomUUID())).messages, []);
+      assert.deepEqual((await req(`/api/docs/${doc.id}/chat`, "GET", undefined, aToken, aTab)).messages, []);
+      console.log("✓ same-tab reconciliation, fresh-tab isolation and soft-delete verified");
+    } finally { await Promise.all([aRelay.close(), bRelay.close()]); }
 
     A.p.destroy();
     B.p.destroy();

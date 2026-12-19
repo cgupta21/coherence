@@ -7,6 +7,7 @@ import * as encoding from "lib0/encoding";
 import * as decoding from "lib0/decoding";
 import { fragmentText, markdownToFragment, plainFromMarkdown } from "../src/richText";
 import { CODE_ASSETS, CODE_FORMAT, CODE_FORMAT_CLOSE, CODE_PATHS, CODE_REMOVED, codeAsset, codeEntries, codeText } from "../src/codeWorkspace";
+import { openChatRelay } from "../../scripts/test-chat-relay";
 
 const PORT = 4555;
 const BASE = `http://localhost:${PORT}`;
@@ -36,10 +37,17 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stopChild(proc); });
 
-const api = async (path: string, token?: string, method = "GET", body?: unknown) => {
+const chatTabs = new Map<string, string>();
+function chatTab(token: string) {
+  const tab = chatTabs.get(token) ?? crypto.randomUUID();
+  chatTabs.set(token, tab);
+  return tab;
+}
+const api = async (path: string, token?: string, method = "GET", body?: unknown, tab?: string) => {
   const res = await fetch(BASE + path, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token && /\/chat(?:[/?]|$)/.test(path) ? { "X-Coherence-Chat-Session": tab ?? chatTab(token) } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const session = res.headers
@@ -685,7 +693,7 @@ describe("spreadsheets", () => {
   });
 
   describe("per-document chat", () => {
-    test("send/receive across 2 sockets; viewer can chat; viewer cannot write Yjs but receives chat", async () => {
+    test("send/receive across 2 relays; viewer can chat; viewer cannot write Yjs but receives chat", async () => {
       const owner = await signup("ChatOwner1");
       const viewer = await signup("ChatViewer1");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc 1", category: "doc" })).data.doc;
@@ -700,27 +708,27 @@ describe("spreadsheets", () => {
       await Bun.sleep(200);
       expect(cOwner.plain()).toBe("");
 
-      // Owner sends chat message via REST POST
-      const send1 = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Hello from owner!" });
-      expect(send1.status).toBe(200);
-      expect(send1.data.message.text).toBe("Hello from owner!");
-
-      // Live delivery to both sockets
-      await until(() => cOwner.chatEvents.length >= 1 && cViewer.chatEvents.length >= 1);
-      expect(cOwner.chatEvents[0].type).toBe("message");
-      expect(cOwner.chatEvents[0].message.text).toBe("Hello from owner!");
-      expect(cViewer.chatEvents[0].type).toBe("message");
-      expect(cViewer.chatEvents[0].message.text).toBe("Hello from owner!");
-
-      // Viewer can also send chat
-      const send2 = await api(`/api/docs/${doc.id}/chat`, viewer, "POST", { text: "Hello from viewer!" });
-      expect(send2.status).toBe(200);
-      await until(() => cOwner.chatEvents.length >= 2 && cViewer.chatEvents.length >= 2);
-      expect(cOwner.chatEvents[1].message.text).toBe("Hello from viewer!");
-      expect(cViewer.chatEvents[1].message.text).toBe("Hello from viewer!");
-
-      cOwner.disconnect();
-      cViewer.disconnect();
+      const ownerRelay = await openChatRelay(BASE, doc.id, owner, chatTab(owner));
+      const viewerRelay = await openChatRelay(BASE, doc.id, viewer, chatTab(viewer));
+      try {
+        const send1 = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Hello from owner!" });
+        expect(send1.status).toBe(200);
+        expect(send1.data.message.text).toBe("Hello from owner!");
+        await until(() => ownerRelay.events.length === 1 && viewerRelay.events.length === 1);
+        expect(ownerRelay.events[0]).toEqual({ type: "message", message: send1.data.message });
+        expect(viewerRelay.events[0]).toEqual(ownerRelay.events[0]);
+        const send2 = await api(`/api/docs/${doc.id}/chat`, viewer, "POST", { text: "Hello from viewer!" });
+        expect(send2.status).toBe(200);
+        await until(() => ownerRelay.events.length === 2 && viewerRelay.events.length === 2);
+        expect(ownerRelay.events[1]).toEqual({ type: "message", message: send2.data.message });
+        expect(viewerRelay.events[1]).toEqual(ownerRelay.events[1]);
+        expect(cOwner.chatEvents).toEqual([]);
+        expect(cViewer.chatEvents).toEqual([]);
+      } finally {
+        await Promise.all([ownerRelay.close(), viewerRelay.close()]);
+        cOwner.disconnect();
+        cViewer.disconnect();
+      }
     });
 
     test("stranger gets 403/404; removed collaborator is cut off live", async () => {
@@ -770,8 +778,9 @@ describe("spreadsheets", () => {
       expect(r2.status).toBe(200);
       expect(r2.data.message.id).toBe(msgId);
 
-      const list = await api(`/api/docs/${doc.id}/chat`, owner);
-      expect(list.data.messages.length).toBe(1);
+      const list = await api(`/api/docs/${doc.id}/chat?known=${msgId}`, owner);
+      expect(list.data.messages).toEqual([r1.data.message]);
+      expect((await api(`/api/docs/${doc.id}/chat`, owner)).data.messages).toEqual([]);
     });
 
     test("length/empty/rate-limit errors", async () => {
@@ -814,6 +823,9 @@ describe("spreadsheets", () => {
       await api(`/api/docs/${doc.id}/collaborators`, owner, "POST", { email: "chateditor5@test.dev", role: "editor" });
       await api(`/api/docs/${doc.id}/collaborators`, owner, "POST", { email: "chatviewer5@test.dev", role: "viewer" });
 
+      expect((await api(`/api/docs/${doc.id}/chat`, owner)).status).toBe(200);
+      expect((await api(`/api/docs/${doc.id}/chat`, viewer)).status).toBe(200);
+
       const mEditor = (await api(`/api/docs/${doc.id}/chat`, editor, "POST", { text: "Editor's note" })).data.message;
 
       // Viewer cannot edit or delete editor's message
@@ -833,7 +845,7 @@ describe("spreadsheets", () => {
       expect(oDel.status).toBe(200);
 
       // Verify soft deletion
-      const list = await api(`/api/docs/${doc.id}/chat`, viewer);
+      const list = await api(`/api/docs/${doc.id}/chat?known=${mEditor.id}`, viewer);
       const delMsg = list.data.messages.find((m: any) => m.id === mEditor.id);
       expect(delMsg).toBeDefined();
       expect(delMsg.text).toBe(""); // soft-deleted text is blanked
@@ -844,7 +856,7 @@ describe("spreadsheets", () => {
       expect(eEditDeleted.status).toBe(400);
     });
 
-    test("pagination before and gap-fill after", async () => {
+    test("known messages and gap-fill after a cursor are limited to the current tab", async () => {
       const owner = await signup("ChatOwner6");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc 6", category: "doc" })).data.doc;
 
@@ -854,34 +866,42 @@ describe("spreadsheets", () => {
         sentIds.push(r.data.message.id);
       }
 
-      // Default with limit 3 (newest 3: 4, 5, 6)
+      // Requesting history without a known message or cursor is always empty.
       const p1 = await api(`/api/docs/${doc.id}/chat?limit=3`, owner);
-      expect(p1.data.messages.map((m: any) => m.id)).toEqual(["msg-4", "msg-5", "msg-6"]);
-      expect(p1.data.hasMore).toBe(true);
+      expect(p1.data.messages).toEqual([]);
+      expect(p1.data.hasMore).toBe(false);
 
-      // Pagination before msg-4 with limit 3 (older 3: 1, 2, 3)
+      // A legacy backward cursor cannot retrieve history.
       const p2 = await api(`/api/docs/${doc.id}/chat?before=msg-4&limit=3`, owner);
-      expect(p2.data.messages.map((m: any) => m.id)).toEqual(["msg-1", "msg-2", "msg-3"]);
+      expect(p2.data.messages).toEqual([]);
       expect(p2.data.hasMore).toBe(false);
 
       // Gap-fill after msg-4 (messages created after msg-4: 5, 6)
       const p3 = await api(`/api/docs/${doc.id}/chat?after=msg-4`, owner);
       expect(p3.data.messages.map((m: any) => m.id)).toEqual(["msg-5", "msg-6"]);
+      expect(sentIds).toEqual(["msg-1", "msg-2", "msg-3", "msg-4", "msg-5", "msg-6"]);
+      const fresh = crypto.randomUUID();
+      expect((await api(`/api/docs/${doc.id}/chat?after=msg-4&known=msg-1`, owner, "GET", undefined, fresh)).data.messages).toEqual([]);
     });
 
-    test("unread counting and mark-read", async () => {
+    test("read endpoints have no durable unread count; live messages are available only to the established tab", async () => {
       const owner = await signup("ChatOwner7");
       const friend = await signup("ChatFriend7");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc 7", category: "doc" })).data.doc;
       await api(`/api/docs/${doc.id}/collaborators`, owner, "POST", { email: "chatfriend7@test.dev", role: "editor" });
+      expect((await api(`/api/docs/${doc.id}/chat`, friend)).status).toBe(200);
 
       // Owner sends 2 messages
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "msg 1" });
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "msg 2" });
+      const first = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "msg 1" });
+      const second = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "msg 2" });
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      const replay = await api(`/api/docs/${doc.id}/chat?known=${first.data.message.id},${second.data.message.id}`, friend);
+      expect(replay.data.messages).toEqual([first.data.message, second.data.message]);
 
-      // Friend unread count should be 2
+      // Browsers maintain their own unread state; the server does not persist it.
       const u1 = await api(`/api/docs/${doc.id}/chat/unread`, friend);
-      expect(u1.data.unreadCount).toBe(2);
+      expect(u1.data.unreadCount).toBe(0);
 
       // Friend marks as read
       const r = await api(`/api/docs/${doc.id}/chat/read`, friend, "POST");
@@ -892,19 +912,22 @@ describe("spreadsheets", () => {
       expect(u2.data.unreadCount).toBe(0);
 
       // Friend's own messages don't count toward friend's unread
-      await api(`/api/docs/${doc.id}/chat`, friend, "POST", { text: "msg 3" });
+      const reply = await api(`/api/docs/${doc.id}/chat`, friend, "POST", { text: "msg 3" });
+      expect(reply.status).toBe(200);
       const u3 = await api(`/api/docs/${doc.id}/chat/unread`, friend);
       expect(u3.data.unreadCount).toBe(0);
 
-      // But counts for owner
+      // The owner's unread state is also local to the browser.
       const uOwner = await api(`/api/docs/${doc.id}/chat/unread`, owner);
-      expect(uOwner.data.unreadCount).toBe(1);
+      expect(uOwner.data.unreadCount).toBe(0);
+      expect((await api(`/api/docs/${doc.id}/chat?after=${second.data.message.id}`, owner)).data.messages).toEqual([reply.data.message]);
     });
 
     test("trashed doc has no chat; permanent delete cascades", async () => {
       const owner = await signup("ChatOwner8");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc 8", category: "doc" })).data.doc;
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "important chat" });
+      const sent = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "important chat" });
+      expect(sent.status).toBe(200);
 
       // Move doc to trash (soft-delete)
       const trashRes = await api(`/api/docs/${doc.id}`, owner, "DELETE");
@@ -919,9 +942,9 @@ describe("spreadsheets", () => {
       // Restore doc
       const restoreRes = await api(`/api/docs/${doc.id}/restore`, owner, "POST");
       expect(restoreRes.status).toBe(200);
-      const getRestored = await api(`/api/docs/${doc.id}/chat`, owner);
+      const getRestored = await api(`/api/docs/${doc.id}/chat?known=${sent.data.message.id}`, owner);
       expect(getRestored.status).toBe(200);
-      expect(getRestored.data.messages.length).toBe(1);
+      expect(getRestored.data.messages).toEqual([sent.data.message]);
 
       // Permanent delete cascades
       await api(`/api/docs/${doc.id}`, owner, "DELETE"); // move to trash
@@ -937,20 +960,22 @@ describe("spreadsheets", () => {
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc 9", category: "doc" })).data.doc;
 
       // Add chat message
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Chat message before snapshot" });
+      const before = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Chat message before snapshot" });
+      expect(before.status).toBe(200);
 
       // Create snapshot
       await api(`/api/docs/${doc.id}/snapshots`, owner, "POST", { name: "snap1" });
 
       // Add another chat message
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Chat message after snapshot" });
+      const after = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Chat message after snapshot" });
+      expect(after.status).toBe(200);
 
       // Restore snapshot
       const snap = (await api(`/api/docs/${doc.id}/snapshots`, owner)).data.snapshots[0];
       await api(`/api/docs/${doc.id}/snapshots/${snap.id}/restore`, owner, "POST");
 
       // Both chat messages still exist!
-      const list = await api(`/api/docs/${doc.id}/chat`, owner);
+      const list = await api(`/api/docs/${doc.id}/chat?known=${before.data.message.id},${after.data.message.id}`, owner);
       expect(list.data.messages.length).toBe(2);
       expect(list.data.messages[0].text).toBe("Chat message before snapshot");
       expect(list.data.messages[1].text).toBe("Chat message after snapshot");
@@ -965,56 +990,65 @@ describe("spreadsheets", () => {
       expect(send.status).toBe(200);
       expect(send.data.message.text).toBe(xss);
 
-      const list = await api(`/api/docs/${doc.id}/chat`, owner);
+      const list = await api(`/api/docs/${doc.id}/chat?known=${send.data.message.id}`, owner);
       expect(list.data.messages[0].text).toBe(xss);
     });
 
-    test("chat messages are persisted in PostgreSQL and returned by the REST API", async () => {
+    test("chat relay messages are available to the established tab but not a fresh tab", async () => {
       const owner = await signup("ChatOwnerDB");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc DB", category: "doc" })).data.doc;
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Persisted message 1" });
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Persisted message 2" });
+      const first = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Session message 1" });
+      const second = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Session message 2" });
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
 
-      // A brand-new fetch (as after a page reload) still sees both messages.
-      const list = await api(`/api/docs/${doc.id}/chat`, owner);
+      const path = `/api/docs/${doc.id}/chat?known=${first.data.message.id},${second.data.message.id}`;
+      const list = await api(path, owner);
       expect(list.status).toBe(200);
       expect(list.data.messages.map((m: any) => m.text)).toEqual([
-        "Persisted message 1",
-        "Persisted message 2",
+        "Session message 1",
+        "Session message 2",
       ]);
+      const fresh = crypto.randomUUID();
+      expect((await api(path, owner, "GET", undefined, fresh)).data.messages).toEqual([]);
+      expect((await api(`/api/docs/${doc.id}/chat/messages/${first.data.message.id}`, owner, "GET", undefined, fresh)).status).toBe(404);
     });
 
     test("session cleanup: permanent delete removes the document and its chat", async () => {
       const owner = await signup("ChatOwnerClean");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc Clean", category: "doc" })).data.doc;
-      await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Session message" });
+      const sent = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { text: "Session message" });
+      expect(sent.status).toBe(200);
 
       // Before delete: chat is accessible in ephemeral session
-      const beforeDel = await api(`/api/docs/${doc.id}/chat`, owner);
+      const beforeDel = await api(`/api/docs/${doc.id}/chat?known=${sent.data.message.id}`, owner);
       expect(beforeDel.status).toBe(200);
       expect(beforeDel.data.messages.length).toBe(1);
 
-      // Move to trash then permanent delete -> triggers clearEphemeralChat
+      // Move to trash then permanently delete the document.
       await api(`/api/docs/${doc.id}`, owner, "DELETE");
       const delPerm = await api(`/api/docs/${doc.id}/permanent`, owner, "DELETE");
       expect(delPerm.status).toBe(200);
 
       // Chat endpoint returns 404
-      const afterPurge = await api(`/api/docs/${doc.id}/chat`, owner);
+      const afterPurge = await api(`/api/docs/${doc.id}/chat?known=${sent.data.message.id}`, owner);
       expect([403, 404]).toContain(afterPurge.status);
     });
 
-    test("pagination: the API returns every stored message for a document", async () => {
+    test("reconnect returns every known message for a document within the relay buffer", async () => {
       const owner = await signup("ChatOwnerCap");
       const doc = (await api("/api/docs", owner, "POST", { title: "Chat Doc Cap", category: "doc" })).data.doc;
 
       // Send 20 messages (within rate limit)
       for (let i = 0; i < 20; i++) {
-        await api(`/api/docs/${doc.id}/chat`, owner, "POST", { id: `cap-${i}`, text: `msg ${i}` });
+        const sent = await api(`/api/docs/${doc.id}/chat`, owner, "POST", { id: `cap-${i}`, text: `msg ${i}` });
+        expect(sent.status).toBe(200);
       }
 
-      const list = await api(`/api/docs/${doc.id}/chat?limit=100`, owner);
-      expect(list.data.messages.length).toBe(20);
+      const ids = Array.from({ length: 20 }, (_, i) => `cap-${i}`);
+      const list = await api(`/api/docs/${doc.id}/chat?known=${ids.join(",")}`, owner);
+      expect(list.data.messages.map((m: any) => m.id)).toEqual(ids);
+      expect((await api(`/api/docs/${doc.id}/chat?known=${ids.join(",")}`, owner, "GET", undefined, crypto.randomUUID())).data.messages).toEqual([]);
     });
   });
 });

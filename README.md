@@ -240,7 +240,32 @@ npm run test:browser                  # Multi-context Playwright collaboration s
 
 ### Automated test results
 
-The following figures are historical reported verification results, not a fresh test execution against the current commit.
+#### Implementation Review 4 — 19 December 2026
+
+The final local verification combines the original run and focused reruns of the corrected chat, DOM, dependency and anchored Undo/Redo tests. The backend results include the 14 native PostgreSQL cases executed separately against a disposable loopback database.
+
+| Verification | Result |
+| --- | ---: |
+| Backend named test cases | **341/341 passed** |
+| Frontend individually counted test cases | **40/40 passed** |
+| Frontend test programs (distinct test files) | **42/42 passed** |
+| Browser scenarios and checkpoints | **212/212 passed** |
+| Dependency security test cases | **11/11 passed** |
+| Production build | Passed |
+| Frontend and backend TypeScript | Passed |
+| ESLint | Passed |
+| Content Security Policy (CSP) | Passed |
+| Shipped compiler package integrity and ABI | Passed |
+| Compiler source reproducibility | **Outstanding** |
+| Manual acceptance test cases | **166 documented** |
+
+The frontend program count tracks distinct test files, several of which also report individual test cases. Dependency security is included in the frontend counted test cases. Browser results measure completed scenarios and named checkpoints, including collaboration across all five editors, role switching, Undo/Redo, offline recovery and temporary chat. These measurements have overlapping coverage and must be read individually. The 166 manual acceptance cases are the documented checklist below and require separate execution.
+
+The production build, TypeScript, ESLint and CSP checks passed during the original verification. The focused reruns established the corrected test results without repeating those successful checks. The shipped authority compiler passes integrity and ABI verification, while the current source generates different bundle bytes. Compiler source reproducibility remains outstanding.
+
+#### Historical verification results
+
+The following reported results are retained for comparison with the earlier verification runs.
 
 | Backend verification | Earlier baseline | Later reported PostgreSQL run |
 | --- | ---: | ---: |
@@ -267,7 +292,7 @@ The aggregate combines assertions, scenarios and test programs from previous ver
 
 Subsequent focused verification reported 46 OAuth authentication passes, 12 role-management checks (5 server and 7 browser), and 4 Undo/Redo integration checks. Temporary chat server, storage and browser checks also passed, but an exact aggregate count was not recorded. These focused results may overlap earlier coverage and are not added to the historical aggregate.
 
-The current full backend test count after the latest authentication, permission and chat changes has not been established by a fresh full run. Skipped tests are not passes. The 166 manual acceptance cases below are separate from automated results and do not imply completed manual verification.
+At the time of these historical reports, a fresh full backend count after the authentication, permission and chat changes was still pending. The IR4 results above establish the updated named-case count. Historical skipped tests remain excluded from pass counts.
 
 ### Manual acceptance testing
 

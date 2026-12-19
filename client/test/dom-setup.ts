@@ -38,6 +38,25 @@ class RO {
 }
 g.ResizeObserver = RO;
 w.ResizeObserver = RO as never;
+
+// jsdom has no EventSource. Tests can deliver actual relay frames to this
+// transport fixture; ordinary workspace tests leave its stream open and idle.
+export class TestEventSource {
+  static instances: TestEventSource[] = [];
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onopen: (() => void) | null = null;
+  closed = false;
+  constructor(readonly url: string, readonly options?: EventSourceInit) {
+    TestEventSource.instances.push(this);
+  }
+  message(data: unknown) {
+    if (this.closed) throw new Error("Cannot deliver to a closed EventSource");
+    this.onmessage?.(new w.MessageEvent("message", { data: JSON.stringify(data) }));
+  }
+  close() { this.closed = true; }
+}
+g.EventSource = TestEventSource;
+w.EventSource = TestEventSource as never;
 const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON() {} };
 const emptyRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} });
 w.Range.prototype.getBoundingClientRect = () => rect as DOMRect;

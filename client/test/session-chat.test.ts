@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { getSessionChat, setSessionChat, connectSessionChat, sessionNotifications } from "../src/lib/sessionChat";
+import { getSessionChat, setSessionChat, connectSessionChat, sessionNotifications, readSessionNotifications, sessionChatRead } from "../src/lib/sessionChat";
 import { identityStore, clearTabChat } from "../src/lib/offlineStore";
 
 const browser = new JSDOM("", { url: "http://localhost:3000" });
@@ -33,9 +33,23 @@ test("relay caches incoming history while the panel is closed and fresh tab stor
   }
   Object.assign(globalThis,{EventSource:FakeSource});
   const stop=connectSessionChat(user.id,"document");
-  stream!.onmessage!({data:JSON.stringify({type:"message",message:{id:"peer",docId:"document",userId:"peer",userName:"Peer",text:"Mention",mentions:[user.id],createdAt:2}})});
+  const message = { id:"peer",docId:"document",userId:"peer",userName:"Peer",text:"Mention",mentions:[user.id],createdAt:2 };
+  const deliver = (event: object) => stream!.onmessage!({ data: JSON.stringify(event) });
+  deliver({type:"message",message});
+  deliver({type:"message",message}); // retry or replay must not increment either count twice
   assert.equal(getSessionChat(user.id,"document")[0].text,"Mention");
+  assert.equal(getSessionChat(user.id,"document").length,1);
   assert.equal(sessionNotifications().unreadCount,1);
+  assert.equal(sessionChatRead("document",false).unreadCount,1);
+  assert.equal(readSessionNotifications(message.id).ok,true);
+  assert.equal(sessionNotifications().unreadCount,0);
+  assert.equal(sessionChatRead("document",true).unreadCount,0);
+  assert.equal(sessionChatRead("document",false).unreadCount,0);
+  deliver({type:"edit",message:{...message,text:"Removed mention",mentions:[]}});
+  assert.deepEqual(sessionNotifications().notifications,[]);
+  deliver({type:"message",message:{...message,id:"own",userId:user.id,createdAt:Date.now()+1,mentions:[]}});
+  assert.equal(sessionChatRead("document",false).unreadCount,0,"Own messages are not unread");
+  assert.ok(!JSON.stringify(localStorage).includes("Removed mention"));
   stop();
   sessionStorage.clear();
   assert.deepEqual(getSessionChat(user.id,"document"),[]);

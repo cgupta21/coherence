@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import * as Y from "yjs";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { identityStore } from "../src/lib/offlineStore";
+import { connectSessionChat, getSessionChat, setSessionChat, sessionChatId, sessionChatRead } from "../src/lib/sessionChat";
+import { TestEventSource } from "./dom-setup";
 import { ChatPanel } from "../src/components/workspace/ChatPanel";
 import { DocumentMetaPanel } from "../src/components/workspace/DocumentMetaPanel";
 import type { DocCategory, DocumentItem } from "../src/types/workspace";
@@ -25,6 +28,7 @@ function installFetch(handler: Parameters<typeof baseInstallFetch>[0]) {
   if (typeof window !== "undefined" && window.sessionStorage) {
     window.sessionStorage.clear();
   }
+  identityStore.save({ id: "u1", name: "Me", email: "me@chat.test" });
   return baseInstallFetch(handler);
 }
 
@@ -76,28 +80,22 @@ function fakeCollab(ydoc: Y.Doc, provider: SyncProvider, id: string, title: stri
 async function main() {
   console.log("per-document chat (UI)");
 
-  // 1. ChatPanel renders history; "Load older" loads previous page
+  // 1. ChatPanel restores tab history without requesting archived messages.
   {
     const history = [
       { id: "m1", docId: "d1", userId: "u2", userName: "Alice", text: "First message", createdAt: 1000 },
       { id: "m2", docId: "d1", userId: "u1", userName: "Me", text: "Second message", createdAt: 2000 },
     ];
-    let beforeLoaded = false;
+    const historyRequests: string[] = [];
     installFetch((c) => {
       if (c.url.includes("/api/docs/d1/chat/read")) return { success: true, unreadCount: 0 };
-      if (c.url.includes("/api/docs/d1/chat") && c.url.includes("before=m1")) {
-        beforeLoaded = true;
-        return {
-          messages: [{ id: "m0", docId: "d1", userId: "u2", userName: "Alice", text: "Ancient message", createdAt: 500 }],
-          hasMore: false,
-          unreadCount: 0,
-        };
-      }
-      if (c.url.includes("/api/docs/d1/chat")) {
-        return { messages: history, hasMore: true, unreadCount: 0 };
+      if (c.url.includes("/api/docs/d1/chat") && !c.url.endsWith("/members")) {
+        historyRequests.push(c.url);
+        return { messages: [], hasMore: false, unreadCount: 0 };
       }
       return {};
     });
+    setSessionChat("u1", "d1", history.map(message => ({ ...message, mentions: [], localStatus: "sent" })));
 
     const m = await mount(
       <ChatPanel
@@ -119,18 +117,15 @@ async function main() {
     assert.ok(bodyText.includes("Second message"), "Second message rendered");
     assert.ok(bodyText.includes("Alice"), "Author Alice rendered");
 
-    // "Load older"
+    // Archived history is unavailable in temporary chat.
     const loadOlderBtn = qa<HTMLButtonElement>(m.container, "button").find((b) =>
       b.textContent?.includes("Load older messages")
     );
-    assert.ok(loadOlderBtn, "Load older button exists");
-    await click(loadOlderBtn);
-    await settle(50);
-    assert.ok(beforeLoaded, "Older messages fetched with before=m1");
-    assert.ok(m.container.textContent?.includes("Ancient message"), "Ancient message prepended");
+    assert.equal(loadOlderBtn, undefined, "Archived messages cannot be loaded");
+    assert.ok(historyRequests.every(url => url.includes("after=m2")), "Only reconnect requests after the tab's known cursor are allowed");
 
     await m.unmount();
-    console.log("  ✓ renders history and pagination (Load older)");
+    console.log("  ✓ restores tab history and never requests older messages");
   }
 
   // 2. Sending clears input and shows the message; Enter sends; Shift+Enter inserts newline
@@ -277,7 +272,7 @@ async function main() {
     console.log("  ✓ delivery states (sending, failed, Retry) and offline notice");
   }
 
-  // 4. Incoming message appears live; unread badge increments and clears
+  // 4. Incoming SSE message appears live and the local unread count clears.
   {
     installFetch((c) => {
       if (c.url.includes("/api/docs/d1/chat/read")) return { success: true, unreadCount: 0 };
@@ -289,6 +284,10 @@ async function main() {
     const provider = new SyncProvider(ydoc, { getUrl: () => "ws://127.0.0.1:1/ws" });
 
     let unreadCount = 0;
+    const stop = connectSessionChat("u1", "d1");
+    const relay = TestEventSource.instances.at(-1)!;
+    assert.ok(relay.url.includes("/chat/events?chatSession=" + sessionChatId("u1")));
+    assert.equal(relay.options?.withCredentials, true);
     const m = await mount(
       <ChatPanel
         docId="d1"
@@ -307,10 +306,10 @@ async function main() {
     );
     await settle(50);
 
-    // Simulate incoming WebSocket chat message
+    // Deliver the same event shape as the authenticated SSE relay.
+    unreadCount = -1;
     await act(async () => {
-      (provider as any).chatListeners.forEach((l: any) =>
-        l({
+      relay.message({
           type: "message",
           message: {
             id: "incoming-1",
@@ -318,17 +317,19 @@ async function main() {
             userId: "u2",
             userName: "Bob",
             text: "Live message from Bob",
-            createdAt: Date.now(),
+            createdAt: Date.now(), mentions: [],
           },
-        })
-      );
+        });
     });
     await settle(50);
 
     assert.ok(m.container.textContent?.includes("Live message from Bob"), "incoming live message appears");
     assert.equal(unreadCount, 0, "unread count cleared while panel is open");
+    assert.equal(sessionChatRead("d1", false).unreadCount, 0);
 
     await m.unmount();
+    stop();
+    assert.equal(relay.closed, true);
     provider.destroy();
     ydoc.destroy();
     console.log("  ✓ live message delivery and mark-read");
@@ -358,18 +359,13 @@ async function main() {
         deleted = true;
         return { success: true, messageId: "msg-peer" };
       }
-      if (c.url.includes("/api/docs/d1/chat")) {
-        return {
-          messages: [
-            { id: "msg-own", docId: "d1", userId: "u1", userName: "Me", text: "Original own", createdAt: 1000 },
-            { id: "msg-peer", docId: "d1", userId: "u2", userName: "Alice", text: "Peer text", createdAt: 2000 },
-          ],
-          hasMore: false,
-          unreadCount: 0,
-        };
-      }
+      if (c.url.includes("/api/docs/d1/chat")) return { messages: [], hasMore: false, unreadCount: 0 };
       return {};
     });
+    setSessionChat("u1", "d1", [
+      { id: "msg-own", docId: "d1", userId: "u1", userName: "Me", text: "Original own", createdAt: 1000, mentions: [], localStatus: "sent" },
+      { id: "msg-peer", docId: "d1", userId: "u2", userName: "Alice", text: "Peer text", createdAt: 2000, mentions: [], localStatus: "sent" },
+    ]);
 
     const m = await mount(
       <ChatPanel
@@ -449,24 +445,11 @@ async function main() {
   // 7. Links are safe (http/https rendered as link with rel="noopener noreferrer")
   {
     installFetch((c) => {
-      if (c.url.includes("/api/docs/d1/chat")) {
-        return {
-          messages: [
-            {
-              id: "m-link",
-              docId: "d1",
-              userId: "u2",
-              userName: "Alice",
-              text: "Check https://example.com and http://test.org for info",
-              createdAt: 1000,
-            },
-          ],
-          hasMore: false,
-          unreadCount: 0,
-        };
-      }
+      if (c.url.includes("/api/docs/d1/chat")) return { messages: [], hasMore: false, unreadCount: 0 };
       return {};
     });
+    setSessionChat("u1", "d1", [{ id: "m-link", docId: "d1", userId: "u2", userName: "Alice",
+      text: "Check https://example.com and http://test.org for info", createdAt: 1000, mentions: [], localStatus: "sent" }]);
 
     const m = await mount(
       <ChatPanel
@@ -712,6 +695,8 @@ async function main() {
     const parsed = JSON.parse(stored!);
     assert.equal(parsed.length, 1);
     assert.equal(parsed[0].text, "Ephemeral session message");
+    assert.equal(getSessionChat("u1", "d-session")[0].text, "Ephemeral session message");
+    const tabId = sessionChatId("u1");
     console.log("  ✓ Chat message saved into sessionStorage");
 
     // Unmount (simulating reload)
@@ -740,6 +725,7 @@ async function main() {
     const refreshedText = mRefresh.container.textContent || "";
     assert.ok(refreshedText.includes("Ephemeral session message"), "Message restored from sessionStorage on page refresh");
     assert.equal(initialHistoryFetch, false, "Did not query server for initial history because sessionStorage already had chat history");
+    assert.equal(sessionChatId("u1"), tabId);
     console.log("  ✓ Page refresh restores chat history from sessionStorage");
     await mRefresh.unmount();
 
@@ -762,6 +748,7 @@ async function main() {
 
     const newTabText = mNewTab.container.textContent || "";
     assert.ok(!newTabText.includes("Ephemeral session message"), "New tab starts with clean session (no chat history)");
+    assert.notEqual(sessionChatId("u1"), tabId);
     console.log("  ✓ Tab-session cleanup: cleared sessionStorage yields clean chat");
     await mNewTab.unmount();
   }

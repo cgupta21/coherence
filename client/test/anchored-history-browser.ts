@@ -80,12 +80,23 @@ async function main() {
         await expect(body).toBeEditable({ timeout });
         await body.focus();
         await a.keyboard.insertText("Alpha Bravo");
+        await expect(body).toHaveText("Alpha Bravo");
+        await sync(a);
         await migrate(a);
         const original = new Y.Doc({ gc: false });
         Y.applyUpdate(original, readUpdate((await read()).update));
         const originalModel = new AnchoredSlices(original);
-        const source = [...original.getMap(sourceMap).keys()][0];
-        const originalAnchors = [originalModel.sourcePoint(source, 2), originalModel.sourcePoint(source, 8)];
+        assert.equal(originalModel.document.textContent, "Alpha Bravo");
+        // Migration retains an empty seed source. Resolve the live text's
+        // document positions instead of relying on map insertion order.
+        const first = originalModel.pointAt(3), second = originalModel.pointAt(9);
+        assert.ok(first && second);
+        const source = first.source;
+        assert.equal(second.source, source);
+        const originalSource = original.getMap<Y.XmlText>(sourceMap).get(source);
+        assert.ok(originalSource);
+        assert.equal(originalSource.toString(), "Alpha Bravo");
+        const originalAnchors = [first, second];
         const originalPositions = originalAnchors.map(point => originalModel.position(point)!);
         originalModel.destroy();
         original.destroy();

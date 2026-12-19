@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as Y from "yjs";
 import { SyncProvider } from "../src/lib/sync/SyncProvider";
+import { openChatRelay } from "../../scripts/test-chat-relay";
 
 const PORT = 4602;
 const BASE = `http://localhost:${PORT}`;
@@ -21,10 +22,11 @@ const until = async (fn: () => boolean, label: string, ms = 5000) => {
     await sleep(20);
   }
 };
-const post = async (path: string, body: unknown, token?: string): Promise<Record<string, any>> => {
+const post = async (path: string, body: unknown, token?: string, chatTab?: string): Promise<Record<string, any>> => {
   const res = await fetch(BASE + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(chatTab ? { "X-Coherence-Chat-Session": chatTab } : {}) },
     body: JSON.stringify(body),
   });
   const json = (await res.json()) as Record<string, any>;
@@ -146,21 +148,27 @@ async function main() {
     }, "Bob sees Ann by username via ticket flow", 3000);
     console.log("✓ ticket flow: presence with usernames synchronized within 3s");
 
-    // Chat delivers mentions live; the private inbox survives retries and room changes.
-    let chatEvent = "";
-    const unsubscribe = tB.p.onChat((event) => { if (event.type === "message") chatEvent = event.message?.id ?? ""; });
-    const messageId = crypto.randomUUID();
-    const chat = await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a);
-    await until(() => chatEvent === messageId, "live chat mention reaches Bob");
-    assert.equal(chat.message.id, messageId);
-    await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a);
-    const inbox = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number; notifications: { id: string; messageId: string }[] };
-    assert.equal(inbox.unreadCount, 1); assert.equal(inbox.notifications[0].messageId, messageId);
-    await post("/api/notifications/read", { id: inbox.notifications[0].id }, b);
-    const afterRead = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then((res) => res.json()) as { unreadCount: number };
-    assert.equal(afterRead.unreadCount, 0);
-    unsubscribe();
-    console.log("✓ live chat mentions + durable, deduplicated notifications + read state");
+    // Chat now uses a separate authenticated SSE relay, with tab-local notifications.
+    const aTab = crypto.randomUUID(), bTab = crypto.randomUUID();
+    const relay = await openChatRelay(BASE, doc.id, b, bTab);
+    try {
+      const messageId = crypto.randomUUID();
+      const chat = await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a, aTab);
+      const bob = await fetch(`${BASE}/api/me`, { headers: { Authorization: `Bearer ${b}` } }).then(res => res.json()) as { user: { id: string } };
+      assert.equal(chat.message.id, messageId);
+      assert.deepEqual(chat.message.mentions, [bob.user.id]);
+      await until(() => relay.events.length === 1, "live chat mention reaches Bob");
+      assert.deepEqual(relay.events[0], { type: "message", message: chat.message });
+      const retry = await post(`/api/docs/${doc.id}/chat`, { id: messageId, text: "Please review @bob" }, a, aTab);
+      assert.deepEqual(retry.message, chat.message);
+      const next = await post(`/api/docs/${doc.id}/chat`, { text: "Next message" }, a, aTab);
+      await until(() => relay.events.length >= 2, "subsequent relay message received");
+      assert.deepEqual(relay.events, [{ type: "message", message: chat.message }, { type: "message", message: next.message }]);
+      const inbox = await fetch(`${BASE}/api/notifications`, { headers: { Authorization: `Bearer ${b}` } }).then(res => res.json()) as { unreadCount: number; notifications: unknown[] };
+      assert.equal(inbox.unreadCount, 0);
+      assert.deepEqual(inbox.notifications, []);
+    } finally { await relay.close(); }
+    console.log("✓ live chat mentions + deduplicated relay + no durable notification inbox");
 
     tB.p.destroy();
     await until(() => {
