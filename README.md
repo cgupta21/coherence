@@ -8,10 +8,6 @@ Coherence is a real-time and offline-first collaborative workspace for rich docu
 
 - **Live Demo**: https://coherence-dev.vercel.app
 
-<p align="center">
-  <img src="docs/images/landing-1536.png" alt="Coherence landing page" width="760" />
-</p>
-
 ---
 
 ## Overview
@@ -669,13 +665,10 @@ configuration, Vercel CSP artifact gate, staged upload, promotion and recovery.
 
 ## License
 
-Copyright (c) 2026 Chandan Kumar Gupta and Adarsh Das. All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE) for full terms. No general permission is granted to copy, modify, redistribute, or commercially use original Coherence code without prior written authorization from the copyright holders, subject to applicable law and GitHub's terms. Bundled `Inter` and `Sora` web fonts remain under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`), and third-party dependencies retain their respective licenses.
+Copyright ownership and rights are stated in [LICENSE](LICENSE). All rights reserved. Coherence is a college minor project; see [LICENSE](LICENSE) for full terms. No general permission is granted to copy, modify, redistribute, or commercially use original Coherence code without prior written authorization from the copyright holders, subject to applicable law and GitHub's terms. Bundled `Inter` and `Sora` web fonts remain under the SIL Open Font License 1.1 (`client/public/font-licenses/inter-OFL.txt` and `client/public/font-licenses/sora-OFL.txt`), and third-party dependencies retain their respective licenses.
 
 ---
 
-## Project Team
-
-Coherence is a college minor project developed by:
+## Project Maintainer
 
 - [Chandan Kumar Gupta](https://github.com/cgupta21) (`@cgupta21`)
-- [Adarsh Das](https://github.com/adarshdas13) (`@adarshdas13`)
