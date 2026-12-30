@@ -47,14 +47,14 @@ export const WORKSPACES: WorkspaceItem[] = [
 
 export const COLLABORATORS: CollaboratorItem[] = [
   { name: "Chandan", status: "Editing...", color: "#D8C7A5", dot: "#B86B3C" },
-  { name: "Teammate", status: "Online", color: "#7A8B6F", dot: "#7A8B6F" },
+  { name: "Manish", status: "Online", color: "#7A8B6F", dot: "#7A8B6F" },
   { name: "Archith", status: "Online", color: "#5C7A9A", dot: "#7A8B6F" },
   { name: "You", status: "Offline", color: "#B86B3C", dot: "#98958A" },
 ];
 
 export const RECENT_ACTIVITIES: ActivityItem[] = [
   { who: "Chandan edited", time: "2 mins ago" },
-  { who: "Teammate added image", time: "5 mins ago" },
+  { who: "Manish added image", time: "5 mins ago" },
   { who: "You went offline", time: "10 mins ago" },
 ];
 
