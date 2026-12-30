@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "fix/coherence-audit-remediation": false,
-      "main": false
+      "main": false,
+      "update-copyright-attribution": false
     }
   }
 }
